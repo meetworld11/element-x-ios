@@ -23,6 +23,17 @@ struct UpstreamEditsCheckerTests {
         #expect(report.violations.isEmpty)
         #expect(report.usage == [.init(path: "App/Coordinator.swift", changedLines: 2, budget: 2)])
         #expect(report.addedFiles == ["App/Hooks/NewHook.swift"])
+        #expect(report.staleEntries.isEmpty)
+    }
+    
+    @Test
+    func unchangedRegistryEntriesAreReportedAsStale() throws {
+        let fixture = try GitFixture(upstreamFiles: ["App/Coordinator.swift": lines(1...5)])
+        
+        let report = try check(fixture, registry: registry(budget: 2))
+        
+        #expect(report.violations.isEmpty)
+        #expect(report.staleEntries == ["App/Coordinator.swift", "App/Hooks/NewHook.swift"])
     }
     
     @Test

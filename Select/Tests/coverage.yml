@@ -1,0 +1,5 @@
+# Unit test coverage of Select/Sources (AC-T3): Σ covered / Σ executable lines of SelectUnitTests, without
+# */View/*, */Testing/* and Select/Generated/**. `test.sh fast` fails below the threshold once enforce is true
+# (the first PR of P3.2). Change the threshold only in its own PR with the reason here.
+enforce: false
+threshold: 0.80

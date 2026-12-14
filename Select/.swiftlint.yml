@@ -1,0 +1,3 @@
+# Select lint rules on top of the upstream ones; P2 adds the design-token rules for Select/Sources/**/View/ (AC-C2).
+# Lint with an explicit file list (test.sh fast): given a directory, SwiftLint 0.65 also lints the parent's `included`.
+parent_config: ../.swiftlint.yml

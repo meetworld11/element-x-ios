@@ -5,7 +5,9 @@
 
 ## Главное правило
 
-Upstream-файл не трогаем, если правки нет в `Select/upstream-exceptions.yml` (реестр и проверка появятся в P1.4). Разрешены только вызовы хуков и upstream-style файлы хуков.
+Upstream-файл не трогаем, если правки нет в `Select/upstream-exceptions.yml`. Разрешены только вызовы хуков и upstream-style файлы хуков. Проверка — `Select/Tools/test.sh fork`.
+
+Бюджет после P1: 6 строк из лимита 182 — `HomeScreenCoordinator.swift` 1/1 (бюджет 2), `Application.swift` 3/1 (бюджет 4); added: `ScreenViewHook.swift`, `TestsAppCoordinatorHook.swift`. `check-upstream-edits` смотрит только коммиты и предупреждает о записях реестра без изменений.
 
 ## Структура
 
@@ -18,14 +20,24 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `Resources/{en,ru}.lproj/Select.strings` | наши строки → `SL10n` |
 | `Generated/` | наши генераты (SwiftGen, Sourcery); `Generated/App/` — моки и словарь превью |
 | `Generated/SupportingFiles/` | Info.plist приложения от XcodeGen, в git не хранится |
+| `Sources/App/Testing/` | корни тестов: `SelectTestRoot`, `SelectUITestsAppCoordinator`, `SelectAccessibilityTestsAppCoordinator`, `SelectMockFactory` (только DEBUG-путь) |
 | `Tests/Sources/` | `SelectUnitTests` (Swift Testing) |
+| `Tests/test-matrix.yml`, `Tests/coverage.yml` | матрица тестов экранов (AC-T4), порог покрытия (AC-T3) |
 | `PreviewTests/Sources/` | `SelectPreviewTests`: свой snapshot-харнесс + сгенерированные тесты |
-| `Tools/` | `bootstrap.sh`, конфиги Sourcery/SwiftGen; позже `test.sh`, `sync-upstream.sh` и пакет проверок |
+| `UITests/Sources/` | `SelectUITests` (XCUITest) и эталоны в `__Snapshots__` |
+| `AccessibilityTests/Sources/` | сгенерированный `extension AccessibilityTests` с превью Select |
+| `upstream-exceptions.yml` | реестр правок upstream с бюджетом строк |
+| `replaced-views.yml` | заменённые upstream-View → `SelectReplacedViews.expectedTypes`, `drift-report` |
+| `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
+| `Sync/` | отчёты синков `<tag>.md` |
+| `Docs/` | спайки, позже дизайн-документы |
 
 ## Сборка
 
 - Проект генерирует только `Tools/bootstrap.sh`. Обычный `xcodegen` из корня собирает «голый» Element X без нашего кода — ошибки компиляции не будет.
 - `ElementX.xcodeproj/**` — артефакт: в git совпадает с upstream, изменения обёртки **никогда не коммитим**.
+- `bootstrap.sh` — генерация + git-хуки: `core.hooksPath .githooks`, блоки в `~/.local/elementx_local_dev/{pre-push,post-checkout,post-merge}` (pre-push → `test.sh fork`, остальные → `bootstrap.sh generate`). Чужое содержимое этих скриптов не трогает. Блок дописывается в конец: если в вашем личном `pre-push` раньше стоит `exit`, проверка не выполнится.
+- `bootstrap.sh generate` — только генерация.
 - `bootstrap.sh reset` — вернуть проект к upstream-состоянию (restore + удаление наших untracked-схем).
 - `bootstrap.sh git <args>` — `pull`/`switch`/`merge` при грязном проекте: reset → `git <args>` → перегенерация.
 - XcodeGen пишет пути тест-планов в схемах относительно корневого spec, поэтому `bootstrap.sh` генерирует через временный шим в корне репозитория (`.select-xcodegen.yml`, удаляется сразу), который включает `Select/project.yml`.
@@ -39,6 +51,39 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - **Заголовок файла:** `Copyright 2026 Select`, `SPDX-License-Identifier: AGPL-3.0-only` (лицензия — решение юриста до релиза).
 - **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`.
 - **Эталоны снимков** — Git LFS через вложенный `Select/.gitattributes`; корневой `.gitattributes` не трогаем.
+
+## Хуки и замена экранов
+
+- Регистрация — одна функция `SelectHooks.register(on:dependencies:)`. Её вызывает `AppHooks.setUp()` (witness, `Sources/Shared/AppHooks+Select.swift`) с живыми зависимостями и корни тестов — с моками.
+- Замена View: строка `.screenOverridable()` в `toPresentable()` координатора + запись в `replaced-views.yml` + фабрика в `SelectScreenViewHook`. `SelectReplacedViews.swift` генерирует `generate-replaced-views`; в DEBUG отсутствие замены у ожидаемого типа — `assertionFailure`.
+- Каталог экрана: `Sources/App/Screens/<UpstreamType>/` — id в матрице тестов = имя upstream-типа.
+- Свои данные — `SelectRuntime` (заполняет наш `RootFlowHook`).
+
+## Синк с upstream
+
+`Tools/sync-upstream.sh <release-тег>`: ветка `sync/<tag>`, `merge --no-commit`, `conflict-check` (конфликт — только в `hook_lines`), `check-upstream-edits --index`, `drift-report`, `bootstrap.sh generate`, `test.sh fast`. Отчёт — `Sync/<tag>.md`. Коммит мержа делает человек.
+
+## Тесты
+
+Одна точка входа — `Tools/test.sh` (CI необязателен; принудительность — pre-push и `select-release.yml`).
+
+| Уровень | Что | Когда |
+|---|---|---|
+| `fast` | `SelectUnitTests` (+ отчёт покрытия), `SelectPreviewTests`, `swift test` пакета проверок, SwiftLint, SwiftFormat, `check-test-matrix`, свежесть тега | гейт каждого шага |
+| `ui [--scenario X]` | `SelectUITests` (1 повтор) + `SelectAccessibilityTests` | гейт подфазы P4.x; в PR экрана — `--scenario` |
+| `fork [--strict]` | `check-upstream-edits`, генераты upstream не изменены (AC-F7), свежесть тега (AC-F6) | pre-push, после синка |
+| `upstream` | upstream-проект без Select и бренда: `tools ci unit-tests` + `UITests/AppLockTests`; потом проект Select возвращается | после синка |
+| `e2e` | стенд (P3.3); без стенда — «стенд не поднят», код ≠ 0 | перед релизом |
+| `all [--with-e2e]` | всё выше, матрица `--strict` | перед релизом |
+
+- Замер 2026-12-14 (Mac, 10 ядер, 24 ГБ; сборка в основном инкрементальная): `fast` — 8 мин (477 с), `ui` — 5 мин (293 с), `upstream` — 17,5 мин (1054 с, включая пересборку upstream-проекта; после него `bootstrap.sh generate` возвращает проект Select, и следующая сборка Select снова полная), `fork` — 3 с.
+- `--record` пишет эталоны (`RECORD_FAILURES=true`); без него отсутствующий эталон — падение. `--coverage` — покрытие по файлам.
+- Устройства: unit и превью — iPhone SE (3rd generation), UI и accessibility — iPhone 17; iOS 27.2. `test.sh` создаёт симуляторы сам.
+- Корень тестов: `Application.init` спрашивает `AppHooks().makeTestsAppCoordinator(appDelegate:)` (upstream-style `TestsAppCoordinatorHook.swift`). `UI_TESTS_SCREEN=select:<scenario>` → `SelectUITestsAppCoordinator` на настоящем `RootFlowCoordinator` с моками; Select-имя превью в `ACCESSIBILITY_VIEW` → `SelectAccessibilityTestsAppCoordinator`. Остальное — путь upstream; в Release — всегда upstream.
+- Корень UI-тестов пока не чистит keychain и UserDefaults Select и не применяет тему: их ещё нет (появятся в P3/P4, тогда добавить в `SelectUITestsAppCoordinator.init`).
+- `setUp()` в хостах тестов не вызывается: тема и замены Select не попадают в upstream-тесты. Тест, вызвавший `setUp()`, сбрасывает `ScreenViewHooks.reset()`.
+- Новый экран: строка в `Tests/test-matrix.yml` (`unit`/`previews`/`ui` или `n/a: <причина>`). Новый обязательный сценарий: `case` в `SelectUITestsScenario`, `test<Scenario>` в `UITests/Sources`, строка в `required_scenarios`.
+- Самопроверка `test.sh` (AC-T1): `swift test --package-path Select/Tools` (fork/upstream/e2e на фикстурах); `TEST_RUNNER_SELECT_TEST_SELFCHECK=1 test.sh fast` и `… ui --scenario selfCheck` должны упасть.
 
 ## Ветки
 

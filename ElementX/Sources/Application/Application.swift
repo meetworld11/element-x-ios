@@ -19,7 +19,9 @@ struct Application: App {
     private var appCoordinator: AppCoordinatorProtocol!
     
     init() {
-        if ProcessInfo.isRunningUITests {
+        if let coordinator = AppHooks().makeTestsAppCoordinator(appDelegate: appDelegate) {
+            appCoordinator = coordinator
+        } else if ProcessInfo.isRunningUITests {
             appCoordinator = UITestsAppCoordinator(appDelegate: appDelegate)
         } else if ProcessInfo.isRunningUnitTests {
             appCoordinator = UnitTestsAppCoordinator(appDelegate: appDelegate)

@@ -10,6 +10,15 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/Application/Application.swift
+    reason: Lets Select launch its own UI/accessibility test root (D5) through TestsAppCoordinatorHook.
+    max_changed_lines: 4
+    hook_lines:
+      - makeTestsAppCoordinator
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.
+
+  - path: ElementX/Sources/AppHooks/Hooks/TestsAppCoordinatorHook.swift
+    reason: Witness hook for a downstream test root (D5); upstream PR candidate.

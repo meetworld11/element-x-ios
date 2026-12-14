@@ -1,7 +1,8 @@
 #!/bin/bash
 # Generates ElementX.xcodeproj with the Select wrapper.
 #
-#   bootstrap.sh            regenerate the project
+#   bootstrap.sh            regenerate the project and install the git hooks
+#   bootstrap.sh generate   regenerate the project only (called by the post-checkout/post-merge hooks)
 #   bootstrap.sh reset      put ElementX.xcodeproj back to the committed upstream state
 #   bootstrap.sh git ARGS   reset the project, run `git ARGS`, regenerate (pull/switch/merge with a dirty project)
 #
@@ -28,6 +29,33 @@ generate_project() {
     xcodegen --quiet --spec "$shim" --project .
 }
 
+# Upstream `.githooks` call ~/.local/elementx_local_dev/<hook> last; we append a guarded block to those personal scripts
+# without overwriting them: pre-push runs `test.sh fork` (its exit code blocks the push), post-checkout/post-merge regenerate.
+install_git_hooks() {
+    git config core.hooksPath .githooks
+    
+    local directory="$HOME/.local/elementx_local_dev"
+    mkdir -p "$directory"
+    install_hook_block "$directory/pre-push" \
+        'if [ -d "$ELEMENTX_REPO/Select" ]; then "$ELEMENTX_REPO/Select/Tools/test.sh" fork || exit $?; fi'
+    for hook in post-checkout post-merge; do
+        install_hook_block "$directory/$hook" \
+            'if [ -x "$ELEMENTX_REPO/Select/Tools/bootstrap.sh" ]; then "$ELEMENTX_REPO/Select/Tools/bootstrap.sh" generate || true; fi'
+    done
+}
+
+install_hook_block() {
+    local script="$1" line="$2" marker="# Select fork (Select/Tools/bootstrap.sh)"
+    [ -f "$script" ] || printf '#!/bin/bash\n' > "$script"
+    if ! grep -qF "$marker" "$script"; then
+        if grep -qE '^[[:space:]]*exit' "$script"; then
+            echo "warning: $script contains exit before our block; the Select check may never run" >&2
+        fi
+        printf '\n%s\n%s\n' "$marker" "$line" >> "$script"
+    fi
+    chmod +x "$script"
+}
+
 case "${1:-}" in
     git)
         shift
@@ -40,11 +68,15 @@ case "${1:-}" in
     reset)
         reset_project
         ;;
-    "")
+    generate)
         generate_project
         ;;
+    "")
+        generate_project
+        install_git_hooks
+        ;;
     *)
-        echo "usage: $0 [reset | git <args>]" >&2
+        echo "usage: $0 [generate | reset | git <args>]" >&2
         exit 64
         ;;
 esac

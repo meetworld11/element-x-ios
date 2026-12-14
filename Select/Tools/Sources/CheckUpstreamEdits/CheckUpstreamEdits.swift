@@ -35,6 +35,10 @@ struct CheckUpstreamEdits: ParsableCommand {
         }
         print("Upstream-правки: \(report.usage.count) изменённых файлов, \(report.changedLines) строк (бюджет \(report.totalBudget), лимит \(report.totalBudgetLimit)); added-файлов: \(report.addedFiles.count)")
         
+        for path in report.staleEntries {
+            print("⚠️ \(path): в реестре, но не изменён — уберите запись")
+        }
+        
         guard report.violations.isEmpty else {
             for violation in report.violations {
                 print("✗ \(violation)")

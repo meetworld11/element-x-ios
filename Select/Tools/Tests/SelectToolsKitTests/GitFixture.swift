@@ -39,10 +39,6 @@ final class GitFixture {
         try git.run(["commit", "--quiet", "--allow-empty", "-m", message])
     }
     
-    func read(_ path: String) throws -> String {
-        try String(contentsOf: directory.appending(path: path), encoding: .utf8)
-    }
-    
     func write(_ content: String, to path: String) throws {
         let url = directory.appending(path: path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

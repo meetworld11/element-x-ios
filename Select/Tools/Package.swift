@@ -12,7 +12,9 @@ let package = Package(
         .executable(name: "check-upstream-edits", targets: ["CheckUpstreamEdits"]),
         .executable(name: "conflict-check", targets: ["ConflictCheck"]),
         .executable(name: "drift-report", targets: ["DriftReport"]),
-        .executable(name: "generate-replaced-views", targets: ["GenerateReplacedViews"])
+        .executable(name: "generate-replaced-views", targets: ["GenerateReplacedViews"]),
+        .executable(name: "check-test-matrix", targets: ["CheckTestMatrix"]),
+        .executable(name: "coverage-report", targets: ["CoverageReport"])
     ],
     dependencies: [
         // Same versions as the upstream Tools package, so they come from the local SwiftPM cache.
@@ -32,6 +34,12 @@ let package = Package(
                           dependencies: ["SelectToolsKit",
                                          .product(name: "ArgumentParser", package: "swift-argument-parser")]),
         .executableTarget(name: "GenerateReplacedViews",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .executableTarget(name: "CheckTestMatrix",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .executableTarget(name: "CoverageReport",
                           dependencies: ["SelectToolsKit",
                                          .product(name: "ArgumentParser", package: "swift-argument-parser")]),
         .testTarget(name: "SelectToolsKitTests",

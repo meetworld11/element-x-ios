@@ -1,0 +1,19 @@
+# What tests each Select screen has (AC-T4), checked by `swift run --package-path Select/Tools check-test-matrix`.
+#   required_scenarios — the mandatory UI scenarios (plan P4) and the subphase that must deliver each
+#   closed_phases      — subphases whose scenarios must exist (the last PR of a subphase adds it here)
+#   screens            — one row per replaced upstream type (replaced-views.yml) and per Select/Sources/App/Screens/* folder:
+#                        unit: [Suite] | "n/a: <reason>", previews: [Name] | "n/a: <reason>", ui: [scenario] | "n/a: <reason>"
+#   required_replaced_views — the number of replaced views checked by --strict (AC-C6)
+required_replaced_views: 25
+
+closed_phases: []
+
+required_scenarios:
+  - name: restoreSession
+    phase: P4.2
+
+screens:
+  - id: HomeScreen
+    unit: [SelectHooksTests, ScreenViewHooksTests]
+    previews: [SelectHomeScreen]
+    ui: [restoreSession]

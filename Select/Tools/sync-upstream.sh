@@ -62,7 +62,7 @@ run_step() {
 
 if [ "$continue_merge" = false ]; then
     # 1. The generated project is an artifact; it must not block the merge.
-    Select/Tools/bootstrap.sh reset
+    Select/Tools/bootstrap.sh reset || exit 1
     if ! git diff --quiet || ! git diff --cached --quiet; then
         echo "Рабочее дерево не чистое: закоммитьте или уберите изменения перед синком." >&2
         exit 1
@@ -70,15 +70,24 @@ if [ "$continue_merge" = false ]; then
     git fetch upstream --tags --quiet || exit 1
     git rev-parse --verify --quiet "$tag^{commit}" > /dev/null || { echo "Нет тега $tag" >&2; exit 1; }
 
-    from="$(git describe --tags --abbrev=0 --match 'release/*' HEAD)"
+    from="$(git describe --tags --abbrev=0 --match 'release/*' HEAD)" || { echo "HEAD не на релизном теге release/*" >&2; exit 1; }
     printf '# Синк %s\n\nОт: `%s` · ветка: `sync/%s` · %s\n' "$tag" "$from" "$tag" "$(date '+%Y-%m-%d %H:%M')" > "$report"
 
     # 2.
     git switch --quiet -c "sync/$tag" || exit 1
-    git merge --no-ff --no-commit "$tag" > /dev/null 2>&1
+    # The post-checkout hook regenerates the project; a dirty project would block the merge.
+    Select/Tools/bootstrap.sh reset || exit 1
+    merge_output="$(git merge --no-ff --no-commit "$tag" 2>&1)"
+    merge_status=$?
+    conflicts="$(git diff --name-only --diff-filter=U)"
+    if [ "$merge_status" -ne 0 ] && [ -z "$conflicts" ]; then
+        record "" "## 2. git merge" "" '```' "$merge_output" '```' "" "Результат: ❌ мерж не начался"
+        echo "git merge $tag не выполнен: см. $report" >&2
+        exit 1
+    fi
 
     # 3.
-    if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+    if [ -n "$conflicts" ]; then
         run_step "3. conflict-check" tools conflict-check
         run_step "5. drift-report" tools drift-report --from "$from" --to "$tag"
         record "" "Остались конфликты. Разрешите их в строках хуков, \`git add\`, затем \`Select/Tools/sync-upstream.sh --continue $tag\`."
@@ -96,7 +105,7 @@ fi
 run_step "4. check-upstream-edits (staged merge)" tools check-upstream-edits --base "$tag" --index
 
 # 6.
-run_step "6. bootstrap.sh" Select/Tools/bootstrap.sh
+run_step "6. bootstrap.sh" Select/Tools/bootstrap.sh generate
 
 # 7.
 if [ "$build" = true ]; then

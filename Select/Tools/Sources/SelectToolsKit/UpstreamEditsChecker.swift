@@ -44,6 +44,8 @@ public struct UpstreamEditsChecker {
         public let violations: [Violation]
         public let usage: [FileUsage]
         public let addedFiles: [String]
+        /// Registry entries without a matching change: upstream took the edit or it was reverted; remove them.
+        public let staleEntries: [String]
         public let totalBudget: Int
         public let totalBudgetLimit: Int
         
@@ -100,6 +102,9 @@ public struct UpstreamEditsChecker {
             }
         }
         
+        let changedPaths = Set(usage.map(\.path) + addedFiles)
+        let staleEntries = (registry.modified.map(\.path) + registry.added.map(\.path)).filter { !changedPaths.contains($0) }
+        
         if registry.totalBudget > registry.totalBudgetLimit {
             violations.append(.totalBudgetOverLimit(budget: registry.totalBudget, limit: registry.totalBudgetLimit))
         }
@@ -107,6 +112,7 @@ public struct UpstreamEditsChecker {
         return Report(violations: violations,
                       usage: usage,
                       addedFiles: addedFiles,
+                      staleEntries: staleEntries,
                       totalBudget: registry.totalBudget,
                       totalBudgetLimit: registry.totalBudgetLimit)
     }
