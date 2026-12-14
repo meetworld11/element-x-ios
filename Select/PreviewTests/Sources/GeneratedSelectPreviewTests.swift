@@ -9,8 +9,22 @@ import Testing
 
 extension SelectPreviewTests {
     @Test
+    func selectAlert() async throws {
+        for (index, preview) in SelectAlert_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectAvatar() async throws {
         for (index, preview) in SelectAvatar_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectBottomSheet() async throws {
+        for (index, preview) in SelectBottomSheet_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

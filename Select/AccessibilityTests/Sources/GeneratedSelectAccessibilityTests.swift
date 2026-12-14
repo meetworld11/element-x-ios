@@ -5,8 +5,16 @@
 // swiftformat:disable all
 
 extension AccessibilityTests {
+    func testSelectAlert() async throws {
+        try await performAccessibilityAudit(named: "SelectAlert_Previews")
+    }
+
     func testSelectAvatar() async throws {
         try await performAccessibilityAudit(named: "SelectAvatar_Previews")
+    }
+
+    func testSelectBottomSheet() async throws {
+        try await performAccessibilityAudit(named: "SelectBottomSheet_Previews")
     }
 
     func testSelectButtonStyle() async throws {

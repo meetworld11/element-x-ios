@@ -34,6 +34,8 @@
 | Navigation bar | `2016:31` | `SelectNavigationBar` (`.largeTitle`, `.back`, `.chat`) | `SelectNavigationBar_Previews` |
 | Tab bar | `2016:88` | `SelectTabBar` | `SelectTabBar_Previews` |
 | Toast | `2016:89` | `SelectToast` | `SelectToast_Previews` |
+| Alert | `2016:93` | `SelectAlert` | `SelectAlert_Previews` |
+| Bottom sheet | `2016:101` | `SelectBottomSheet` | `SelectBottomSheet_Previews` |
 
 ## Отличия от Figma
 
@@ -57,9 +59,11 @@
 | Navigation bar, Large title | высота 104 pt вместе со статус-баром | отступ сверху `Spacing.s32`, снизу `Spacing.s8` | статус-бар даёт safe area экрана |
 | Tab bar | иконки без имён в слоях | Phosphor: Чаты — `chats-circle`, Группы — `house-line`, Управление — `squares-four`, Настройки — `sun`; Мои группы — `archive` | первые четыре совпадают с Figma; для «Мои группы» (ящик) точного имени Phosphor не нашлось |
 | Tab bar, Admin | «Мои группы» со счётчиком заявок (в описании) | счётчик на иконке вкладки | в кадре счётчик не нарисован |
+| Alert | системный алерт | `SelectAlert` для своего оверлея; экраны пока показывают ошибки через `AlertInfo` (системный алерт с акцентом темы) | правило upstream: ошибки — `AlertInfo` во ViewModel |
+| Bottom sheet | лист с затемнением | содержимое листа; затемнение `overlay/scrim` и показ — у экрана | лист показывается системным `.sheet` или оверлеем экрана |
 
 ## Вопросы дизайнеру
 
-- Тёмная тема: `border/divider` = `bg/card` = #17251F, поэтому на карточках не видны разделители строк, рамка пустой радиокнопки и чекбокса. Нужен отдельный тёмный цвет разделителя.
+- Тёмная тема: `border/divider` = `bg/card` = #17251F, поэтому на карточках не видны разделители строк, рамка пустой радиокнопки и чекбокса, рамка реакции и «ручка» нижнего листа. Нужен отдельный тёмный цвет разделителя.
 - Иконка вкладки «Мои группы»: в Figma ящик без имени Phosphor, в коде временно `archive`. Нужно имя иконки Phosphor.
 - Вкладка «Настройки» — иконка `sun`: так в Figma; проверить, не нужна ли `gear-six`.
