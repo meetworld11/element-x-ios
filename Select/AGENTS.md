@@ -58,6 +58,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 
 - Токены: `Color.select.*`, `Spacing.s4…s32`, `Radius.*`, `Font.select.*` (SF Pro + Dynamic Type), `SelectShadow.*`. Править `DesignSystem/tokens.json`, затем `swift run --package-path Select/Tools generate-tokens`; `test.sh fast` проверяет `--check`.
 - В `Select/Sources/**/View/` литеральные цвета, отступы, радиусы и шрифты запрещены (`Select/.swiftlint.yml`, правила `select_literal_*`, AC-C2). Цвета и шрифты Compound во View тоже. Размеры элементов (`frame`) — не токены, литералы допустимы.
+- Тема поверх Compound: `SelectTheme.apply()` из `setUp()` подменяет цвета Compound (SwiftUI и UIKit) цветами Select, чтобы незаменённые upstream-экраны выглядели в стиле Select. Таблица — `DesignSystem/compound-mapping.md`.
 - Фикстура `Tools/LintFixtures/View/TokenViolations.swift`: строка с `// violation: <правило>` должна сработать ровно этим правилом — `test.sh fast` сверяет.
 
 ## Хуки и замена экранов
@@ -88,8 +89,8 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - `--record` пишет эталоны (`RECORD_FAILURES=true`); без него отсутствующий эталон — падение. `--coverage` — покрытие по файлам.
 - Устройства: unit и превью — iPhone SE (3rd generation), UI и accessibility — iPhone 17; iOS 27.2. `test.sh` создаёт симуляторы сам.
 - Корень тестов: `Application.init` спрашивает `AppHooks().makeTestsAppCoordinator(appDelegate:)` (upstream-style `TestsAppCoordinatorHook.swift`). `UI_TESTS_SCREEN=select:<scenario>` → `SelectUITestsAppCoordinator` на настоящем `RootFlowCoordinator` с моками; Select-имя превью в `ACCESSIBILITY_VIEW` → `SelectAccessibilityTestsAppCoordinator`. Остальное — путь upstream; в Release — всегда upstream.
-- Корень UI-тестов пока не чистит keychain и UserDefaults Select и не применяет тему: их ещё нет (появятся в P3/P4, тогда добавить в `SelectUITestsAppCoordinator.init`).
-- `setUp()` в хостах тестов не вызывается: тема и замены Select не попадают в upstream-тесты. Тест, вызвавший `setUp()`, сбрасывает `ScreenViewHooks.reset()`.
+- Корень UI-тестов пока не чистит keychain и UserDefaults Select: их ещё нет (появятся в P3/P4, тогда добавить в `SelectUITestsAppCoordinator.init`). Тему Select корни UI и accessibility-тестов и `SelectPreviewTests` применяют сами (`SelectTheme.apply()`).
+- `setUp()` в хостах тестов не вызывается: тема и замены Select не попадают в upstream-тесты. Тест, вызвавший `setUp()` или корень тестов, сбрасывает `ScreenViewHooks.reset()` и `SelectTheme.reset()`.
 - Новый экран: строка в `Tests/test-matrix.yml` (`unit`/`previews`/`ui` или `n/a: <причина>`). Новый обязательный сценарий: `case` в `SelectUITestsScenario`, `test<Scenario>` в `UITests/Sources`, строка в `required_scenarios`.
 - Самопроверка `test.sh` (AC-T1): `swift test --package-path Select/Tools` (fork/upstream/e2e на фикстурах); `TEST_RUNNER_SELECT_TEST_SELFCHECK=1 test.sh fast` и `… ui --scenario selfCheck` должны упасть.
 

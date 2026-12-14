@@ -31,6 +31,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         // Mirrors UITestsAppCoordinator.init: no animations, test logging, volatile settings.
         UIView.setAnimationsEnabled(false)
         MXLog.configure(currentTarget: "select-uitests")
+        // The test host never calls setUp(), so the root applies the theme itself.
+        SelectTheme.apply()
         
         SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime, serverName: "select.test"))
         appSettings = appHooks.appSettingsHook.configure(.volatile())

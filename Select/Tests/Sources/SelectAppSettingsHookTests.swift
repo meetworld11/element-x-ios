@@ -26,7 +26,10 @@ struct SelectAppSettingsHookTests {
     
     @Test
     func setUpRegistersTheSettingsHook() {
-        defer { ScreenViewHooks.reset() }
+        defer {
+            ScreenViewHooks.reset()
+            SelectTheme.reset()
+        }
         let appHooks = AppHooks()
         
         appHooks.setUp()

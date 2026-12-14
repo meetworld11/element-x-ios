@@ -27,6 +27,8 @@ struct SelectPreviewTests {
         recordMode = ProcessInfo.processInfo.environment["RECORD_FAILURES"] == "true" ? .failed : .never
         checkEnvironment()
         UIView.setAnimationsEnabled(false)
+        // The test host never calls setUp(), so the snapshots apply the theme themselves.
+        SelectTheme.apply()
     }
     
     func assertSnapshots(matching preview: _Preview,

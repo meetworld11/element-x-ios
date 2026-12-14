@@ -12,6 +12,7 @@ nonisolated extension AppHooks {
         #if IS_MAIN_APP
         // Every call site (`AppCoordinator.init`) runs on the main thread.
         MainActor.assumeIsolated {
+            SelectTheme.apply()
             SelectHooks.register(on: self, dependencies: .live())
         }
         #endif

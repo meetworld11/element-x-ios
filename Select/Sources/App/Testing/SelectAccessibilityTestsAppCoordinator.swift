@@ -19,6 +19,8 @@ final class SelectAccessibilityTestsAppCoordinator: AppCoordinatorProtocol {
         windowManager = WindowManager(appDelegate: appDelegate)
         UIView.setAnimationsEnabled(false)
         MXLog.configure(currentTarget: "select-accessibility-tests")
+        // The test host never calls setUp(), so the root applies the theme itself.
+        SelectTheme.apply()
         
         guard let previewType = SelectTestablePreviewsDictionary.dictionary[previewName] else {
             fatalError("Unknown Select preview \(previewName)")
