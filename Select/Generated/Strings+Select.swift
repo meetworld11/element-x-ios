@@ -10,6 +10,20 @@ import Foundation
 // swiftlint:disable explicit_type_interface function_parameter_count identifier_name line_length
 // swiftlint:disable nesting type_body_length type_name vertical_whitespace_opening_braces
 internal nonisolated enum SL10n {
+  /// Attach
+  internal static var a11yAttach: String { return SL10n.tr("Select", "a11y_attach") }
+  /// Read
+  internal static var a11yRead: String { return SL10n.tr("Select", "a11y_read") }
+  /// Record a voice message
+  internal static var a11yRecordVoice: String { return SL10n.tr("Select", "a11y_record_voice") }
+  /// Send
+  internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
+  /// Message privately
+  internal static var actionWritePrivately: String { return SL10n.tr("Select", "action_write_privately") }
+  /// edited %1$@
+  internal static func commonEditedTime(_ p1: Any) -> String {
+    return SL10n.tr("Select", "common_edited_time", String(describing: p1))
+  }
   /// Admin
   internal static var commonRoleAdmin: String { return SL10n.tr("Select", "common_role_admin") }
   /// Manager

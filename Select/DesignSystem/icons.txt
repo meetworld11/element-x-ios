@@ -5,3 +5,8 @@ bell
 caret-right
 warning-circle
 lock
+checks
+chat-circle-text
+paperclip
+microphone
+arrow-right

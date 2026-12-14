@@ -24,6 +24,10 @@
 | Section header | `2012:42` | `SelectSectionHeader` | `SelectSectionHeader_Previews` |
 | Warning banner | `2012:44` | `SelectWarningBanner` | `SelectWarningBanner_Previews` |
 | Encryption notice | `2012:51` | `SelectEncryptionNotice` | `SelectEncryptionNotice_Previews` |
+| Message bubble | `2014:32` | `SelectMessageBubble` (текст или любое содержимое) | `SelectMessageBubble_Previews` |
+| Reaction pill | `2014:39` | `SelectReactionPill` | `SelectReactionPill_Previews` |
+| Write privately | `2014:40` | `SelectWritePrivatelyButton` | `SelectWritePrivatelyButton_Previews` |
+| Composer | `2014:68` | `SelectComposer` | `SelectComposer_Previews` |
 
 ## Отличия от Figma
 
@@ -38,6 +42,9 @@
 | Text field, Error | отступ до текста ошибки 6 pt | `Spacing.s4` | вне сетки токенов |
 | List row | иконка `bell` во всех вариантах | иконка — параметр, нужна только для примера | иконку выбирает экран |
 | Encryption notice | отступ 12 × 6 pt; в открытой группе «без шифрования» | `Spacing.s12` × `Spacing.s4`; текст передаёт экран | 6 вне сетки; открытые группы тоже E2EE (решение 2026-12-13) |
+| Message bubble, Reaction pill | отступ 6 pt между именем и меткой, эмодзи и числом | `Spacing.s4` | вне сетки токенов |
+| Message bubble | содержимое — текст | содержимое — любой View | на нём строится запасной пузырь для ненарисованных типов (AC-C3, P4.3) |
+| Composer | поле в одну строку | поле растёт до 5 строк | длинные сообщения |
 
 ## Вопросы дизайнеру
 

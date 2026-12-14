@@ -6,3 +6,9 @@
 "common_role_moderator" = "Модератор";
 "common_role_manager" = "Менеджер";
 "common_role_model" = "Модель";
+"action_write_privately" = "Написать лично";
+"common_edited_time" = "изменено %1$@";
+"a11y_read" = "Прочитано";
+"a11y_attach" = "Прикрепить";
+"a11y_record_voice" = "Записать голосовое";
+"a11y_send" = "Отправить";

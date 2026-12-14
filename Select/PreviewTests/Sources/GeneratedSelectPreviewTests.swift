@@ -23,6 +23,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectComposer() async throws {
+        for (index, preview) in SelectComposer_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectCounter() async throws {
         for (index, preview) in SelectCounter_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -46,6 +53,20 @@ extension SelectPreviewTests {
     @Test
     func selectListRow() async throws {
         for (index, preview) in SelectListRow_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectMessageBubble() async throws {
+        for (index, preview) in SelectMessageBubble_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectReactionPill() async throws {
+        for (index, preview) in SelectReactionPill_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
@@ -88,6 +109,13 @@ extension SelectPreviewTests {
     @Test
     func selectWarningBanner() async throws {
         for (index, preview) in SelectWarningBanner_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectWritePrivatelyButton() async throws {
+        for (index, preview) in SelectWritePrivatelyButton_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

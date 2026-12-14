@@ -16,7 +16,7 @@ struct SelectCounter: View {
             .foregroundStyle(.select.textOnBadge)
             .padding(.horizontal, Spacing.s4)
             .frame(minWidth: 20, minHeight: 20)
-            .background(.select.badgeAdmin, in: Capsule())
+            .background(.select.badgeAdmin, in: Capsule(style: .circular))
             .fixedSize()
     }
 }

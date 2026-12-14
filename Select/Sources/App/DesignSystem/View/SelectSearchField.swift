@@ -25,7 +25,7 @@ struct SelectSearchField: View {
         }
         .padding(.horizontal, Spacing.s12)
         .frame(minHeight: 40)
-        .background(.select.bgInput, in: Capsule())
+        .background(.select.bgInput, in: Capsule(style: .circular))
     }
 }
 

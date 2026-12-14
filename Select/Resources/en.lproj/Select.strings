@@ -6,3 +6,9 @@
 "common_role_moderator" = "Moderator";
 "common_role_manager" = "Manager";
 "common_role_model" = "Model";
+"action_write_privately" = "Message privately";
+"common_edited_time" = "edited %1$@";
+"a11y_read" = "Read";
+"a11y_attach" = "Attach";
+"a11y_record_voice" = "Record a voice message";
+"a11y_send" = "Send";
