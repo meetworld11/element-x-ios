@@ -10,6 +10,7 @@ import Testing
 struct SelectHooksTests {
     @Test
     func setUpIsTheProtocolWitness() {
+        defer { ScreenViewHooks.reset() }
         let appHooks = AppHooks()
         
         (appHooks as any AppHooksProtocol).setUp()

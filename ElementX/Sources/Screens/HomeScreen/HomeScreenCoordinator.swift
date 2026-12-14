@@ -94,6 +94,6 @@ final class HomeScreenCoordinator: CoordinatorProtocol {
     // MARK: - Public
     
     func toPresentable() -> AnyView {
-        AnyView(HomeScreen(context: viewModel.context))
+        HomeScreen(context: viewModel.context).screenOverridable()
     }
 }

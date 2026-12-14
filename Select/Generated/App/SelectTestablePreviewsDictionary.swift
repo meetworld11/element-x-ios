@@ -9,7 +9,7 @@ import SwiftUI
 /// Select previews, looked up by name by the Select accessibility test root.
 enum SelectTestablePreviewsDictionary {
     static let dictionary: [String: any PreviewProvider.Type] = [
-        :
+        "SelectHomeScreen_Previews": SelectHomeScreen_Previews.self,
     ]
 }
 

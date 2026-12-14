@@ -20,5 +20,7 @@ struct SelectDependencies {
 enum SelectHooks {
     static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime))
+        ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime),
+                                 expecting: SelectReplacedViews.expectedTypes)
     }
 }

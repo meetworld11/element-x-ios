@@ -5,6 +5,9 @@
 // swiftformat:disable all
 
 extension AccessibilityTests {
+    func testSelectHomeScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectHomeScreen_Previews")
+    }
 }
 
 // swiftlint:enable all
