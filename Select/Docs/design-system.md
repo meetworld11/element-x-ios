@@ -20,6 +20,10 @@
 | Checkbox | `2010:34` | `SelectCheckmark`, `.toggleStyle(.selectCheckbox)` | `SelectToggleStyle_Previews` |
 | Text field | `2011:53` | `SelectTextField`, `.selectInputField(isFocused:hasError:)` | `SelectTextField_Previews` |
 | Search field | `2011:54` | `SelectSearchField` | `SelectSearchField_Previews` |
+| List row | `2012:41` | `SelectListRow` | `SelectListRow_Previews` |
+| Section header | `2012:42` | `SelectSectionHeader` | `SelectSectionHeader_Previews` |
+| Warning banner | `2012:44` | `SelectWarningBanner` | `SelectWarningBanner_Previews` |
+| Encryption notice | `2012:51` | `SelectEncryptionNotice` | `SelectEncryptionNotice_Previews` |
 
 ## Отличия от Figma
 
@@ -32,3 +36,9 @@
 | Button | ширина по тексту | ширина по тексту; на всю ширину — `.frame(maxWidth: .infinity)` у подписи | как в Figma, растягивает экран |
 | Toggle | 51 × 31 pt, выключенный трек `border/divider` | системный переключатель iOS 27 (другие размеры и трек) | нативный контрол, включённый — `accent` |
 | Text field, Error | отступ до текста ошибки 6 pt | `Spacing.s4` | вне сетки токенов |
+| List row | иконка `bell` во всех вариантах | иконка — параметр, нужна только для примера | иконку выбирает экран |
+| Encryption notice | отступ 12 × 6 pt; в открытой группе «без шифрования» | `Spacing.s12` × `Spacing.s4`; текст передаёт экран | 6 вне сетки; открытые группы тоже E2EE (решение 2026-12-13) |
+
+## Вопросы дизайнеру
+
+- Тёмная тема: `border/divider` = `bg/card` = #17251F, поэтому на карточках не видны разделители строк, рамка пустой радиокнопки и чекбокса. Нужен отдельный тёмный цвет разделителя.

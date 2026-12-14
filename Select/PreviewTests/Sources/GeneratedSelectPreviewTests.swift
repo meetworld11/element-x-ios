@@ -30,8 +30,22 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectEncryptionNotice() async throws {
+        for (index, preview) in SelectEncryptionNotice_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectHomeScreen() async throws {
         for (index, preview) in SelectHomeScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectListRow() async throws {
+        for (index, preview) in SelectListRow_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
@@ -51,6 +65,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectSectionHeader() async throws {
+        for (index, preview) in SelectSectionHeader_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectTextField() async throws {
         for (index, preview) in SelectTextField_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -60,6 +81,13 @@ extension SelectPreviewTests {
     @Test
     func selectToggleStyle() async throws {
         for (index, preview) in SelectToggleStyle_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectWarningBanner() async throws {
+        for (index, preview) in SelectWarningBanner_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

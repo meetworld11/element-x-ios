@@ -17,8 +17,16 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectCounter_Previews")
     }
 
+    func testSelectEncryptionNotice() async throws {
+        try await performAccessibilityAudit(named: "SelectEncryptionNotice_Previews")
+    }
+
     func testSelectHomeScreen() async throws {
         try await performAccessibilityAudit(named: "SelectHomeScreen_Previews")
+    }
+
+    func testSelectListRow() async throws {
+        try await performAccessibilityAudit(named: "SelectListRow_Previews")
     }
 
     func testSelectRoleBadge() async throws {
@@ -29,12 +37,20 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectSearchField_Previews")
     }
 
+    func testSelectSectionHeader() async throws {
+        try await performAccessibilityAudit(named: "SelectSectionHeader_Previews")
+    }
+
     func testSelectTextField() async throws {
         try await performAccessibilityAudit(named: "SelectTextField_Previews")
     }
 
     func testSelectToggleStyle() async throws {
         try await performAccessibilityAudit(named: "SelectToggleStyle_Previews")
+    }
+
+    func testSelectWarningBanner() async throws {
+        try await performAccessibilityAudit(named: "SelectWarningBanner_Previews")
     }
 }
 

@@ -1,3 +1,7 @@
 # Phosphor Regular icons used by Select (https://phosphoricons.com, MIT). One official name per line.
 # After editing, run Select/Tools/fetch-icons.sh and add the case to SelectIcon.
 magnifying-glass
+bell
+caret-right
+warning-circle
+lock

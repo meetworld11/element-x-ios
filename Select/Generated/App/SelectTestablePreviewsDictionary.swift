@@ -12,11 +12,15 @@ enum SelectTestablePreviewsDictionary {
         "SelectAvatar_Previews": SelectAvatar_Previews.self,
         "SelectButtonStyle_Previews": SelectButtonStyle_Previews.self,
         "SelectCounter_Previews": SelectCounter_Previews.self,
+        "SelectEncryptionNotice_Previews": SelectEncryptionNotice_Previews.self,
         "SelectHomeScreen_Previews": SelectHomeScreen_Previews.self,
+        "SelectListRow_Previews": SelectListRow_Previews.self,
         "SelectRoleBadge_Previews": SelectRoleBadge_Previews.self,
         "SelectSearchField_Previews": SelectSearchField_Previews.self,
+        "SelectSectionHeader_Previews": SelectSectionHeader_Previews.self,
         "SelectTextField_Previews": SelectTextField_Previews.self,
         "SelectToggleStyle_Previews": SelectToggleStyle_Previews.self,
+        "SelectWarningBanner_Previews": SelectWarningBanner_Previews.self,
     ]
 }
 

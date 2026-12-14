@@ -8,7 +8,11 @@ import SwiftUI
 
 /// A Phosphor Regular icon from `SelectIcons.xcassets`; the raw value is the official Phosphor name.
 enum SelectIcon: String, CaseIterable {
+    case bell
+    case caretRight = "caret-right"
+    case lock
     case magnifyingGlass = "magnifying-glass"
+    case warningCircle = "warning-circle"
     
     var image: Image {
         Image("SelectIcons/\(rawValue)")
