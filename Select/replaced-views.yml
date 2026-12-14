@@ -1,0 +1,10 @@
+# Upstream views Select replaces through `.screenOverridable()`.
+#   type        — the upstream SwiftUI type; `generate-replaced-views` turns the list into SelectReplacedViews.expectedTypes
+#   upstream    — files and folders whose upstream changes may need porting (drift-report after each sync)
+#   replacement — our view
+# Grows screen by screen: add the row in the PR that replaces the screen.
+views:
+  - type: HomeScreen
+    upstream:
+      - ElementX/Sources/Screens/HomeScreen/View
+    replacement: Select/Sources/App/Screens/HomeScreen/View/SelectHomeScreen.swift

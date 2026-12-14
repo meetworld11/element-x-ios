@@ -9,7 +9,10 @@ let package = Package(
         .macOS(.v15)
     ],
     products: [
-        .executable(name: "check-upstream-edits", targets: ["CheckUpstreamEdits"])
+        .executable(name: "check-upstream-edits", targets: ["CheckUpstreamEdits"]),
+        .executable(name: "conflict-check", targets: ["ConflictCheck"]),
+        .executable(name: "drift-report", targets: ["DriftReport"]),
+        .executable(name: "generate-replaced-views", targets: ["GenerateReplacedViews"])
     ],
     dependencies: [
         // Same versions as the upstream Tools package, so they come from the local SwiftPM cache.
@@ -20,6 +23,15 @@ let package = Package(
         .target(name: "SelectToolsKit",
                 dependencies: [.product(name: "Yams", package: "Yams")]),
         .executableTarget(name: "CheckUpstreamEdits",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .executableTarget(name: "ConflictCheck",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .executableTarget(name: "DriftReport",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .executableTarget(name: "GenerateReplacedViews",
                           dependencies: ["SelectToolsKit",
                                          .product(name: "ArgumentParser", package: "swift-argument-parser")]),
         .testTarget(name: "SelectToolsKitTests",
