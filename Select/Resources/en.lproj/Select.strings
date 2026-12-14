@@ -1,0 +1,3 @@
+/* Select strings. Upstream strings stay in L10n; our views use SL10n only. */
+
+"screen_select_home_placeholder_title" = "Select";

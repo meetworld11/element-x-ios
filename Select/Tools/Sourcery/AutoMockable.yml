@@ -1,0 +1,7 @@
+sources:
+  include:
+    - ../../Sources
+templates:
+  - ../../../Tools/Sourcery/AutoMockable.stencil
+output:
+  ../../Generated/App/GeneratedSelectMocks.swift

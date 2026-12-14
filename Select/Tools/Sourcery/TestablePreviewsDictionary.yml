@@ -1,0 +1,7 @@
+sources:
+  include:
+    - ../../Sources
+templates:
+  - SelectTestablePreviewsDictionary.stencil
+output:
+  ../../Generated/App/SelectTestablePreviewsDictionary.swift

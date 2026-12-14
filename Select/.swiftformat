@@ -1,0 +1,1 @@
+--exclude Generated,PreviewTests/Sources/GeneratedSelectPreviewTests.swift,AccessibilityTests/Sources/GeneratedSelectAccessibilityTests.swift,Tools/.build

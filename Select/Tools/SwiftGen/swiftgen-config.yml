@@ -1,0 +1,12 @@
+input_dir: ../../Resources/
+output_dir: ../../Generated/
+strings:
+  - inputs: en.lproj
+    filter: Select.strings
+    outputs:
+      templatePath: ../../../Tools/SwiftGen/Templates/Strings/structured-swift5-element.stencil
+      output: Strings+Select.swift
+      params:
+        enumName: SL10n
+        lookupFunction: tr
+        publicAccess: false

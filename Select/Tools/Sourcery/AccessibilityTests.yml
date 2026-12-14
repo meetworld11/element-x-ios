@@ -1,0 +1,7 @@
+sources:
+  include:
+    - ../../Sources
+templates:
+  - SelectAccessibilityTests.stencil
+output:
+  ../../AccessibilityTests/Sources/GeneratedSelectAccessibilityTests.swift

@@ -1,0 +1,68 @@
+# Select wrapper around the upstream Element X project.
+# Generate with Select/Tools/bootstrap.sh (a repo-root shim spec includes this file; see the script).
+# The root spec is merged last, so scalar values here win over ../project.yml and its includes;
+# arrays (sources, preBuildScripts, …) are appended.
+include:
+  - path: ../project.yml
+  - path: select-targets.yml
+
+options:
+  fileTypes:
+    # Nested AGENTS.md files are documentation, never bundle resources.
+    md:
+      buildPhase: none
+    # The upstream ElementX Info.plist stays in the target's sources; our merged copy is INFOPLIST_FILE.
+    plist:
+      buildPhase: none
+
+settings:
+  APP_NAME: Select
+  APP_DISPLAY_NAME: Select
+  PRODUCTION_APP_NAME: Select
+  BASE_BUNDLE_IDENTIFIER: io.select.app
+  APP_GROUP_IDENTIFIER: group.io.select.app
+  # Placeholder until the Apple developer account exists (P0.2). Simulator builds don't need it.
+  DEVELOPMENT_TEAM: SELECT0000
+  MARKETING_VERSION: 0.1.0
+
+targets:
+  ElementX:
+    info:
+      # Our merged copy of the upstream Info.plist, so the tracked upstream file is never rewritten.
+      path: Generated/SupportingFiles/ElementX-Info.plist
+      properties:
+        NSContactsUsageDescription: $(APP_DISPLAY_NAME) uses your contacts to find people you know. Phone numbers are hashed before they leave the device.
+    settings:
+      base:
+        # PRODUCT_NAME follows APP_NAME; keep the module name so `@testable import ElementX` still works.
+        PRODUCT_MODULE_NAME: ElementX
+    sources:
+      - path: Generated
+        excludes:
+          - SupportingFiles
+      - path: Resources
+    preBuildScripts:
+      - name: 🛠 Select SwiftGen
+        runOnlyWhenInstalling: false
+        basedOnDependencyAnalysis: false
+        shell: /bin/sh
+        script: |
+          export PATH="$PATH:/opt/homebrew/bin"
+          if which swiftgen >/dev/null; then
+              swiftgen config run --config Select/Tools/SwiftGen/swiftgen-config.yml
+          else
+              echo "warning: SwiftGen not installed"
+          fi
+      - name: 🧙 Select Sourcery
+        runOnlyWhenInstalling: false
+        basedOnDependencyAnalysis: false
+        shell: /bin/sh
+        script: |
+          export PATH="$PATH:/opt/homebrew/bin"
+          if which sourcery >/dev/null; then
+              for config in AutoMockable PreviewTests TestablePreviewsDictionary AccessibilityTests; do
+                  sourcery --config "Select/Tools/Sourcery/$config.yml" || exit 1
+              done
+          else
+              echo "warning: Sourcery not installed"
+          fi

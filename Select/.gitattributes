@@ -1,0 +1,2 @@
+# Snapshot references live in Git LFS; the root .gitattributes is upstream and stays untouched.
+**/__Snapshots__/** filter=lfs diff=lfs merge=lfs -text

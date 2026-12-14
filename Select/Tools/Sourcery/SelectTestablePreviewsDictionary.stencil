@@ -1,0 +1,18 @@
+// swiftlint:disable all
+// swiftformat:disable all
+
+import SwiftUI
+
+/// Select previews, looked up by name by the Select accessibility test root.
+enum SelectTestablePreviewsDictionary {
+    static let dictionary: [String: any PreviewProvider.Type] = [
+        {% for type in types.types where (type.implements.TestablePreview or type.based.TestablePreview or type|annotated:"TestablePreview") and type.name != "TestablePreview" %}
+        "{{ type.name }}": {{ type.name }}.self,
+        {% empty %}
+        :
+        {% endfor %}
+    ]
+}
+
+// swiftlint:enable all
+// swiftformat:enable all

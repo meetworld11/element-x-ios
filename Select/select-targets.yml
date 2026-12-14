@@ -1,0 +1,98 @@
+# Select-only test targets and schemes. Paths are relative to this file.
+schemes:
+  SelectUnitTests:
+    build:
+      targets:
+        SelectUnitTests: [test]
+    test:
+      config: Debug
+      # Snapshots are recorded in Russian, the product language.
+      language: ru
+      region: RU
+      gatherCoverageData: true
+      coverageTargets:
+        - ElementX
+      targets:
+        - SelectUnitTests
+      environmentVariables:
+        IS_RUNNING_UNIT_TESTS: "1"
+
+  SelectPreviewTests:
+    build:
+      targets:
+        SelectPreviewTests: [test]
+    test:
+      config: Debug
+      # Snapshots are recorded in Russian, the product language.
+      language: ru
+      region: RU
+      targets:
+        - SelectPreviewTests
+      environmentVariables:
+        IS_RUNNING_UNIT_TESTS: "1"
+
+  # ⌘U in Xcode: unit + preview tests on iPhone SE (3rd generation).
+  SelectTests:
+    build:
+      targets:
+        SelectUnitTests: [test]
+        SelectPreviewTests: [test]
+    test:
+      config: Debug
+      # Snapshots are recorded in Russian, the product language.
+      language: ru
+      region: RU
+      targets:
+        - SelectUnitTests
+        - SelectPreviewTests
+      environmentVariables:
+        IS_RUNNING_UNIT_TESTS: "1"
+
+targets:
+  SelectUnitTests:
+    type: bundle.unit-test
+    platform: iOS
+    dependencies:
+      - target: ElementX
+      - package: MatrixRustSDK
+      - package: BuildExtensions
+        product: Macros
+    settings:
+      base:
+        PRODUCT_NAME: SelectUnitTests
+        # XcodeGen derives the host from the target name (ElementX.app); the product is $(APP_NAME).app.
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/$(APP_NAME).app/$(APP_NAME)
+        BUNDLE_LOADER: $(TEST_HOST)
+        PRODUCT_BUNDLE_IDENTIFIER: ${BASE_BUNDLE_IDENTIFIER}.select.unit.tests
+        GENERATE_INFOPLIST_FILE: YES
+        IPHONEOS_DEPLOYMENT_TARGET: '26.0'
+        SWIFT_VERSION: 6
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    sources:
+      - path: Tests/Sources
+
+  SelectPreviewTests:
+    type: bundle.unit-test
+    platform: iOS
+    dependencies:
+      - target: ElementX
+      - package: MatrixRustSDK
+      - package: SnapshotTesting
+    settings:
+      base:
+        PRODUCT_NAME: SelectPreviewTests
+        # XcodeGen derives the host from the target name (ElementX.app); the product is $(APP_NAME).app.
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/$(APP_NAME).app/$(APP_NAME)
+        BUNDLE_LOADER: $(TEST_HOST)
+        PRODUCT_BUNDLE_IDENTIFIER: ${BASE_BUNDLE_IDENTIFIER}.select.preview.tests
+        GENERATE_INFOPLIST_FILE: YES
+        IPHONEOS_DEPLOYMENT_TARGET: '26.0'
+        SWIFT_VERSION: 6
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    sources:
+      - path: PreviewTests/Sources
+        excludes:
+          - "**/__Snapshots__/**"
+      - path: ../UnitTests/Sources/TestUtilities/DeferredFulfillment.swift

@@ -1,0 +1,7 @@
+sources:
+  include:
+    - ../../Sources
+templates:
+  - SelectPreviewTests.stencil
+output:
+  ../../PreviewTests/Sources/GeneratedSelectPreviewTests.swift
