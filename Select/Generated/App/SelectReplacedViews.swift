@@ -6,6 +6,7 @@ import SwiftUI
 /// Upstream screens that Select replaces; a missing replacement asserts in debug builds.
 enum SelectReplacedViews {
     static let expectedTypes: [any View.Type] = [
-        HomeScreen.self
+        HomeScreen.self,
+        RemoteLogoutScreen.self
     ]
 }

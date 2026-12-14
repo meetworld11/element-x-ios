@@ -8,3 +8,7 @@ views:
     upstream:
       - ElementX/Sources/Screens/HomeScreen/View
     replacement: Select/Sources/App/Screens/HomeScreen/View/SelectHomeScreen.swift
+  - type: RemoteLogoutScreen
+    upstream:
+      - ElementX/Sources/Screens/RemoteLogoutScreen/View
+    replacement: Select/Sources/App/Screens/RemoteLogoutScreen/View/SelectRemoteLogoutScreen.swift

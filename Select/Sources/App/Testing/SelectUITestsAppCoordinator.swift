@@ -48,6 +48,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             startRestoreSession()
         case .loginExisting, .otpErrors:
             startAuthentication()
+        case .loginBlocked:
+            startAuthentication(endingRestoredSession: true)
         }
     }
     
@@ -99,7 +101,9 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     }
     
     /// Starts signed out on the Select sign-in; a JWT login adds the populated mock session.
-    private func startAuthentication() {
+    ///
+    /// With `endingRestoredSession` the session is restored first and then logged out by the server.
+    private func startAuthentication(endingRestoredSession: Bool = false) {
         let mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
         let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID)
         
@@ -117,7 +121,20 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         
         let flowCoordinator = makeRootFlowCoordinator(userSessionManager: userSessionManager, mockFactory: mockFactory)
         retainedState.append(flowCoordinator)
-        flowCoordinator.handleAppRoute(.authentication, animated: false)
+        
+        guard endingRestoredSession else {
+            flowCoordinator.handleAppRoute(.authentication, animated: false)
+            return
+        }
+        userSessionManager.addNewSessionClosure?(userSession)
+        callbacks.send(.didRestoreSession(userID: userSession.clientProxy.userID))
+        Task {
+            let details = await UserSessionDetails(remoteLogoutClientProxy: userSession.clientProxy)
+            userSessionManager.activeSession = nil
+            userSessionManager.sessionsPublisher = .init([])
+            userSessionManager.userIDs = []
+            callbacks.send(.didRemoveAccount(userID: userSession.clientProxy.userID, error: .remoteLogout(details)))
+        }
     }
     
     /// The backend of a scenario. `otpErrors`: a number ending in 0000 has no WhatsApp; codes `111111` are wrong
@@ -127,6 +144,13 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession, .loginExisting:
             break
+        case .loginBlocked:
+            apiClient.verifyOTPRequestIDCodeClosure = { _, code in
+                switch code {
+                case "333333": .failure(SelectContract.error(of: .verifyOTP, status: 403, example: "blocked"))
+                default: .success(.login(SelectLoginToken(jwt: SelectMockFactory.lockedJWT, expiresIn: 60)))
+                }
+            }
         case .otpErrors:
             let challenge = SelectContract.response(SelectOTPChallenge.self, of: .requestOTP, status: 202)
             apiClient.requestOTPPhoneClosure = { phone in

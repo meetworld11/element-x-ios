@@ -48,3 +48,11 @@
 "screen_select_otp_error_sign_in_failed" = "Couldn't sign in. Try again.";
 "screen_select_otp_resend_in" = "Send again in %1$@";
 "screen_select_otp_help" = "Too many attempts? Wait 10 minutes and request a new code. The number must be registered on WhatsApp.";
+"action_select_terms" = "Terms of service";
+"action_select_sign_in_again" = "Sign in again";
+"action_select_contact_support" = "Contact support";
+"action_select_sign_out" = "Sign out";
+"screen_select_signed_out_title" = "Session ended";
+"screen_select_signed_out_message" = "Sign in again with your phone number. If you can't, you'll see why.";
+"screen_select_account_blocked_title" = "Account blocked";
+"screen_select_account_blocked_message" = "Access to Select is closed because the terms of service were broken.";

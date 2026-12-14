@@ -48,3 +48,11 @@
 "screen_select_otp_error_sign_in_failed" = "Не удалось войти. Попробуйте ещё раз.";
 "screen_select_otp_resend_in" = "Отправить ещё раз через %1$@";
 "screen_select_otp_help" = "Слишком много попыток? Подождите 10 минут и запросите код заново. Номер должен быть зарегистрирован в WhatsApp.";
+"action_select_terms" = "Правила сервиса";
+"action_select_sign_in_again" = "Войти снова";
+"action_select_contact_support" = "Написать в поддержку";
+"action_select_sign_out" = "Выйти";
+"screen_select_signed_out_title" = "Сеанс завершён";
+"screen_select_signed_out_message" = "Войдите снова по номеру телефона. Если вход не получится, вы увидите причину.";
+"screen_select_account_blocked_title" = "Аккаунт заблокирован";
+"screen_select_account_blocked_message" = "Доступ к Select закрыт, потому что нарушены правила сервиса.";

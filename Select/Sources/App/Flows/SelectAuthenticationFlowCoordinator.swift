@@ -14,7 +14,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     private let navigationStackCoordinator: NavigationStackCoordinator
     private let apiClient: SelectAPIClientProtocol
     private let sessionLoginService: SelectSessionLoginServiceProtocol
-    private let termsURL: URL
+    private let links: SelectLinks
     private var cancellables = Set<AnyCancellable>()
     
     private let actionsSubject: PassthroughSubject<AuthenticationFlowCoordinatorAction, Never> = .init()
@@ -25,11 +25,11 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     init(navigationStackCoordinator: NavigationStackCoordinator,
          apiClient: SelectAPIClientProtocol,
          sessionLoginService: SelectSessionLoginServiceProtocol,
-         termsURL: URL) {
+         links: SelectLinks) {
         self.navigationStackCoordinator = navigationStackCoordinator
         self.apiClient = apiClient
         self.sessionLoginService = sessionLoginService
-        self.termsURL = termsURL
+        self.links = links
     }
     
     func start(animated: Bool) {
@@ -51,7 +51,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     // MARK: - Private
     
     private func showPhoneLoginScreen() {
-        let coordinator = SelectPhoneLoginScreenCoordinator(parameters: .init(apiClient: apiClient, termsURL: termsURL))
+        let coordinator = SelectPhoneLoginScreenCoordinator(parameters: .init(apiClient: apiClient, termsURL: links.terms))
         coordinator.actionsPublisher.sink { [weak self] action in
             switch action {
             case .codeSent(let phoneNumber, let challenge):
@@ -76,9 +76,21 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
                 // Registration screens arrive in the next step of P4.1.
                 MXLog.info("Registration isn't available yet.")
             case .accountBlocked:
-                MXLog.info("The account is blocked.")
+                showAccountBlockedScreen()
             case .back:
                 navigationStackCoordinator.pop()
+            }
+        }
+        .store(in: &cancellables)
+        navigationStackCoordinator.push(coordinator)
+    }
+    
+    private func showAccountBlockedScreen() {
+        let coordinator = SelectAccountBlockedScreenCoordinator(links: links)
+        coordinator.actionsPublisher.sink { [weak self] action in
+            switch action {
+            case .signOut:
+                self?.navigationStackCoordinator.popToRoot()
             }
         }
         .store(in: &cancellables)

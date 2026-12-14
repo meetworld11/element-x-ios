@@ -15,6 +15,8 @@ required_scenarios:
     phase: P4.1
   - name: otpErrors
     phase: P4.1
+  - name: loginBlocked
+    phase: P4.1
 
 screens:
   - id: HomeScreen
@@ -31,3 +33,13 @@ screens:
     unit: [SelectOTPScreenViewModelTests]
     previews: [SelectOTPScreen]
     ui: [loginExisting, otpErrors]
+
+  - id: RemoteLogoutScreen
+    unit: [ScreenViewHooksTests]
+    previews: [SelectRemoteLogoutScreen]
+    ui: [loginBlocked]
+
+  - id: SelectAccountBlockedScreen
+    unit: [SelectAuthenticationFlowCoordinatorTests]
+    previews: [SelectAccountBlockedScreen]
+    ui: [loginBlocked]

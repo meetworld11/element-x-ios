@@ -52,6 +52,12 @@ modified:
       - customLogin
       - accountLocked
 
+  - path: ElementX/Sources/Screens/RemoteLogoutScreen/RemoteLogoutScreenCoordinator.swift
+    reason: Replaces the view with Select's neutral «Сеанс завершён» (P4.1, F4 of the server plan).
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.

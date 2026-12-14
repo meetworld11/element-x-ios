@@ -14,7 +14,7 @@
 | Avatar | `2010:9` | `SelectAvatar` | `SelectAvatar_Previews` |
 | Counter | `2010:10` | `SelectCounter` | `SelectCounter_Previews` |
 | Role badge | `2010:20` | `SelectRoleBadge` | `SelectRoleBadge_Previews` |
-| Button | `2011:42` | `SelectButtonStyle` (`.buttonStyle(.select(…))`) | `SelectButtonStyle_Previews` |
+| Button | `2011:42` | `SelectButtonStyle` (`.buttonStyle(.select(…))`; на всю ширину — `fillsWidth: true`) | `SelectButtonStyle_Previews` |
 | Toggle | `2010:25` | `.toggleStyle(.selectSwitch)` | `SelectToggleStyle_Previews` |
 | Radio | `2010:29` | `SelectRadioMark` | `SelectToggleStyle_Previews` |
 | Checkbox | `2010:34` | `SelectCheckmark`, `.toggleStyle(.selectCheckbox)` | `SelectToggleStyle_Previews` |
@@ -36,6 +36,7 @@
 | Toast | `2016:89` | `SelectToast` | `SelectToast_Previews` |
 | Alert | `2016:93` | `SelectAlert` | `SelectAlert_Previews` |
 | Bottom sheet | `2016:101` | `SelectBottomSheet` | `SelectBottomSheet_Previews` |
+| — (статус-экраны 1:2240, 2041:2) | — | `SelectStatusLayout`: иконка в круге, заголовок, текст, кнопки внизу, ссылка на правила | `SelectStatusLayout_Previews` |
 
 ## Отличия от Figma
 

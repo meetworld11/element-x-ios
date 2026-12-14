@@ -14,4 +14,7 @@ enum SelectUITestsScenario: String, CaseIterable {
     case loginExisting
     /// The code errors: a number without WhatsApp, a wrong code, too many attempts, the resend countdown.
     case otpErrors
+    /// A live session ends («Сеанс завершён»); signing in again shows «Аккаунт заблокирован» from the backend
+    /// (code `333333`) and from the Matrix login (code `444444`).
+    case loginBlocked
 }

@@ -27,7 +27,7 @@ enum SelectHooks {
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime, apiClientFactory: dependencies.apiClientFactory))
         appHooks.registerAuthenticationFlowHook(SelectAuthenticationFlowHook(serverName: dependencies.serverName,
                                                                              apiClientFactory: dependencies.apiClientFactory))
-        ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime),
+        ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime, links: SelectLinks(serverName: dependencies.serverName)),
                                  expecting: SelectReplacedViews.expectedTypes)
     }
 }

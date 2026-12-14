@@ -16,6 +16,6 @@ struct SelectAuthenticationFlowHook: AuthenticationFlowHookProtocol {
                                             apiClient: apiClientFactory.makeClient(nil),
                                             sessionLoginService: SelectSessionLoginService(authenticationService: parameters.authenticationService,
                                                                                            serverName: serverName),
-                                            termsURL: SelectLinks(serverName: serverName).terms)
+                                            links: SelectLinks(serverName: serverName))
     }
 }

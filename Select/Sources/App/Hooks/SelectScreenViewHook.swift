@@ -13,12 +13,26 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
     /// Replacement factories by `ObjectIdentifier` of the upstream view type.
     let replacements: [ObjectIdentifier: Replacement]
     
-    init(runtime: SelectRuntime) {
-        replacements = [
-            ObjectIdentifier(HomeScreen.self): { original in
-                AnyView(SelectHomeScreen(original: AnyView(original), runtime: runtime))
+    init(runtime: SelectRuntime, links: SelectLinks) {
+        replacements = Dictionary(uniqueKeysWithValues: [
+            Self.replacement(of: HomeScreen.self) { original in
+                SelectHomeScreen(original: AnyView(original), runtime: runtime)
+            },
+            Self.replacement(of: RemoteLogoutScreen.self) { original in
+                SelectRemoteLogoutScreen(context: original.context, termsURL: links.terms)
             }
-        ]
+        ])
+    }
+    
+    /// A typed replacement factory for the upstream view `Original`.
+    private static func replacement<Original: View>(of type: Original.Type,
+                                                    _ makeView: @escaping @MainActor (Original) -> some View) -> (ObjectIdentifier, Replacement) {
+        (ObjectIdentifier(type), { original in
+            guard let original = original as? Original else {
+                fatalError("\(Swift.type(of: original)) isn't \(Original.self)")
+            }
+            return AnyView(makeView(original))
+        })
     }
     
     func view(for original: any View) -> AnyView? {

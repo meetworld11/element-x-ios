@@ -32,12 +32,20 @@ internal nonisolated enum SL10n {
   internal static var actionOpen: String { return SL10n.tr("Select", "action_open") }
   /// Close
   internal static var actionSelectClose: String { return SL10n.tr("Select", "action_select_close") }
+  /// Contact support
+  internal static var actionSelectContactSupport: String { return SL10n.tr("Select", "action_select_contact_support") }
   /// Get code
   internal static var actionSelectGetCode: String { return SL10n.tr("Select", "action_select_get_code") }
   /// Open WhatsApp
   internal static var actionSelectOpenWhatsapp: String { return SL10n.tr("Select", "action_select_open_whatsapp") }
   /// Send the code again
   internal static var actionSelectResendCode: String { return SL10n.tr("Select", "action_select_resend_code") }
+  /// Sign in again
+  internal static var actionSelectSignInAgain: String { return SL10n.tr("Select", "action_select_sign_in_again") }
+  /// Sign out
+  internal static var actionSelectSignOut: String { return SL10n.tr("Select", "action_select_sign_out") }
+  /// Terms of service
+  internal static var actionSelectTerms: String { return SL10n.tr("Select", "action_select_terms") }
   /// Ask to join
   internal static var actionSendJoinRequest: String { return SL10n.tr("Select", "action_send_join_request") }
   /// Message privately
@@ -62,6 +70,10 @@ internal nonisolated enum SL10n {
   internal static var commonSelectErrorServerUnavailable: String { return SL10n.tr("Select", "common_select_error_server_unavailable") }
   /// Error
   internal static var commonSelectErrorTitle: String { return SL10n.tr("Select", "common_select_error_title") }
+  /// Access to Select is closed because the terms of service were broken.
+  internal static var screenSelectAccountBlockedMessage: String { return SL10n.tr("Select", "screen_select_account_blocked_message") }
+  /// Account blocked
+  internal static var screenSelectAccountBlockedTitle: String { return SL10n.tr("Select", "screen_select_account_blocked_title") }
   /// Select
   internal static var screenSelectHomePlaceholderTitle: String { return SL10n.tr("Select", "screen_select_home_placeholder_title") }
   /// Country code: %1$@, +%2$@
@@ -114,6 +126,10 @@ internal nonisolated enum SL10n {
   }
   /// Enter the code
   internal static var screenSelectOtpTitle: String { return SL10n.tr("Select", "screen_select_otp_title") }
+  /// Sign in again with your phone number. If you can't, you'll see why.
+  internal static var screenSelectSignedOutMessage: String { return SL10n.tr("Select", "screen_select_signed_out_message") }
+  /// Session ended
+  internal static var screenSelectSignedOutTitle: String { return SL10n.tr("Select", "screen_select_signed_out_title") }
 }
 // swiftlint:enable explicit_type_interface function_parameter_count identifier_name line_length
 // swiftlint:enable nesting type_body_length type_name vertical_whitespace_opening_braces

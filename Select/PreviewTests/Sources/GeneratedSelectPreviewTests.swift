@@ -9,6 +9,13 @@ import Testing
 
 extension SelectPreviewTests {
     @Test
+    func selectAccountBlockedScreen() async throws {
+        for (index, preview) in SelectAccountBlockedScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectAlert() async throws {
         for (index, preview) in SelectAlert_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -128,6 +135,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectRemoteLogoutScreen() async throws {
+        for (index, preview) in SelectRemoteLogoutScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectRoleBadge() async throws {
         for (index, preview) in SelectRoleBadge_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -144,6 +158,13 @@ extension SelectPreviewTests {
     @Test
     func selectSectionHeader() async throws {
         for (index, preview) in SelectSectionHeader_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectStatusLayout() async throws {
+        for (index, preview) in SelectStatusLayout_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

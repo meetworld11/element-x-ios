@@ -16,4 +16,6 @@ enum SelectA11yIdentifiers {
     static let otpError = "select-otp-error"
     static let otpResendCountdown = "select-otp-resend-countdown"
     static let otpResend = "select-otp-resend"
+    static let signedOutSignIn = "select-signed-out-sign-in"
+    static let accountBlockedSignOut = "select-account-blocked-sign-out"
 }

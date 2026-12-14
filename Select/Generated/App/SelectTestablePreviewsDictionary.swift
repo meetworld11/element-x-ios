@@ -9,6 +9,7 @@ import SwiftUI
 /// Select previews, looked up by name by the Select accessibility test root.
 enum SelectTestablePreviewsDictionary {
     static let dictionary: [String: any PreviewProvider.Type] = [
+        "SelectAccountBlockedScreen_Previews": SelectAccountBlockedScreen_Previews.self,
         "SelectAlert_Previews": SelectAlert_Previews.self,
         "SelectAvatar_Previews": SelectAvatar_Previews.self,
         "SelectBottomSheet_Previews": SelectBottomSheet_Previews.self,
@@ -26,9 +27,11 @@ enum SelectTestablePreviewsDictionary {
         "SelectOTPScreen_Previews": SelectOTPScreen_Previews.self,
         "SelectPhoneLoginScreen_Previews": SelectPhoneLoginScreen_Previews.self,
         "SelectReactionPill_Previews": SelectReactionPill_Previews.self,
+        "SelectRemoteLogoutScreen_Previews": SelectRemoteLogoutScreen_Previews.self,
         "SelectRoleBadge_Previews": SelectRoleBadge_Previews.self,
         "SelectSearchField_Previews": SelectSearchField_Previews.self,
         "SelectSectionHeader_Previews": SelectSectionHeader_Previews.self,
+        "SelectStatusLayout_Previews": SelectStatusLayout_Previews.self,
         "SelectTabBar_Previews": SelectTabBar_Previews.self,
         "SelectTextField_Previews": SelectTextField_Previews.self,
         "SelectToast_Previews": SelectToast_Previews.self,

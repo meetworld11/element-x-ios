@@ -49,6 +49,31 @@ final class SelectAuthenticationUITests: XCTestCase {
         XCTAssertTrue(error.label.contains("15"), "The limit error shows the wait: \(error.label)")
     }
     
+    func testLoginBlocked() async throws {
+        let app = SelectApplication.launch(.loginBlocked)
+        
+        // The server ended the live session: a neutral «Сеанс завершён».
+        let signInAgain = app.buttons[SelectA11yIdentifiers.signedOutSignIn]
+        XCTAssertTrue(signInAgain.waitForExistence(timeout: 30))
+        try await app.assertScreenshot(step: 1)
+        signInAgain.tap()
+        
+        // The backend reports the block at the next sign-in.
+        requestCode(app, number: "9161234567")
+        enterCode(app, "333333")
+        let signOut = app.buttons[SelectA11yIdentifiers.accountBlockedSignOut]
+        XCTAssertTrue(signOut.waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 2)
+        signOut.tap()
+        
+        // So does the Matrix login (M_USER_LOCKED).
+        let phoneField = app.textFields[SelectA11yIdentifiers.loginPhoneField]
+        XCTAssertTrue(phoneField.waitForExistence(timeout: 10))
+        app.buttons[SelectA11yIdentifiers.loginRequestCode].tap()
+        enterCode(app, "444444")
+        XCTAssertTrue(signOut.waitForExistence(timeout: 10))
+    }
+    
     // MARK: - Helpers
     
     private func requestCode(_ app: XCUIApplication, number: String) {

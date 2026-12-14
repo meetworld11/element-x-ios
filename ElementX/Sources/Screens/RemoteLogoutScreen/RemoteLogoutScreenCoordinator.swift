@@ -47,6 +47,6 @@ final class RemoteLogoutScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(RemoteLogoutScreen(context: viewModel.context))
+        RemoteLogoutScreen(context: viewModel.context).screenOverridable()
     }
 }

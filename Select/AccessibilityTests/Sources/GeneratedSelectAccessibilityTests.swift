@@ -5,6 +5,10 @@
 // swiftformat:disable all
 
 extension AccessibilityTests {
+    func testSelectAccountBlockedScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectAccountBlockedScreen_Previews")
+    }
+
     func testSelectAlert() async throws {
         try await performAccessibilityAudit(named: "SelectAlert_Previews")
     }
@@ -73,6 +77,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
     }
 
+    func testSelectRemoteLogoutScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectRemoteLogoutScreen_Previews")
+    }
+
     func testSelectRoleBadge() async throws {
         try await performAccessibilityAudit(named: "SelectRoleBadge_Previews")
     }
@@ -83,6 +91,10 @@ extension AccessibilityTests {
 
     func testSelectSectionHeader() async throws {
         try await performAccessibilityAudit(named: "SelectSectionHeader_Previews")
+    }
+
+    func testSelectStatusLayout() async throws {
+        try await performAccessibilityAudit(named: "SelectStatusLayout_Previews")
     }
 
     func testSelectTabBar() async throws {
