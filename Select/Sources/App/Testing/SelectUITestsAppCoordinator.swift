@@ -34,7 +34,9 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         // The test host never calls setUp(), so the root applies the theme itself.
         SelectTheme.apply()
         
-        SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime, serverName: "select.test"))
+        SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime,
+                                                               serverName: "select.test",
+                                                               apiClientFactory: .mock(SelectAPIClientMock(.existingUser))))
         appSettings = appHooks.appSettingsHook.configure(.volatile())
         
         windowManager.delegate = self

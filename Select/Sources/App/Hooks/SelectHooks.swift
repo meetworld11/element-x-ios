@@ -9,9 +9,11 @@ struct SelectDependencies {
     let runtime: SelectRuntime
     /// The Matrix server name (`SELECT_SERVER_NAME`).
     let serverName: String
+    let apiClientFactory: SelectAPIClientFactory
     
     static func live() -> SelectDependencies {
-        SelectDependencies(runtime: SelectRuntime(), serverName: InfoPlistReader.main.selectServerName)
+        let serverName = InfoPlistReader.main.selectServerName
+        return SelectDependencies(runtime: SelectRuntime(), serverName: serverName, apiClientFactory: .live(serverName: serverName))
     }
 }
 
@@ -22,7 +24,7 @@ struct SelectDependencies {
 enum SelectHooks {
     static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
         appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
-        appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime))
+        appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime, apiClientFactory: dependencies.apiClientFactory))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime),
                                  expecting: SelectReplacedViews.expectedTypes)
     }

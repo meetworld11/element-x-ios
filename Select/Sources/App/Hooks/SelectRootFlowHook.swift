@@ -8,13 +8,15 @@
 /// and clears it when the app goes back to authentication.
 struct SelectRootFlowHook: RootFlowHookProtocol {
     let runtime: SelectRuntime
+    let apiClientFactory: SelectAPIClientFactory
     
     func configure(for state: RootFlowHookState) {
         switch state {
         case .authentication:
             runtime.endSession()
         case .userSession(let userSession):
-            runtime.startSession(SelectSessionContext(userID: userSession.clientProxy.userID))
+            let userID = userSession.clientProxy.userID
+            runtime.startSession(SelectSessionContext(userID: userID, apiClient: apiClientFactory.makeClient(userID)))
         }
     }
 }

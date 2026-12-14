@@ -17,8 +17,9 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `select-targets.yml` | наши тестовые таргеты и схемы |
 | `Sources/App/` | код только приложения (таргет `ElementX`) |
 | `Sources/Shared/` | код для `ElementX`, `NSE`, `ShareExtension` |
+| `Sources/App/Services/SelectAPI/` | клиент backend: `SelectAPIClient`, `SelectServiceDiscovery`, модели контракта |
 | `Resources/{en,ru}.lproj/Select.strings` | наши строки → `SL10n` |
-| `Generated/` | наши генераты (SwiftGen, Sourcery); `Generated/App/` — моки и словарь превью |
+| `Generated/` | наши генераты (SwiftGen, Sourcery); `Generated/App/` — моки, словарь превью, примеры контракта |
 | `Generated/SupportingFiles/` | Info.plist приложения от XcodeGen, в git не хранится |
 | `Sources/App/Testing/` | корни тестов: `SelectTestRoot`, `SelectUITestsAppCoordinator`, `SelectAccessibilityTestsAppCoordinator`, `SelectMockFactory` (только DEBUG-путь) |
 | `Tests/Sources/` | `SelectUnitTests` (Swift Testing) |
@@ -79,6 +80,17 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Источник — `select-server/contract/` (сервер владеет контрактом). У нас копии: `Docs/backend-api.yaml`, `TestEnv/test-api.yaml` и `Docs/backend-api.lock` (версия + sha256 обоих, формат `shasum -a 256`, пишет сервер). `internal-api.yaml` не копируем.
 - Копии руками не правим. Обновление — `Tools/sync-contract.sh <тег select-server>` (без тега — рабочее дерево сервера). Сервер ищется в `$SELECT_SERVER_DIR`, по умолчанию `../select-server`.
 - `test.sh fast`: `sync-contract.sh --verify` (копии совпадают с lock, иначе ≠ 0, AC-S1) и `--check` (только предупреждение, если копия отстала от `$SELECT_SERVER_DIR`).
+- После `sync-contract.sh` — `swift run --package-path Select/Tools generate-contract-examples`: операции и `examples` контракта → `Generated/App/SelectContractExamples.swift` (`SelectContract`; YAML-парсера в приложении нет, Yams только в `Select/Tools`). `test.sh fast` проверяет актуальность (`--check`).
+
+## Клиент backend
+
+- `SelectAPIClient` (`Sources/App/Services/SelectAPI/`): `URLSession` + `Codable`, без SPM-пакетов. Методы возвращают `Result<_, SelectAPIError>`; ошибка контракта — `.server(SelectAPIServerError)` с `code`, `field`, `retryAfter` (тело или `Retry-After`), незнакомый код — `.unknown`.
+- Авторизация — Matrix access token (`Bearer`); операции с `security: []` (вход, регистрация, `GET /cities`) идут без него. Токен берётся из keychain сессий на каждый запрос (`SelectAPIClientFactory.live`).
+- Адрес backend — `SelectServiceDiscovery`: `https://$(SELECT_SERVER_NAME)/.well-known/matrix/client`, ключ `io.select.api.base_url`, кэш на время жизни приложения; ошибка — `.serverUnavailable`.
+- Клиенты строит `SelectAPIClientFactory` из `SelectDependencies`: на сессию — в `SelectSessionContext.apiClient` (заполняет `SelectRootFlowHook`), без пользователя — для входа. В тестах — `.mock(SelectAPIClientMock(…))`.
+- Новая операция контракта: `case` в `SelectAPIOperation` (raw value = `operationId`), метод в `SelectAPIClientProtocol`/`SelectAPIClient`, вызов в `SelectAPIClientContractTests.invoke`. Не нужна клиенту — строка с причиной в `Docs/contract-exclusions.txt`. Контрактные тесты (AC-S2) падают, если операция контракта нигде не учтена, метод/путь/авторизация расходятся с YAML, пример ответа не проходит через клиент или тело запроса не совпадает с примером.
+- JSON-ключи — имена свойств с `ID` → `Id` (`SelectAPICoding`), даты — ISO 8601 (с долями секунды или без), `format: date` — `SelectCalendarDate`.
+- Мок: `SelectAPIClientMock(.existingUser | .newUser | .otpRateLimited | .notOnWhatsApp | .blocked | .rejoinCooldown)` (`Sources/App/Testing/`); каждый ответ — пример контракта (`SelectContract.response`/`.error`). Новый сценарий — `case` там же и тест в `SelectAPIClientMockTests`.
 
 ## Синк с upstream
 
@@ -98,10 +110,10 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `all [--with-e2e]` | всё выше, матрица `--strict` | перед релизом |
 
 - Замер 2026-12-14 (Mac, 10 ядер, 24 ГБ; сборка в основном инкрементальная): `fast` — 8 мин (477 с), `ui` — 5 мин (293 с), `upstream` — 17,5 мин (1054 с, включая пересборку upstream-проекта; после него `bootstrap.sh generate` возвращает проект Select, и следующая сборка Select снова полная), `fork` — 3 с.
-- `--record` пишет эталоны (`RECORD_FAILURES=true`); без него отсутствующий эталон — падение. `--coverage` — покрытие по файлам.
+- `--record` пишет эталоны (`RECORD_FAILURES=true`); без него отсутствующий эталон — падение. `--coverage` — покрытие по файлам. Порог покрытия 80% обязателен с P3.2 (`Tests/coverage.yml`, `enforce: true`).
 - Устройства: unit и превью — iPhone SE (3rd generation), UI и accessibility — iPhone 17; iOS 27.2. `test.sh` создаёт симуляторы сам.
 - Корень тестов: `Application.init` спрашивает `AppHooks().makeTestsAppCoordinator(appDelegate:)` (upstream-style `TestsAppCoordinatorHook.swift`). `UI_TESTS_SCREEN=select:<scenario>` → `SelectUITestsAppCoordinator` на настоящем `RootFlowCoordinator` с моками; Select-имя превью в `ACCESSIBILITY_VIEW` → `SelectAccessibilityTestsAppCoordinator`. Остальное — путь upstream; в Release — всегда upstream.
-- Корень UI-тестов пока не чистит keychain и UserDefaults Select: их ещё нет (появятся в P3/P4, тогда добавить в `SelectUITestsAppCoordinator.init`). Тему Select корни UI и accessibility-тестов и `SelectPreviewTests` применяют сами (`SelectTheme.apply()`).
+- Корень UI-тестов пока не чистит keychain и UserDefaults Select: их ещё нет (появятся в P4, тогда добавить в `SelectUITestsAppCoordinator.init`). Backend в UI-тестах — `SelectAPIClientMock(.existingUser)`. Тему Select корни UI и accessibility-тестов и `SelectPreviewTests` применяют сами (`SelectTheme.apply()`).
 - `setUp()` в хостах тестов не вызывается: тема и замены Select не попадают в upstream-тесты. Тест, вызвавший `setUp()` или корень тестов, сбрасывает `ScreenViewHooks.reset()` и `SelectTheme.reset()`.
 - Новый экран: строка в `Tests/test-matrix.yml` (`unit`/`previews`/`ui` или `n/a: <причина>`). Новый обязательный сценарий: `case` в `SelectUITestsScenario`, `test<Scenario>` в `UITests/Sources`, строка в `required_scenarios`.
 - Самопроверка `test.sh` (AC-T1): `swift test --package-path Select/Tools` (fork/upstream/e2e на фикстурах); `TEST_RUNNER_SELECT_TEST_SELFCHECK=1 test.sh fast` и `… ui --scenario selfCheck` должны упасть.

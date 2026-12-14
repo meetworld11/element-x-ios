@@ -1,0 +1,3 @@
+# operationId из backend-api.yaml, которых нет в SelectAPIClient (AC-S2). Строка: operationId, после «#» — причина.
+# SelectAPIClientContractTests падает, если операции контракта нет ни в клиенте, ни здесь, и если здесь лишняя строка.
+getHealth  # готовность backend: её ждут стенд e2e и мониторинг, клиенту не нужна

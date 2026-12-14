@@ -122,6 +122,7 @@ level_fast() {
     section "Генераты Select актуальны"
     select_tools generate-replaced-views --check || fail "generate-replaced-views"
     select_tools generate-tokens --check || fail "generate-tokens"
+    select_tools generate-contract-examples --check || fail "generate-contract-examples"
     Select/Tools/fetch-icons.sh --check || fail "icons"
 
     section "Контракт сервера (AC-S1)"

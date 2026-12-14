@@ -21,7 +21,9 @@ final class SelectRuntime {
     }
 }
 
-/// Per-session Select data. Grows with the backend client (P3.2) and the platform role (P4.1).
-struct SelectSessionContext: Equatable {
+/// Per-session Select data. Grows with the platform role (P4.1).
+struct SelectSessionContext {
     let userID: String
+    /// The backend client authorised as this user.
+    let apiClient: SelectAPIClientProtocol
 }

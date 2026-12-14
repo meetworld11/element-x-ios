@@ -39,7 +39,7 @@ struct SelectHomeScreen: View {
 struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
     static let runtime = {
         let runtime = SelectRuntime()
-        runtime.startSession(SelectSessionContext(userID: "@alice:select.test"))
+        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)))
         return runtime
     }()
     
