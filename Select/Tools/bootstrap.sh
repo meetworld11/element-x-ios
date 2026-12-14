@@ -15,6 +15,8 @@ cd "$REPO_ROOT"
 export PATH="$PATH:/opt/homebrew/bin"
 
 reset_project() {
+    # git restore runs the post-checkout hook, whose Select block would regenerate the project right away.
+    export SELECT_SKIP_REGENERATE=1
     git restore --source=HEAD --staged --worktree -- ElementX.xcodeproj
     # Only untracked, non-ignored files (our generated Select*.xcscheme); xcuserdata is ignored and stays.
     git ls-files --others --exclude-standard -z -- ElementX.xcodeproj | xargs -0 rm -f --
@@ -40,19 +42,20 @@ install_git_hooks() {
         'if [ -d "$ELEMENTX_REPO/Select" ]; then "$ELEMENTX_REPO/Select/Tools/test.sh" fork || exit $?; fi'
     for hook in post-checkout post-merge; do
         install_hook_block "$directory/$hook" \
-            'if [ -x "$ELEMENTX_REPO/Select/Tools/bootstrap.sh" ]; then "$ELEMENTX_REPO/Select/Tools/bootstrap.sh" generate || true; fi'
+            'if [ -z "${SELECT_SKIP_REGENERATE:-}" ] && [ -x "$ELEMENTX_REPO/Select/Tools/bootstrap.sh" ]; then "$ELEMENTX_REPO/Select/Tools/bootstrap.sh" generate || true; fi'
     done
 }
 
 install_hook_block() {
     local script="$1" line="$2" marker="# Select fork (Select/Tools/bootstrap.sh)"
     [ -f "$script" ] || printf '#!/bin/bash\n' > "$script"
-    if ! grep -qF "$marker" "$script"; then
-        if grep -qE '^[[:space:]]*exit' "$script"; then
-            echo "warning: $script contains exit before our block; the Select check may never run" >&2
-        fi
-        printf '\n%s\n%s\n' "$marker" "$line" >> "$script"
+    # Replace our previous block (the marker line and the line after it), keep everything else.
+    local others
+    others="$(awk -v marker="$marker" '$0 == marker { skip = 1; next } skip { skip = 0; next } { print }' "$script")"
+    if printf '%s\n' "$others" | grep -qE '^[[:space:]]*exit'; then
+        echo "warning: $script contains exit before our block; the Select check may never run" >&2
     fi
+    printf '%s\n\n%s\n%s\n' "$others" "$marker" "$line" > "$script"
     chmod +x "$script"
 }
 
@@ -61,7 +64,8 @@ case "${1:-}" in
         shift
         reset_project
         status=0
-        git "$@" || status=$?
+        # We regenerate once below; skip the hook's regeneration.
+        SELECT_SKIP_REGENERATE=1 git "$@" || status=$?
         generate_project
         exit "$status"
         ;;

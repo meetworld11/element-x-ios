@@ -12,6 +12,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 export PATH="$PATH:/opt/homebrew/bin"
+# Our git switch/merge must not trigger the post-checkout/post-merge regeneration; step 6 regenerates once.
+export SELECT_SKIP_REGENERATE=1
 
 usage() {
     echo "usage: $0 <tag> [--no-build] | $0 --continue <tag> [--no-build]" >&2
