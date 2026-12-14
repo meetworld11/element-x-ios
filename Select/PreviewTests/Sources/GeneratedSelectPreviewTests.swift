@@ -107,6 +107,20 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectOTPScreen() async throws {
+        for (index, preview) in SelectOTPScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectPhoneLoginScreen() async throws {
+        for (index, preview) in SelectPhoneLoginScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectReactionPill() async throws {
         for (index, preview) in SelectReactionPill_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)

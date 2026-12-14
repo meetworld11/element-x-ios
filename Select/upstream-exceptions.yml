@@ -16,9 +16,48 @@ modified:
     hook_lines:
       - makeTestsAppCoordinator
 
+  - path: ElementX/Sources/FlowCoordinators/RootFlowCoordinator.swift
+    reason: Starts the authentication flow through AuthenticationFlowHook, so Select signs in by a WhatsApp code and a JWT (plan §3.1).
+    max_changed_lines: 22
+    hook_lines:
+      - AuthenticationFlowCoordinatorProtocol
+      - AuthenticationFlowParameters
+      - authenticationFlowHook
+
+  - path: ElementX/Sources/FlowCoordinators/AuthenticationFlowCoordinator.swift
+    reason: Conforms the upstream flow to AuthenticationFlowCoordinatorProtocol, the default of AuthenticationFlowHook.
+    max_changed_lines: 2
+    hook_lines:
+      - AuthenticationFlowCoordinatorProtocol
+
+  - path: ElementX/Sources/AppHooks/AppHooks.swift
+    reason: Select hooks in a trailing IS_MAIN_APP block (authenticationFlowHook; homeTabsHook in P4.2).
+    max_changed_lines: 9
+    hook_lines:
+      - authenticationFlowHook
+      - AuthenticationFlowHook
+
+  - path: ElementX/Sources/Services/Authentication/AuthenticationService.swift
+    reason: JWT login reusing makeClient/userSession(for:) and the error mapping; .userLocked → .accountLocked (plan §3.1).
+    max_changed_lines: 26
+    hook_lines:
+      - customLogin
+      - accountLocked
+      - userLocked
+
+  - path: ElementX/Sources/Services/Authentication/AuthenticationServiceProtocol.swift
+    reason: login(customLogin:homeserver:) and AuthenticationServiceError.accountLocked (plan §3.1).
+    max_changed_lines: 3
+    hook_lines:
+      - customLogin
+      - accountLocked
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.
 
   - path: ElementX/Sources/AppHooks/Hooks/TestsAppCoordinatorHook.swift
     reason: Witness hook for a downstream test root (D5); upstream PR candidate.
+
+  - path: ElementX/Sources/AppHooks/Hooks/AuthenticationFlowHook.swift
+    reason: Factory hook for the authentication flow (plan §3.1); upstream PR candidate.

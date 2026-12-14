@@ -10,6 +10,9 @@ import MatrixRustSDKMocks
 
 /// Builds the upstream mocks the Select test roots run on, wired to the same `AppHooks` as the root flow.
 struct SelectMockFactory {
+    /// The signed-in user of the scenarios.
+    static let userID = "@alice:select.test"
+    
     let appHooks: AppHooks
     let appSettings: AppSettings
     var serverName = "select.test"
@@ -38,7 +41,7 @@ struct SelectMockFactory {
     ///
     /// The service is built from the same instances the root flow coordinator passes to the factory.
     func makeAuthenticationServiceFactory(userSessionManager: UserSessionManagerProtocol) -> AuthenticationServiceFactoryMock {
-        let client = ClientSDKMock(.init(serverName: serverName, homeserverURL: "https://matrix.\(serverName)"))
+        let client = ClientSDKMock(.init(serverName: serverName, homeserverURL: "https://matrix.\(serverName)", userID: Self.userID))
         let factory = AuthenticationServiceFactoryMock()
         factory.makeAuthenticationServiceUserSessionManagerEncryptionKeyProviderClassicAppManagerAppSettingsAppHooksTargetContextReturnValue =
             AuthenticationService(userSessionManager: userSessionManager,

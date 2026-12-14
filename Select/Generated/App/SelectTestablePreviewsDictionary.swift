@@ -23,6 +23,8 @@ enum SelectTestablePreviewsDictionary {
         "SelectListRow_Previews": SelectListRow_Previews.self,
         "SelectMessageBubble_Previews": SelectMessageBubble_Previews.self,
         "SelectNavigationBar_Previews": SelectNavigationBar_Previews.self,
+        "SelectOTPScreen_Previews": SelectOTPScreen_Previews.self,
+        "SelectPhoneLoginScreen_Previews": SelectPhoneLoginScreen_Previews.self,
         "SelectReactionPill_Previews": SelectReactionPill_Previews.self,
         "SelectRoleBadge_Previews": SelectRoleBadge_Previews.self,
         "SelectSearchField_Previews": SelectSearchField_Previews.self,

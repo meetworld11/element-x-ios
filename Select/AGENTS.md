@@ -7,7 +7,7 @@
 
 Upstream-файл не трогаем, если правки нет в `Select/upstream-exceptions.yml`. Разрешены только вызовы хуков и upstream-style файлы хуков. Проверка — `Select/Tools/test.sh fork`.
 
-Бюджет после P1: 6 строк из лимита 182 — `HomeScreenCoordinator.swift` 1/1 (бюджет 2), `Application.swift` 3/1 (бюджет 4); added: `ScreenViewHook.swift`, `TestsAppCoordinatorHook.swift`. `check-upstream-edits` смотрит только коммиты и предупреждает о записях реестра без изменений.
+Бюджет и фактические правки — `upstream-exceptions.yml` (лимит 182). `check-upstream-edits` смотрит только коммиты и предупреждает о записях реестра без изменений.
 
 ## Структура
 
@@ -74,6 +74,9 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Замена View: строка `.screenOverridable()` в `toPresentable()` координатора + запись в `replaced-views.yml` + фабрика в `SelectScreenViewHook`. `SelectReplacedViews.swift` генерирует `generate-replaced-views`; в DEBUG отсутствие замены у ожидаемого типа — `assertionFailure`.
 - Каталог экрана: `Sources/App/Screens/<UpstreamType>/` — id в матрице тестов = имя upstream-типа.
 - Свои данные — `SelectRuntime` (заполняет наш `RootFlowHook`).
+- Свои экраны: `Sources/App/Screens/Select<Name>Screen/` — `Models`, `ViewModel` (`StateStoreViewModelV2`), `Coordinator`, `View/`; файла `ViewModelProtocol` нет. `viewModel` координатора не `private`: флоу-тесты ведут экран через него. Флоу — `Sources/App/Flows/`.
+- Вход: `AuthenticationFlowHook` (upstream-style, §3.1 плана) → `SelectAuthenticationFlowCoordinator`: номер → код из WhatsApp → JWT (`AuthenticationService.login(customLogin:homeserver:)`) или регистрация. Ссылки на правила и поддержку — `SelectLinks(serverName:)`.
+- Кнопки экранов на всю ширину — `.buttonStyle(.select(fillsWidth: true))`.
 
 ## Контракт сервера
 
@@ -113,7 +116,9 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - `--record` пишет эталоны (`RECORD_FAILURES=true`); без него отсутствующий эталон — падение. `--coverage` — покрытие по файлам. Порог покрытия 80% обязателен с P3.2 (`Tests/coverage.yml`, `enforce: true`).
 - Устройства: unit и превью — iPhone SE (3rd generation), UI и accessibility — iPhone 17; iOS 27.2. `test.sh` создаёт симуляторы сам.
 - Корень тестов: `Application.init` спрашивает `AppHooks().makeTestsAppCoordinator(appDelegate:)` (upstream-style `TestsAppCoordinatorHook.swift`). `UI_TESTS_SCREEN=select:<scenario>` → `SelectUITestsAppCoordinator` на настоящем `RootFlowCoordinator` с моками; Select-имя превью в `ACCESSIBILITY_VIEW` → `SelectAccessibilityTestsAppCoordinator`. Остальное — путь upstream; в Release — всегда upstream.
-- Корень UI-тестов пока не чистит keychain и UserDefaults Select: их ещё нет (появятся в P4, тогда добавить в `SelectUITestsAppCoordinator.init`). Backend в UI-тестах — `SelectAPIClientMock(.existingUser)`. Тему Select корни UI и accessibility-тестов и `SelectPreviewTests` применяют сами (`SelectTheme.apply()`).
+- Бэкенд сценария — `SelectUITestsAppCoordinator.makeAPIClient(for:)`: `SelectAPIClientMock(.existingUser)` плюс замыкания сценария. Корневые сценарии входа стартуют с `handleAppRoute(.authentication)`; JWT-вход подменяет сессию заполненным `UserSessionMock` через `addNewSessionClosure`.
+- UI-тесты печатают номер по одной цифре (`typeSlowly`): поле переформатирует номер после каждой цифры, быстрый `typeText` теряет символы. Экраны с тикающим таймером проверяются элементами, без снимка.
+- Харнесс превью держит `ImageRenderer` до конца теста, как upstream: освобождённый сразу, он снимает `onAppear`/фокус вне обновления, и SwiftUI падает (`no current update to enqueue action to`). Backend в UI-тестах — `SelectAPIClientMock(.existingUser)`. Тему Select корни UI и accessibility-тестов и `SelectPreviewTests` применяют сами (`SelectTheme.apply()`).
 - `setUp()` в хостах тестов не вызывается: тема и замены Select не попадают в upstream-тесты. Тест, вызвавший `setUp()` или корень тестов, сбрасывает `ScreenViewHooks.reset()` и `SelectTheme.reset()`.
 - Новый экран: строка в `Tests/test-matrix.yml` (`unit`/`previews`/`ui` или `n/a: <причина>`). Новый обязательный сценарий: `case` в `SelectUITestsScenario`, `test<Scenario>` в `UITests/Sources`, строка в `required_scenarios`.
 - Самопроверка `test.sh` (AC-T1): `swift test --package-path Select/Tools` (fork/upstream/e2e на фикстурах); `TEST_RUNNER_SELECT_TEST_SELFCHECK=1 test.sh fast` и `… ui --scenario selfCheck` должны упасть.

@@ -1,0 +1,87 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+import Foundation
+
+/// A country the phone number can be from, with its calling code.
+nonisolated struct SelectCountry: Hashable, Identifiable, Sendable {
+    /// ISO 3166-1 alpha-2 region code.
+    let id: String
+    let dialCode: String
+    
+    /// The countries offered on the sign-in screen, Russia first.
+    static let all: [SelectCountry] = [.init(id: "RU", dialCode: "7"),
+                                       .init(id: "GB", dialCode: "44"),
+                                       .init(id: "AE", dialCode: "971"),
+                                       .init(id: "US", dialCode: "1"),
+                                       .init(id: "BY", dialCode: "375"),
+                                       .init(id: "DE", dialCode: "49"),
+                                       .init(id: "KZ", dialCode: "7")]
+    
+    static let russia = all[0]
+    
+    /// The country name in the user's language.
+    var name: String {
+        Locale.current.localizedString(forRegionCode: id) ?? id
+    }
+    
+    var flag: String {
+        id.unicodeScalars.compactMap { UnicodeScalar(127_397 + $0.value) }.map(String.init).joined()
+    }
+    
+    /// Whether the country matches a search by name or calling code.
+    func matches(_ query: String) -> Bool {
+        let query = query.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return true }
+        let digits = query.filter(\.isNumber)
+        return name.localizedCaseInsensitiveContains(query) || (!digits.isEmpty && dialCode.hasPrefix(digits))
+    }
+}
+
+/// A phone number split into the country and the national part, as the user enters it.
+nonisolated struct SelectPhoneNumber: Equatable, Sendable {
+    let country: SelectCountry
+    /// The digits after the calling code.
+    let nationalNumber: String
+    
+    init(country: SelectCountry, nationalNumber: String) {
+        self.country = country
+        self.nationalNumber = nationalNumber.filter(\.isNumber)
+    }
+    
+    /// Whether the national part has a valid length for the country.
+    var isValid: Bool {
+        let validLengths = country.dialCode == "7" ? 10...10 : 6...12
+        return validLengths.contains(nationalNumber.count)
+    }
+    
+    /// The number for the backend: `+79161234567`.
+    var e164: String {
+        "+\(country.dialCode)\(nationalNumber)"
+    }
+    
+    /// The number for people: `+7 916 123-45-67`.
+    var displayString: String {
+        "+\(country.dialCode) \(Self.format(nationalNumber, country: country))"
+    }
+    
+    /// Groups the digits of a national number as the user types: `916 123-45-67` for +7, otherwise unchanged digits.
+    static func format(_ text: String, country: SelectCountry) -> String {
+        let digits = String(text.filter(\.isNumber).prefix(country.dialCode == "7" ? 10 : 12))
+        guard country.dialCode == "7" else { return digits }
+        
+        var result = ""
+        for (index, digit) in digits.enumerated() {
+            switch index {
+            case 3: result += " "
+            case 6, 8: result += "-"
+            default: break
+            }
+            result.append(digit)
+        }
+        return result
+    }
+}

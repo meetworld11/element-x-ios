@@ -30,6 +30,14 @@ internal nonisolated enum SL10n {
   internal static var actionJoin: String { return SL10n.tr("Select", "action_join") }
   /// Open
   internal static var actionOpen: String { return SL10n.tr("Select", "action_open") }
+  /// Close
+  internal static var actionSelectClose: String { return SL10n.tr("Select", "action_select_close") }
+  /// Get code
+  internal static var actionSelectGetCode: String { return SL10n.tr("Select", "action_select_get_code") }
+  /// Open WhatsApp
+  internal static var actionSelectOpenWhatsapp: String { return SL10n.tr("Select", "action_select_open_whatsapp") }
+  /// Send the code again
+  internal static var actionSelectResendCode: String { return SL10n.tr("Select", "action_select_resend_code") }
   /// Ask to join
   internal static var actionSendJoinRequest: String { return SL10n.tr("Select", "action_send_join_request") }
   /// Message privately
@@ -50,8 +58,62 @@ internal nonisolated enum SL10n {
   internal static var commonRoleModel: String { return SL10n.tr("Select", "common_role_model") }
   /// Moderator
   internal static var commonRoleModerator: String { return SL10n.tr("Select", "common_role_moderator") }
+  /// Can't reach the server. Check your internet connection and try again.
+  internal static var commonSelectErrorServerUnavailable: String { return SL10n.tr("Select", "common_select_error_server_unavailable") }
+  /// Error
+  internal static var commonSelectErrorTitle: String { return SL10n.tr("Select", "common_select_error_title") }
   /// Select
   internal static var screenSelectHomePlaceholderTitle: String { return SL10n.tr("Select", "screen_select_home_placeholder_title") }
+  /// Country code: %1$@, +%2$@
+  internal static func screenSelectLoginCountryA11y(_ p1: Any, _ p2: Any) -> String {
+    return SL10n.tr("Select", "screen_select_login_country_a11y", String(describing: p1), String(describing: p2))
+  }
+  /// Search country or code
+  internal static var screenSelectLoginCountrySearch: String { return SL10n.tr("Select", "screen_select_login_country_search") }
+  /// Country code
+  internal static var screenSelectLoginCountryTitle: String { return SL10n.tr("Select", "screen_select_login_country_title") }
+  /// Check the phone number
+  internal static var screenSelectLoginErrorInvalidNumber: String { return SL10n.tr("Select", "screen_select_login_error_invalid_number") }
+  /// This number isn't registered on WhatsApp
+  internal static var screenSelectLoginErrorNotOnWhatsapp: String { return SL10n.tr("Select", "screen_select_login_error_not_on_whatsapp") }
+  /// Too many attempts. Try again in %1$d min.
+  internal static func screenSelectLoginErrorRateLimited(_ p1: Int) -> String {
+    return SL10n.tr("Select", "screen_select_login_error_rate_limited", p1)
+  }
+  /// Private groups in your cities. Enter your phone number to sign in or sign up.
+  internal static var screenSelectLoginMessage: String { return SL10n.tr("Select", "screen_select_login_message") }
+  /// Phone number
+  internal static var screenSelectLoginPhoneLabel: String { return SL10n.tr("Select", "screen_select_login_phone_label") }
+  /// By continuing you agree to the %1$@. Direct chats and private groups are end-to-end encrypted.
+  internal static func screenSelectLoginTerms(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_login_terms", String(describing: p1))
+  }
+  /// terms of service
+  internal static var screenSelectLoginTermsLink: String { return SL10n.tr("Select", "screen_select_login_terms_link") }
+  /// Select
+  internal static var screenSelectLoginTitle: String { return SL10n.tr("Select", "screen_select_login_title") }
+  /// We'll send a code to WhatsApp
+  internal static var screenSelectLoginWhatsappHint: String { return SL10n.tr("Select", "screen_select_login_whatsapp_hint") }
+  /// Code from WhatsApp
+  internal static var screenSelectOtpCodeA11y: String { return SL10n.tr("Select", "screen_select_otp_code_a11y") }
+  /// The code has expired. Request a new one.
+  internal static var screenSelectOtpErrorCodeExpired: String { return SL10n.tr("Select", "screen_select_otp_error_code_expired") }
+  /// Wrong code. Check the WhatsApp message and enter it again.
+  internal static var screenSelectOtpErrorInvalidCode: String { return SL10n.tr("Select", "screen_select_otp_error_invalid_code") }
+  /// Couldn't sign in. Try again.
+  internal static var screenSelectOtpErrorSignInFailed: String { return SL10n.tr("Select", "screen_select_otp_error_sign_in_failed") }
+  /// Too many attempts? Wait 10 minutes and request a new code. The number must be registered on WhatsApp.
+  internal static var screenSelectOtpHelp: String { return SL10n.tr("Select", "screen_select_otp_help") }
+  /// The code was sent to WhatsApp on %1$@
+  internal static func screenSelectOtpMessage(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_otp_message", String(describing: p1))
+  }
+  /// Send again in %1$@
+  internal static func screenSelectOtpResendIn(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_otp_resend_in", String(describing: p1))
+  }
+  /// Enter the code
+  internal static var screenSelectOtpTitle: String { return SL10n.tr("Select", "screen_select_otp_title") }
 }
 // swiftlint:enable explicit_type_interface function_parameter_count identifier_name line_length
 // swiftlint:enable nesting type_body_length type_name vertical_whitespace_opening_braces

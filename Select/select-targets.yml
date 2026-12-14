@@ -95,6 +95,8 @@ targets:
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     sources:
       - path: Tests/Sources
+      - path: ../UnitTests/Sources/TestUtilities/DeferredFulfillment.swift
+      - path: ../UnitTests/Sources/TestUtilities/WaitingConfirmation.swift
 
   SelectPreviewTests:
     type: bundle.unit-test

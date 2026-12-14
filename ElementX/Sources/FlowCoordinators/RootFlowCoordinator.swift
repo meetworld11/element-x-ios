@@ -34,7 +34,7 @@ class RootFlowCoordinator: FlowCoordinatorProtocol {
     private let targetContext: Target.Context
     private let authenticationServiceFactory: AuthenticationServiceFactoryProtocol
     
-    private var authenticationFlowCoordinator: AuthenticationFlowCoordinator?
+    private var authenticationFlowCoordinator: AuthenticationFlowCoordinatorProtocol?
     private var userSessionFlowCoordinator: UserSessionFlowCoordinator?
     
     enum State: StateType {
@@ -561,14 +561,15 @@ class RootFlowCoordinator: FlowCoordinatorProtocol {
                                                                                            targetContext: targetContext)
         Task { await authenticationService.setupClassicAppAccountState() }
         
-        let coordinator = AuthenticationFlowCoordinator(authenticationService: authenticationService,
-                                                        isAddingAccount: isAddingAccount,
-                                                        navigationStackCoordinator: navigationStackCoordinator,
-                                                        bugReportService: bugReportService,
-                                                        appMediator: appMediator,
-                                                        appSettings: appSettings,
-                                                        appHooks: appHooks,
-                                                        userIndicatorController: userIndicatorController)
+        let parameters = AuthenticationFlowParameters(authenticationService: authenticationService,
+                                                      isAddingAccount: isAddingAccount,
+                                                      navigationStackCoordinator: navigationStackCoordinator,
+                                                      bugReportService: bugReportService,
+                                                      appMediator: appMediator,
+                                                      appSettings: appSettings,
+                                                      appHooks: appHooks,
+                                                      userIndicatorController: userIndicatorController)
+        let coordinator = appHooks.authenticationFlowHook.makeFlowCoordinator(parameters: parameters)
         coordinator.actionsPublisher
             .sink { [weak self] action in
                 guard let self else { return }

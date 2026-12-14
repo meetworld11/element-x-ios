@@ -33,6 +33,7 @@ enum AuthenticationServiceError: Error, Equatable {
     case registrationNotSupported
     case elementProRequired(serverName: String)
     case accountDeactivated
+    case accountLocked
     case failedLoggingIn
     case sessionTokenRefreshNotSupported
     /// The user logged in to an account that is already logged in on this device.
@@ -57,6 +58,8 @@ protocol AuthenticationServiceProtocol: QRCodeLoginServiceProtocol {
     func loginWithOAuthCallback(_ callbackURL: URL) async -> Result<UserSessionProtocol, AuthenticationServiceError>
     /// Performs a password login using the current homeserver.
     func login(username: String, password: String, initialDeviceName: String?, deviceID: String?) async -> Result<UserSessionProtocol, AuthenticationServiceError>
+    /// Performs a JWT login (`org.matrix.login.jwt`) on the homeserver of `homeserver`, without `configure(for:flow:)`.
+    func login(customLogin jwt: String, homeserver: String) async -> Result<UserSessionProtocol, AuthenticationServiceError>
     
     /// Resets the current configuration requiring `configure(for:flow:)` to be called again.
     func reset()

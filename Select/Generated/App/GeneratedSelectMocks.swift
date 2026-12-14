@@ -1778,4 +1778,49 @@ nonisolated class SelectServiceDiscoveryMock: SelectServiceDiscoveryProtocol, @u
         }
     }
 }
+nonisolated class SelectSessionLoginServiceMock: SelectSessionLoginServiceProtocol, @unchecked Sendable {
+
+    //MARK: - login
+
+    private let loginJwtCallsCountLock = NSLock()
+    private nonisolated(unsafe) var loginJwtUnderlyingCallsCount = 0
+    var loginJwtCallsCount: Int {
+        get { loginJwtCallsCountLock.withLock { loginJwtUnderlyingCallsCount } }
+        set { loginJwtCallsCountLock.withLock { loginJwtUnderlyingCallsCount = newValue } }
+    }
+    var loginJwtCalled: Bool {
+        return loginJwtCallsCount > 0
+    }
+    private let loginJwtReceivedJwtLock = NSLock()
+    private nonisolated(unsafe) var loginJwtUnderlyingReceivedJwt: String?
+    var loginJwtReceivedJwt: String? {
+        get { loginJwtReceivedJwtLock.withLock { loginJwtUnderlyingReceivedJwt } }
+        set { loginJwtReceivedJwtLock.withLock { loginJwtUnderlyingReceivedJwt = newValue } }
+    }
+    private let loginJwtReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var loginJwtUnderlyingReceivedInvocations: [String] = []
+    var loginJwtReceivedInvocations: [String] {
+        get { loginJwtReceivedInvocationsLock.withLock { loginJwtUnderlyingReceivedInvocations } }
+        set { loginJwtReceivedInvocationsLock.withLock { loginJwtUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let loginJwtReturnValueLock = NSLock()
+    private nonisolated(unsafe) var loginJwtUnderlyingReturnValue: Result<UserSessionProtocol, AuthenticationServiceError>!
+    var loginJwtReturnValue: Result<UserSessionProtocol, AuthenticationServiceError>! {
+        get { loginJwtReturnValueLock.withLock { loginJwtUnderlyingReturnValue } }
+        set { loginJwtReturnValueLock.withLock { loginJwtUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var loginJwtClosure: ((String) async -> Result<UserSessionProtocol, AuthenticationServiceError>)?
+
+    @concurrent func login(jwt: String) async -> Result<UserSessionProtocol, AuthenticationServiceError> {
+        loginJwtCallsCountLock.withLock { loginJwtUnderlyingCallsCount += 1 }
+        loginJwtReceivedJwt = jwt
+        loginJwtReceivedInvocationsLock.withLock { loginJwtUnderlyingReceivedInvocations.append(jwt) }
+        if let loginJwtClosure = loginJwtClosure {
+            return await loginJwtClosure(jwt)
+        } else {
+            return loginJwtReturnValue
+        }
+    }
+}
 // swiftlint:enable all

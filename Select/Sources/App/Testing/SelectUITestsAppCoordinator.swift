@@ -36,7 +36,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         
         SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime,
                                                                serverName: "select.test",
-                                                               apiClientFactory: .mock(SelectAPIClientMock(.existingUser))))
+                                                               apiClientFactory: .mock(Self.makeAPIClient(for: scenario))))
         appSettings = appHooks.appSettingsHook.configure(.volatile())
         
         windowManager.delegate = self
@@ -46,6 +46,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession:
             startRestoreSession()
+        case .loginExisting, .otpErrors:
+            startAuthentication()
         }
     }
     
@@ -79,7 +81,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     /// Starts with no live session, then restores one the way `UserSessionManager` does at launch.
     private func startRestoreSession() {
         let mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
-        let userSession = mockFactory.makeUserSession(userID: "@alice:select.test")
+        let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID)
         
         let callbacks = PassthroughSubject<UserSessionManagerCallback, Never>()
         let userSessionManager = UserSessionManagerMock(.init(callbacksPublisher: callbacks.eraseToAnyPublisher()))
@@ -94,6 +96,54 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         userSessionManager.sessionsPublisher = .init([userSession])
         userSessionManager.userIDs = [userSession.clientProxy.userID]
         callbacks.send(.didRestoreSession(userID: userSession.clientProxy.userID))
+    }
+    
+    /// Starts signed out on the Select sign-in; a JWT login adds the populated mock session.
+    private func startAuthentication() {
+        let mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
+        let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID)
+        
+        let callbacks = PassthroughSubject<UserSessionManagerCallback, Never>()
+        let userSessionManager = UserSessionManagerMock(.init(callbacksPublisher: callbacks.eraseToAnyPublisher()))
+        userSessionManager.sessionForClosure = { userID in
+            userSessionManager.sessionsPublisher.value.first { $0.clientProxy.userID == userID }
+        }
+        // The signed in session is a bare mock, use the populated one instead.
+        userSessionManager.addNewSessionClosure = { _ in
+            userSessionManager.activeSession = userSession
+            userSessionManager.sessionsPublisher = .init([userSession])
+            userSessionManager.userIDs = [userSession.clientProxy.userID]
+        }
+        
+        let flowCoordinator = makeRootFlowCoordinator(userSessionManager: userSessionManager, mockFactory: mockFactory)
+        retainedState.append(flowCoordinator)
+        flowCoordinator.handleAppRoute(.authentication, animated: false)
+    }
+    
+    /// The backend of a scenario. `otpErrors`: a number ending in 0000 has no WhatsApp; codes `111111` are wrong
+    /// and `999999` hit the attempts limit.
+    private static func makeAPIClient(for scenario: SelectUITestsScenario) -> SelectAPIClientMock {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        switch scenario {
+        case .restoreSession, .loginExisting:
+            break
+        case .otpErrors:
+            let challenge = SelectContract.response(SelectOTPChallenge.self, of: .requestOTP, status: 202)
+            apiClient.requestOTPPhoneClosure = { phone in
+                .success(SelectOTPChallenge(requestID: phone, resendAfter: challenge.resendAfter))
+            }
+            apiClient.otpStatusRequestIDClosure = { requestID in
+                .success(requestID.hasSuffix("0000") ? .notOnWhatsApp : .delivered)
+            }
+            apiClient.verifyOTPRequestIDCodeClosure = { _, code in
+                switch code {
+                case "111111": .failure(SelectContract.error(of: .verifyOTP, status: 400, example: "invalidCode"))
+                case "999999": .failure(SelectContract.error(of: .verifyOTP, status: 429, example: "otpRateLimited"))
+                default: .success(SelectContract.response(of: .verifyOTP, example: "existingUser"))
+                }
+            }
+        }
+        return apiClient
     }
     
     private func makeRootFlowCoordinator(userSessionManager: UserSessionManagerMock, mockFactory: SelectMockFactory) -> RootFlowCoordinator {

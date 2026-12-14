@@ -15,7 +15,7 @@ enum AuthenticationFlowCoordinatorAction {
     case cancelAddingAccount
 }
 
-class AuthenticationFlowCoordinator: FlowCoordinatorProtocol {
+class AuthenticationFlowCoordinator: AuthenticationFlowCoordinatorProtocol {
     private let authenticationService: AuthenticationServiceProtocol
     private let isAddingAccount: Bool
     private let homeserverHistoryManager: HomeserverHistoryManager

@@ -1,0 +1,116 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+@testable import ElementX
+import Testing
+
+struct SelectPhoneLoginScreenViewModelTests {
+    private var apiClient: SelectAPIClientMock!
+    private var viewModel: SelectPhoneLoginScreenViewModel!
+    
+    private var context: SelectPhoneLoginScreenViewModel.Context {
+        viewModel.context
+    }
+    
+    @Test("A delivered code moves on with the number in E.164")
+    mutating func codeDelivered() async throws {
+        setupViewModel(.existingUser)
+        enterNumber("9161234567")
+        #expect(context.viewState.canRequestCode)
+        
+        let deferred = deferFulfillment(viewModel.actionsPublisher) { _ in true }
+        context.send(viewAction: .requestCode)
+        let action = try await deferred.fulfill()
+        
+        guard case let .codeSent(phoneNumber, challenge) = action else {
+            Issue.record("Unexpected action \(action)")
+            return
+        }
+        #expect(phoneNumber.e164 == "+79161234567")
+        #expect(challenge.resendAfter == 60)
+        #expect(apiClient.requestOTPPhoneReceivedPhone == "+79161234567")
+        #expect(context.viewState.error == nil)
+    }
+    
+    @Test("A number without WhatsApp stays on the screen with the error")
+    mutating func notOnWhatsApp() async throws {
+        setupViewModel(.notOnWhatsApp)
+        enterNumber("9161234567")
+        
+        let deferredFailure = deferFailure(viewModel.actionsPublisher, timeout: .seconds(1)) { _ in true }
+        let deferred = deferFulfillment(context.observe(\.viewState.error)) { $0 == .notOnWhatsApp }
+        context.send(viewAction: .requestCode)
+        try await deferred.fulfill()
+        try await deferredFailure.fulfill()
+        
+        #expect(!context.viewState.isLoading)
+    }
+    
+    @Test("Too many codes show the wait in minutes")
+    mutating func rateLimited() async throws {
+        setupViewModel(.otpRateLimited)
+        enterNumber("9161234567")
+        
+        let deferred = deferFulfillment(context.observe(\.viewState.error)) { $0 == .rateLimited(minutes: 15) }
+        context.send(viewAction: .requestCode)
+        try await deferred.fulfill()
+    }
+    
+    @Test("A short number can't request a code")
+    mutating func incompleteNumber() {
+        setupViewModel(.existingUser)
+        enterNumber("916123")
+        
+        #expect(!context.viewState.canRequestCode)
+    }
+    
+    @Test("The number is grouped as it's typed and regrouped for another country")
+    mutating func formatting() {
+        setupViewModel(.existingUser)
+        enterNumber("9161234567")
+        #expect(context.nationalNumber == "916 123-45-67")
+        
+        context.send(viewAction: .selectCountry(SelectCountry.all[1]))
+        
+        #expect(context.country.dialCode == "44")
+        #expect(context.nationalNumber == "9161234567")
+        #expect(context.viewState.phoneNumber?.e164 == "+449161234567")
+    }
+    
+    @Test("Deleting a separator deletes the digit before it")
+    mutating func deleteSeparator() {
+        setupViewModel(.existingUser)
+        enterNumber("9161234567")
+        #expect(context.nationalNumber == "916 123-45-67")
+        
+        enterNumber("916 123-4567")
+        
+        #expect(context.nationalNumber == "916 123-45-6")
+        #expect(context.viewState.phoneNumber == nil)
+    }
+    
+    @Test("Countries are found by name or code")
+    mutating func countrySearch() {
+        setupViewModel(.existingUser)
+        #expect(context.viewState.countries.count == SelectCountry.all.count)
+        
+        context.countrySearch = "+97"
+        
+        #expect(context.viewState.countries.map(\.id) == ["AE"])
+    }
+    
+    // MARK: - Helpers
+    
+    private mutating func setupViewModel(_ scenario: SelectAPIClientMock.Scenario) {
+        apiClient = SelectAPIClientMock(scenario)
+        viewModel = SelectPhoneLoginScreenViewModel(apiClient: apiClient, termsURL: .homeDirectory, statusInterval: .zero)
+    }
+    
+    private func enterNumber(_ number: String) {
+        context.nationalNumber = number
+        context.send(viewAction: .numberChanged)
+    }
+}

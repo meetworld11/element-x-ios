@@ -61,6 +61,14 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectNavigationBar_Previews")
     }
 
+    func testSelectOTPScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectOTPScreen_Previews")
+    }
+
+    func testSelectPhoneLoginScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectPhoneLoginScreen_Previews")
+    }
+
     func testSelectReactionPill() async throws {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
     }

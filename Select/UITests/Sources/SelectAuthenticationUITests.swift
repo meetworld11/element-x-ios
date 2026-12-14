@@ -1,0 +1,74 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+import XCTest
+
+@MainActor
+final class SelectAuthenticationUITests: XCTestCase {
+    func testLoginExisting() async throws {
+        let app = SelectApplication.launch(.loginExisting)
+        
+        requestCode(app, number: "9161234567")
+        enterCode(app, "000000")
+        
+        let badge = app.staticTexts[SelectA11yIdentifiers.homeSessionBadge]
+        XCTAssertTrue(badge.waitForExistence(timeout: 30))
+        XCTAssertTrue(badge.label.contains("@alice:select.test"))
+        
+        try await app.assertScreenshot()
+    }
+    
+    func testOtpErrors() async throws {
+        let app = SelectApplication.launch(.otpErrors)
+        
+        // A number without WhatsApp stays on the phone screen.
+        requestCode(app, number: "9160000000")
+        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.loginError].waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 1)
+        
+        // Another number gets a code; a wrong code shows the error.
+        let phoneField = app.textFields[SelectA11yIdentifiers.loginPhoneField]
+        phoneField.tap()
+        phoneField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 13))
+        typeSlowly(phoneField, "9161234567")
+        app.buttons[SelectA11yIdentifiers.loginRequestCode].tap()
+        enterCode(app, "111111")
+        let error = app.staticTexts[SelectA11yIdentifiers.otpError]
+        XCTAssertTrue(error.waitForExistence(timeout: 10))
+        // The countdown ticks every second, so this screen is checked by elements, not a screenshot.
+        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.otpResendCountdown].exists, "A new code isn't available before resendAfter")
+        XCTAssertFalse(app.buttons[SelectA11yIdentifiers.otpResend].exists)
+        
+        // Too many attempts.
+        let codeField = app.textFields[SelectA11yIdentifiers.otpCodeField]
+        codeField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "999999")
+        XCTAssertTrue(error.waitForExistence(timeout: 10))
+        XCTAssertTrue(error.label.contains("15"), "The limit error shows the wait: \(error.label)")
+    }
+    
+    // MARK: - Helpers
+    
+    private func requestCode(_ app: XCUIApplication, number: String) {
+        let phoneField = app.textFields[SelectA11yIdentifiers.loginPhoneField]
+        XCTAssertTrue(phoneField.waitForExistence(timeout: 30))
+        phoneField.tap()
+        typeSlowly(phoneField, number)
+        app.buttons[SelectA11yIdentifiers.loginRequestCode].tap()
+    }
+    
+    /// One key at a time: the field reformats the number after each digit and fast typing loses keys.
+    private func typeSlowly(_ element: XCUIElement, _ text: String) {
+        for character in text {
+            element.typeText(String(character))
+        }
+    }
+    
+    private func enterCode(_ app: XCUIApplication, _ code: String) {
+        let codeField = app.textFields[SelectA11yIdentifiers.otpCodeField]
+        XCTAssertTrue(codeField.waitForExistence(timeout: 10))
+        codeField.typeText(code)
+    }
+}

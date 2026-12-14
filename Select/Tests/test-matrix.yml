@@ -11,9 +11,23 @@ closed_phases: []
 required_scenarios:
   - name: restoreSession
     phase: P4.2
+  - name: loginExisting
+    phase: P4.1
+  - name: otpErrors
+    phase: P4.1
 
 screens:
   - id: HomeScreen
     unit: [SelectHooksTests, ScreenViewHooksTests]
     previews: [SelectHomeScreen]
     ui: [restoreSession]
+
+  - id: SelectPhoneLoginScreen
+    unit: [SelectPhoneLoginScreenViewModelTests]
+    previews: [SelectPhoneLoginScreen]
+    ui: [loginExisting, otpErrors]
+
+  - id: SelectOTPScreen
+    unit: [SelectOTPScreenViewModelTests]
+    previews: [SelectOTPScreen]
+    ui: [loginExisting, otpErrors]

@@ -42,8 +42,11 @@ struct SelectPreviewTests {
             .onPreferenceChange(SnapshotPerceptualPrecisionPreferenceKey.self) { preferences.perceptualPrecision = $0 }
             .onPreferenceChange(SnapshotFulfillmentPreferenceKey.self) { preferences.fulfillmentSource = $0?.source }
         
-        // Rendering once triggers the preference updates.
-        _ = ImageRenderer(content: preferenceReadingView).uiImage
+        // Rendering once triggers the preference updates. The renderer lives until the end of the test, as upstream:
+        // released right away, it tears down appearance effects (onAppear, focus) outside an update and SwiftUI traps.
+        let imageRenderer = ImageRenderer(content: preferenceReadingView)
+        _ = imageRenderer.uiImage
+        defer { withExtendedLifetime(imageRenderer) { } }
         
         switch preferences.fulfillmentSource {
         case .publisher(let publisher):

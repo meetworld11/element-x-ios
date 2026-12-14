@@ -22,3 +22,7 @@ archive
 squares-four
 sun
 check
+caret-down
+x
+whatsapp-logo
+lock-key

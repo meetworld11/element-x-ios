@@ -175,11 +175,31 @@ class AuthenticationService: AuthenticationServiceProtocol {
                 return .failure(.invalidCredentials)
             case .userDeactivated:
                 return .failure(.accountDeactivated)
+            case .userLocked:
+                return .failure(.accountLocked)
             default:
                 return .failure(.failedLoggingIn)
             }
         } catch {
             MXLog.error("Failed logging in with error: \(error)")
+            return .failure(.failedLoggingIn)
+        }
+    }
+    
+    func login(customLogin jwt: String, homeserver: String) async -> Result<UserSessionProtocol, AuthenticationServiceError> {
+        do {
+            let client = try await makeClient(serverNameOrBaseURL: homeserver)
+            try await client.customLoginWithJwt(jwt: jwt, initialDeviceName: nil, deviceId: nil)
+            await verifyClientIfPossible(client: client)
+            return await userSession(for: client)
+        } catch let ClientError.MatrixApi(errorKind, _, _, _) {
+            MXLog.error("Failed logging in with a JWT, error kind: \(errorKind)")
+            if case .userLocked = errorKind {
+                return .failure(.accountLocked)
+            }
+            return .failure(.failedLoggingIn)
+        } catch {
+            MXLog.error("Failed logging in with a JWT: \(error)")
             return .failure(.failedLoggingIn)
         }
     }

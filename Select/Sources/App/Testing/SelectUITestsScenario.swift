@@ -10,4 +10,8 @@
 enum SelectUITestsScenario: String, CaseIterable {
     /// A stored session is restored at launch and the home screen shows the Select session.
     case restoreSession
+    /// A known number signs in by the WhatsApp code and lands on the home screen.
+    case loginExisting
+    /// The code errors: a number without WhatsApp, a wrong code, too many attempts, the resend countdown.
+    case otpErrors
 }

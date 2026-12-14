@@ -7,9 +7,9 @@
 import SwiftUI
 
 extension ButtonStyle where Self == SelectButtonStyle {
-    /// The Select button (Figma `Button`, 2011:42).
-    static func select(_ kind: SelectButtonStyle.Kind = .primary, isLoading: Bool = false) -> SelectButtonStyle {
-        SelectButtonStyle(kind: kind, isLoading: isLoading)
+    /// The Select button (Figma `Button`, 2011:42); `fillsWidth` stretches it across the screen, as the main actions of screens.
+    static func select(_ kind: SelectButtonStyle.Kind = .primary, isLoading: Bool = false, fillsWidth: Bool = false) -> SelectButtonStyle {
+        SelectButtonStyle(kind: kind, isLoading: isLoading, fillsWidth: fillsWidth)
     }
 }
 
@@ -28,9 +28,10 @@ struct SelectButtonStyle: ButtonStyle {
     
     let kind: Kind
     var isLoading = false
+    var fillsWidth = false
     
     func makeBody(configuration: Configuration) -> some View {
-        SelectButtonBody(label: configuration.label, kind: kind, isPressed: configuration.isPressed, isLoading: isLoading)
+        SelectButtonBody(label: configuration.label, kind: kind, isPressed: configuration.isPressed, isLoading: isLoading, fillsWidth: fillsWidth)
     }
 }
 
@@ -42,6 +43,7 @@ struct SelectButtonBody<Label: View>: View {
     let kind: SelectButtonStyle.Kind
     let isPressed: Bool
     let isLoading: Bool
+    var fillsWidth = false
     
     var body: some View {
         HStack(spacing: Spacing.s8) {
@@ -57,7 +59,7 @@ struct SelectButtonBody<Label: View>: View {
         .font(.select.button)
         .foregroundStyle(foreground)
         .padding(.horizontal, Spacing.s24)
-        .frame(minHeight: 52)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 52)
         .background(background, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
         .opacity(opacity)

@@ -12,6 +12,7 @@ enum SelectIcon: String, CaseIterable {
     case arrowRight = "arrow-right"
     case bell
     case bellSlash = "bell-slash"
+    case caretDown = "caret-down"
     case caretLeft = "caret-left"
     case caretRight = "caret-right"
     case chatCircleText = "chat-circle-text"
@@ -21,6 +22,7 @@ enum SelectIcon: String, CaseIterable {
     case house
     case houseLine = "house-line"
     case lock
+    case lockKey = "lock-key"
     case magnifyingGlass = "magnifying-glass"
     case microphone
     case paperclip
@@ -30,6 +32,8 @@ enum SelectIcon: String, CaseIterable {
     case sun
     case videoCamera = "video-camera"
     case warningCircle = "warning-circle"
+    case whatsappLogo = "whatsapp-logo"
+    case x
     
     var image: Image {
         Image("SelectIcons/\(rawValue)")

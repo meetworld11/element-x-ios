@@ -42,6 +42,11 @@ final nonisolated class AppHooks: AppHooksProtocol {
     
     @AppHook(default: DefaultUserSessionHook())
     var userSessionHook: UserSessionHookProtocol
+    
+    #if IS_MAIN_APP
+    @AppHook(default: DefaultAuthenticationFlowHook())
+    var authenticationFlowHook: AuthenticationFlowHookProtocol
+    #endif
 }
 
 nonisolated protocol AppHooksProtocol: Sendable {

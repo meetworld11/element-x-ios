@@ -25,6 +25,8 @@ enum SelectHooks {
     static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
         appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime, apiClientFactory: dependencies.apiClientFactory))
+        appHooks.registerAuthenticationFlowHook(SelectAuthenticationFlowHook(serverName: dependencies.serverName,
+                                                                             apiClientFactory: dependencies.apiClientFactory))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime),
                                  expecting: SelectReplacedViews.expectedTypes)
     }
