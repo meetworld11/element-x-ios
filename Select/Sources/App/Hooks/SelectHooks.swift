@@ -1,0 +1,24 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+/// What the Select hooks need from the outside world: live values in the app, mocks in the test roots.
+struct SelectDependencies {
+    let runtime: SelectRuntime
+    
+    static func live() -> SelectDependencies {
+        SelectDependencies(runtime: SelectRuntime())
+    }
+}
+
+/// The single place that registers every Select hook on an `AppHooks` instance.
+///
+/// `AppHooks.setUp()` calls it with live dependencies and the Select test roots with mocks.
+/// Calling it again overwrites the previous registrations.
+enum SelectHooks {
+    static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
+        appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime))
+    }
+}

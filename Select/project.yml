@@ -37,6 +37,8 @@ targets:
         # PRODUCT_NAME follows APP_NAME; keep the module name so `@testable import ElementX` still works.
         PRODUCT_MODULE_NAME: ElementX
     sources:
+      - path: Sources/App
+      - path: Sources/Shared
       - path: Generated
         excludes:
           - SupportingFiles
@@ -66,3 +68,11 @@ targets:
           else
               echo "warning: Sourcery not installed"
           fi
+
+  NSE:
+    sources:
+      - path: Sources/Shared
+
+  ShareExtension:
+    sources:
+      - path: Sources/Shared

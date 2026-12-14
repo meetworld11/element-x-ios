@@ -1,0 +1,32 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+@testable import ElementX
+import Testing
+
+struct SelectHooksTests {
+    @Test
+    func setUpIsTheProtocolWitness() {
+        let appHooks = AppHooks()
+        
+        (appHooks as any AppHooksProtocol).setUp()
+        
+        #expect(appHooks.rootFlowHook is SelectRootFlowHook)
+    }
+    
+    @Test
+    func registeringTwiceKeepsTheLatestDependencies() throws {
+        let appHooks = AppHooks()
+        let firstRuntime = SelectRuntime()
+        let secondRuntime = SelectRuntime()
+        
+        SelectHooks.register(on: appHooks, dependencies: .init(runtime: firstRuntime))
+        SelectHooks.register(on: appHooks, dependencies: .init(runtime: secondRuntime))
+        
+        let hook = try #require(appHooks.rootFlowHook as? SelectRootFlowHook)
+        #expect(hook.runtime === secondRuntime)
+    }
+}
