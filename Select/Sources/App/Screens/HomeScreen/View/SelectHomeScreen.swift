@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
-import Compound
 import SwiftUI
 
 /// Pilot replacement of the upstream `HomeScreen` (P1): the upstream screen with a Select session badge.
@@ -25,12 +24,12 @@ struct SelectHomeScreen: View {
     
     private func sessionBadge(userID: String) -> some View {
         Text("\(SL10n.screenSelectHomePlaceholderTitle) · \(userID)")
-            .font(.compound.bodySMSemibold)
-            .foregroundStyle(.compound.textOnSolidPrimary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.compound.bgActionPrimaryRest, in: Capsule())
-            .padding(.bottom, 8)
+            .font(.select.captionEmphasis)
+            .foregroundStyle(.select.textOnAccent)
+            .padding(.horizontal, Spacing.s12)
+            .padding(.vertical, Spacing.s4)
+            .background(.select.accent, in: Capsule())
+            .padding(.bottom, Spacing.s8)
             .accessibilityIdentifier(SelectA11yIdentifiers.homeSessionBadge)
     }
 }
@@ -45,10 +44,10 @@ struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
     }()
     
     static var previews: some View {
-        SelectHomeScreen(original: AnyView(Color.compound.bgCanvasDefault.ignoresSafeArea()), runtime: runtime)
+        SelectHomeScreen(original: AnyView(Color.select.bgScreen.ignoresSafeArea()), runtime: runtime)
             .previewDisplayName("Session")
         
-        SelectHomeScreen(original: AnyView(Color.compound.bgCanvasDefault.ignoresSafeArea()), runtime: SelectRuntime())
+        SelectHomeScreen(original: AnyView(Color.select.bgScreen.ignoresSafeArea()), runtime: SelectRuntime())
             .previewDisplayName("No session")
     }
 }

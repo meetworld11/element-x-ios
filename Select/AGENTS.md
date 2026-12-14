@@ -31,6 +31,8 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
 | `Sync/` | отчёты синков `<tag>.md` |
 | `Docs/` | спайки, позже дизайн-документы |
+| `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
+| `Tools/LintFixtures/View/` | фикстура правил токенов SwiftLint (не компилируется) |
 
 ## Сборка
 
@@ -51,6 +53,12 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - **Заголовок файла:** `Copyright 2026 Select`, `SPDX-License-Identifier: AGPL-3.0-only` (лицензия — решение юриста до релиза).
 - **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`.
 - **Эталоны снимков** — Git LFS через вложенный `Select/.gitattributes`; корневой `.gitattributes` не трогаем.
+
+## Дизайн-система
+
+- Токены: `Color.select.*`, `Spacing.s4…s32`, `Radius.*`, `Font.select.*` (SF Pro + Dynamic Type), `SelectShadow.*`. Править `DesignSystem/tokens.json`, затем `swift run --package-path Select/Tools generate-tokens`; `test.sh fast` проверяет `--check`.
+- В `Select/Sources/**/View/` литеральные цвета, отступы, радиусы и шрифты запрещены (`Select/.swiftlint.yml`, правила `select_literal_*`, AC-C2). Цвета и шрифты Compound во View тоже. Размеры элементов (`frame`) — не токены, литералы допустимы.
+- Фикстура `Tools/LintFixtures/View/TokenViolations.swift`: строка с `// violation: <правило>` должна сработать ровно этим правилом — `test.sh fast` сверяет.
 
 ## Хуки и замена экранов
 

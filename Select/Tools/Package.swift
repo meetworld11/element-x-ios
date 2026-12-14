@@ -14,7 +14,8 @@ let package = Package(
         .executable(name: "drift-report", targets: ["DriftReport"]),
         .executable(name: "generate-replaced-views", targets: ["GenerateReplacedViews"]),
         .executable(name: "check-test-matrix", targets: ["CheckTestMatrix"]),
-        .executable(name: "coverage-report", targets: ["CoverageReport"])
+        .executable(name: "coverage-report", targets: ["CoverageReport"]),
+        .executable(name: "generate-tokens", targets: ["GenerateTokens"])
     ],
     dependencies: [
         // Same versions as the upstream Tools package, so they come from the local SwiftPM cache.
@@ -40,6 +41,9 @@ let package = Package(
                           dependencies: ["SelectToolsKit",
                                          .product(name: "ArgumentParser", package: "swift-argument-parser")]),
         .executableTarget(name: "CoverageReport",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .executableTarget(name: "GenerateTokens",
                           dependencies: ["SelectToolsKit",
                                          .product(name: "ArgumentParser", package: "swift-argument-parser")]),
         .testTarget(name: "SelectToolsKitTests",

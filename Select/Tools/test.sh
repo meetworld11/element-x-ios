@@ -102,11 +102,23 @@ coverage_report() {
     select_tools coverage-report "${arguments[@]}"
 }
 
+# Each `// violation: <rule>` line of the fixture must trip exactly that Select token rule, and nothing else may (AC-C2).
+check_lint_fixture() {
+    local fixture="Select/Tools/LintFixtures/View/TokenViolations.swift" expected actual
+    expected="$(grep -n '// violation:' "$fixture" | sed -E 's/^([0-9]+):.*violation: ([a-z_]+).*/\1 \2/' | sort)"
+    actual="$(swiftlint lint --quiet --config Select/.swiftlint.yml --reporter csv "$fixture" | awk -F, 'NR > 1 { print $2, $NF }' | sort)"
+    if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+        printf 'Ожидалось:\n%s\nПолучено:\n%s\n' "$expected" "$actual" >&2
+        return 1
+    fi
+}
+
 level_fast() {
     ensure_project
 
     section "Генераты Select актуальны"
     select_tools generate-replaced-views --check || fail "generate-replaced-views"
+    select_tools generate-tokens --check || fail "generate-tokens"
 
     section "SelectUnitTests"
     run_tests SelectUnitTests "$SE_DEVICE" "$SE_TYPE" || fail "SelectUnitTests"
@@ -123,6 +135,9 @@ level_fast() {
     section "SwiftLint"
     # An explicit file list: given a directory, SwiftLint 0.65 also lints the parent config's `included`.
     find Select/Sources -name '*.swift' -print0 | xargs -0 swiftlint lint --quiet --strict --config Select/.swiftlint.yml || fail "swiftlint"
+
+    section "Правила токенов SwiftLint (фикстура)"
+    check_lint_fixture || fail "swiftlint fixture"
 
     section "SwiftFormat"
     swiftformat Select --lint --quiet || fail "swiftformat"

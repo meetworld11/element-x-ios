@@ -1,3 +1,38 @@
-# Select lint rules on top of the upstream ones; P2 adds the design-token rules for Select/Sources/**/View/ (AC-C2).
+# Select lint rules on top of the upstream ones.
 # Lint with an explicit file list (test.sh fast): given a directory, SwiftLint 0.65 also lints the parent's `included`.
 parent_config: ../.swiftlint.yml
+
+# Design tokens only in views (AC-C2): colours, spacing, radii and fonts come from Color.select, Spacing, Radius and Font.select.
+# Applies to every `View/` folder; Select/Tools/LintFixtures/View proves each rule fires (test.sh fast).
+custom_rules:
+  select_literal_color:
+    name: "Select: literal colour"
+    regex: "(\\b(Color|UIColor)\\s*\\(\\s*(red|white|hue|displayP3|\\.sRGB|\\.displayP3|\")|#colorLiteral|\\bColor\\.(black|white|gray|red|green|blue|orange|yellow|pink|purple|teal|cyan|mint|indigo|brown)\\b|\\.compound\\.(text|bg|icon|border|gradient|_)[A-Za-z]*)"
+    excluded_match_kinds: [comment, doccomment]
+    message: "Use a Color.select token instead of a literal or Compound colour."
+    severity: error
+    included: ".*/View/[^/]+\\.swift"
+
+  select_literal_spacing:
+    name: "Select: literal spacing"
+    regex: "(\\.padding\\(\\s*(\\.[A-Za-z]+\\s*,\\s*|\\[[^\\]]*\\]\\s*,\\s*)?(?!0\\b)[0-9]|\\bspacing:\\s*(?!0\\b)[0-9]|EdgeInsets\\([^)]*:\\s*(?!0\\b)[0-9])"
+    excluded_match_kinds: [comment, doccomment]
+    message: "Use a Spacing token instead of a literal spacing."
+    severity: error
+    included: ".*/View/[^/]+\\.swift"
+
+  select_literal_radius:
+    name: "Select: literal radius"
+    regex: "\\b(cornerRadius|radius)\\s*[:(]\\s*(?!0\\b)[0-9]"
+    excluded_match_kinds: [comment, doccomment]
+    message: "Use a Radius token instead of a literal radius."
+    severity: error
+    included: ".*/View/[^/]+\\.swift"
+
+  select_literal_font:
+    name: "Select: literal font"
+    regex: "((\\bFont)?\\.(system|custom)\\(\\s*(size:|\")|\\.font\\(\\s*\\.(largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2)\\b|\\.compound\\.(body|heading)[A-Za-z]*)"
+    excluded_match_kinds: [comment, doccomment]
+    message: "Use a Font.select text style instead of a literal font."
+    severity: error
+    included: ".*/View/[^/]+\\.swift"
