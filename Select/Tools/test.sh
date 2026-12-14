@@ -119,6 +119,7 @@ level_fast() {
     section "Генераты Select актуальны"
     select_tools generate-replaced-views --check || fail "generate-replaced-views"
     select_tools generate-tokens --check || fail "generate-tokens"
+    Select/Tools/fetch-icons.sh --check || fail "icons"
 
     section "SelectUnitTests"
     run_tests SelectUnitTests "$SE_DEVICE" "$SE_TYPE" || fail "SelectUnitTests"

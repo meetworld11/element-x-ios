@@ -10,6 +10,14 @@ import Foundation
 // swiftlint:disable explicit_type_interface function_parameter_count identifier_name line_length
 // swiftlint:disable nesting type_body_length type_name vertical_whitespace_opening_braces
 internal nonisolated enum SL10n {
+  /// Admin
+  internal static var commonRoleAdmin: String { return SL10n.tr("Select", "common_role_admin") }
+  /// Manager
+  internal static var commonRoleManager: String { return SL10n.tr("Select", "common_role_manager") }
+  /// Model
+  internal static var commonRoleModel: String { return SL10n.tr("Select", "common_role_model") }
+  /// Moderator
+  internal static var commonRoleModerator: String { return SL10n.tr("Select", "common_role_moderator") }
   /// Select
   internal static var screenSelectHomePlaceholderTitle: String { return SL10n.tr("Select", "screen_select_home_placeholder_title") }
 }

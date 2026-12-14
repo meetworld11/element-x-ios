@@ -9,8 +9,36 @@ import Testing
 
 extension SelectPreviewTests {
     @Test
+    func selectAvatar() async throws {
+        for (index, preview) in SelectAvatar_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectButtonStyle() async throws {
+        for (index, preview) in SelectButtonStyle_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectCounter() async throws {
+        for (index, preview) in SelectCounter_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectHomeScreen() async throws {
         for (index, preview) in SelectHomeScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectRoleBadge() async throws {
+        for (index, preview) in SelectRoleBadge_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

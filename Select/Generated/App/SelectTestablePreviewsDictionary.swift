@@ -9,7 +9,11 @@ import SwiftUI
 /// Select previews, looked up by name by the Select accessibility test root.
 enum SelectTestablePreviewsDictionary {
     static let dictionary: [String: any PreviewProvider.Type] = [
+        "SelectAvatar_Previews": SelectAvatar_Previews.self,
+        "SelectButtonStyle_Previews": SelectButtonStyle_Previews.self,
+        "SelectCounter_Previews": SelectCounter_Previews.self,
         "SelectHomeScreen_Previews": SelectHomeScreen_Previews.self,
+        "SelectRoleBadge_Previews": SelectRoleBadge_Previews.self,
     ]
 }
 

@@ -1,3 +1,8 @@
 /* Строки Select. Upstream-строки остаются в L10n; наши View используют только SL10n. */
 
 "screen_select_home_placeholder_title" = "Select";
+
+"common_role_admin" = "Админ";
+"common_role_moderator" = "Модератор";
+"common_role_manager" = "Менеджер";
+"common_role_model" = "Модель";
