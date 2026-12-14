@@ -16,7 +16,7 @@ struct SelectSearchField: View {
             SelectIconView(.magnifyingGlass, size: 20)
                 .foregroundStyle(.select.textSecondary)
             
-            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(.select.textSecondary))
+            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(.select.textSecondary))
                 .font(.select.body)
                 .foregroundStyle(.select.textPrimary)
                 .tint(.select.accent)

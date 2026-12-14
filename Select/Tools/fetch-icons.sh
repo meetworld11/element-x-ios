@@ -1,5 +1,5 @@
 #!/bin/bash
-# Downloads the Phosphor Regular icons listed in Select/DesignSystem/icons.txt (official SVGs, MIT)
+# Downloads the Phosphor Regular icons listed in Select/DesignSystem/icons.txt (official SVGs of @phosphor-icons/core commit 2b75f3ad12b4, MIT)
 # into Select/Resources/SelectIcons.xcassets as template vector images. Unlisted image sets are removed.
 #
 #   fetch-icons.sh            download missing icons, drop unlisted ones
@@ -10,7 +10,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LIST="$REPO_ROOT/Select/DesignSystem/icons.txt"
 CATALOG="$REPO_ROOT/Select/Resources/SelectIcons.xcassets"
 NAMESPACE="$CATALOG/SelectIcons"
-SOURCE="https://raw.githubusercontent.com/phosphor-icons/core/main/assets/regular"
+SOURCE="https://raw.githubusercontent.com/phosphor-icons/core/2b75f3ad12b420c9504ef05df8d2564a28f8500e/assets/regular"
 
 icons() {
     grep -vE '^\s*(#|$)' "$LIST" | sort -u

@@ -3,36 +3,36 @@
 parent_config: ../.swiftlint.yml
 
 # Design tokens only in views (AC-C2): colours, spacing, radii and fonts come from Color.select, Spacing, Radius and Font.select.
-# Applies to every `View/` folder; Select/Tools/LintFixtures/View proves each rule fires (test.sh fast).
+# Applies to every file under a `View/` folder; Select/Tools/LintFixtures/View proves each rule fires (test.sh fast).
 custom_rules:
   select_literal_color:
     name: "Select: literal colour"
-    regex: "(\\b(Color|UIColor)\\s*\\(\\s*(red|white|hue|displayP3|\\.sRGB|\\.displayP3|\")|#colorLiteral|\\bColor\\.(black|white|gray|red|green|blue|orange|yellow|pink|purple|teal|cyan|mint|indigo|brown)\\b|\\.compound\\.(text|bg|icon|border|gradient|_)[A-Za-z]*)"
+    regex: "(\\b(Color|UIColor)\\s*\\(\\s*(red|white|hue|displayP3|\\.sRGB|\\.displayP3|\")|#colorLiteral|\\bColor\\.(black|white|gray|red|green|blue|orange|yellow|pink|purple|teal|cyan|mint|indigo|brown)\\b|\\.(foregroundStyle|foregroundColor|background|fill|tint|stroke|strokeBorder|border|shadow)\\(\\s*(color:\\s*)?\\.(black|white|gray|red|green|blue|orange|yellow|pink|purple|teal|cyan|mint|indigo|brown)\\b|\\.compound\\.(text|bg|icon|border|gradient|_)[A-Za-z]*)"
     excluded_match_kinds: [comment, doccomment]
     message: "Use a Color.select token instead of a literal or Compound colour."
     severity: error
-    included: ".*/View/[^/]+\\.swift"
+    included: ".*/View/.+\\.swift"
 
   select_literal_spacing:
     name: "Select: literal spacing"
-    regex: "(\\.padding\\(\\s*(\\.[A-Za-z]+\\s*,\\s*|\\[[^\\]]*\\]\\s*,\\s*)?(?!0\\b)[0-9]|\\bspacing:\\s*(?!0\\b)[0-9]|EdgeInsets\\([^)]*:\\s*(?!0\\b)[0-9])"
+    regex: "(\\.padding\\(\\s*(\\.[A-Za-z]+\\s*,\\s*|\\[[^\\]]*\\]\\s*,\\s*)?-?(?!0(?![.0-9]))[0-9]|\\bspacing:\\s*-?(?!0(?![.0-9]))[0-9]|(EdgeInsets|\\.padding\\(\\s*\\.init)\\([^)]*:\\s*-?(?!0(?![.0-9]))[0-9])"
     excluded_match_kinds: [comment, doccomment]
     message: "Use a Spacing token instead of a literal spacing."
     severity: error
-    included: ".*/View/[^/]+\\.swift"
+    included: ".*/View/.+\\.swift"
 
   select_literal_radius:
     name: "Select: literal radius"
-    regex: "\\b(cornerRadius|radius)\\s*[:(]\\s*(?!0\\b)[0-9]"
+    regex: "\\b[A-Za-z]*[rR]adius\\s*[:(]\\s*(?!0(?![.0-9]))[0-9]"
     excluded_match_kinds: [comment, doccomment]
-    message: "Use a Radius token instead of a literal radius."
+    message: "Use a Radius token instead of a literal radius; shadows come from SelectShadow."
     severity: error
-    included: ".*/View/[^/]+\\.swift"
+    included: ".*/View/.+\\.swift"
 
   select_literal_font:
     name: "Select: literal font"
-    regex: "((\\bFont)?\\.(system|custom)\\(\\s*(size:|\")|\\.font\\(\\s*\\.(largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2)\\b|\\.compound\\.(body|heading)[A-Za-z]*)"
+    regex: "((\\bFont)?\\.(system|custom)\\(|\\.font\\(\\s*\\.(largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2)\\b|\\bFont\\.(largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2)\\b|\\.compound\\.(body|heading)[A-Za-z]*)"
     excluded_match_kinds: [comment, doccomment]
     message: "Use a Font.select text style instead of a literal font."
     severity: error
-    included: ".*/View/[^/]+\\.swift"
+    included: ".*/View/.+\\.swift"

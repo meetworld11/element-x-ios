@@ -76,10 +76,8 @@ struct SelectMessageBubble<Content: View>: View {
                 .foregroundStyle(.select.textSecondary)
             
             if direction == .outgoing, isRead {
-                SelectIconView(.checks, size: 16, relativeTo: .footnote)
+                SelectIconView(.checks, size: 16, relativeTo: .footnote, accessibilityLabel: SL10n.a11yRead)
                     .foregroundStyle(.select.accent)
-                    .accessibilityLabel(SL10n.a11yRead)
-                    .accessibilityHidden(false)
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)

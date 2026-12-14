@@ -39,7 +39,7 @@ struct SelectComposer: View {
         .buttonStyle(.plain)
         .accessibilityLabel(SL10n.a11yAttach)
         
-        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary), axis: .vertical)
+        TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary), axis: .vertical)
             .lineLimit(1...5)
             .font(.select.body)
             .foregroundStyle(.select.textPrimary)

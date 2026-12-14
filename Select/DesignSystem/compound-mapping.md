@@ -3,7 +3,7 @@
 `SelectTheme.apply()` (`Select/Sources/App/DesignSystem/SelectTheme.swift`) подменяет цвета Compound через `Color.compound.override` и `UIColor.compound.override`. Так upstream-экраны, которые мы ещё не заменили, и upstream-компоненты внутри наших экранов получают цвета Select.
 
 Кто вызывает:
-- приложение — `AppHooks.setUp()` → `SelectHooks.register` (только `IS_MAIN_APP`, главный поток);
+- приложение — `AppHooks.setUp()` перед `SelectHooks.register` (только `IS_MAIN_APP`, главный поток);
 - `SelectPreviewTests`, корни `SelectUITests` и `SelectAccessibilityTests` — сами, потому что хост тестов `setUp()` не вызывает;
 - upstream-тесты темы не получают.
 

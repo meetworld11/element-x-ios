@@ -34,16 +34,28 @@ enum SelectIcon: String, CaseIterable {
     var image: Image {
         Image("SelectIcons/\(rawValue)")
     }
+    
+    /// Arrows and carets point the other way in right-to-left layouts.
+    var isDirectional: Bool {
+        switch self {
+        case .arrowRight, .caretLeft, .caretRight: true
+        default: false
+        }
+    }
 }
 
 /// A Select icon at 24 pt that scales with Dynamic Type, tinted with the foreground style.
+///
+/// Decorative unless it has an accessibility label, e.g. a status icon such as pinned or read.
 struct SelectIconView: View {
     @ScaledMetric private var size: CGFloat
     
     let icon: SelectIcon
+    let accessibilityLabel: String?
     
-    init(_ icon: SelectIcon, size: CGFloat = 24, relativeTo textStyle: Font.TextStyle = .body) {
+    init(_ icon: SelectIcon, size: CGFloat = 24, relativeTo textStyle: Font.TextStyle = .body, accessibilityLabel: String? = nil) {
         self.icon = icon
+        self.accessibilityLabel = accessibilityLabel
         _size = ScaledMetric(wrappedValue: size, relativeTo: textStyle)
     }
     
@@ -53,6 +65,8 @@ struct SelectIconView: View {
             .renderingMode(.template)
             .scaledToFit()
             .frame(width: size, height: size)
-            .accessibilityHidden(true)
+            .flipsForRightToLeftLayoutDirection(icon.isDirectional)
+            .accessibilityLabel(accessibilityLabel ?? "")
+            .accessibilityHidden(accessibilityLabel == nil)
     }
 }

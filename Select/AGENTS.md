@@ -64,7 +64,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Иконки: новая иконка — имя Phosphor в `DesignSystem/icons.txt`, `Tools/fetch-icons.sh`, `case` в `SelectIcon`; `test.sh fast` сверяет каталог со списком, unit-тест — `SelectIcon` со списком.
 - Превью компонентов — `.previewLayout(.sizeThatFits)`, иначе снимок во весь экран. Капсулы — `Capsule(style: .circular)`: у `.continuous` обводка рисуется с артефактами.
 - Тема поверх Compound: `SelectTheme.apply()` из `setUp()` подменяет цвета Compound (SwiftUI и UIKit) цветами Select, чтобы незаменённые upstream-экраны выглядели в стиле Select. Таблица — `DesignSystem/compound-mapping.md`.
-- Фикстура `Tools/LintFixtures/View/TokenViolations.swift`: строка с `// violation: <правило>` должна сработать ровно этим правилом — `test.sh fast` сверяет.
+- Фикстуры `Tools/LintFixtures/View/**`: строка с `// violation: <правило>` должна сработать ровно этим правилом — `test.sh fast` сверяет. Тени тоже из токенов (`selectShadow(SelectShadow.*)`), `radius:` литералом запрещён.
 
 ## Хуки и замена экранов
 

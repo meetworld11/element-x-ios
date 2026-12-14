@@ -102,15 +102,18 @@ coverage_report() {
     select_tools coverage-report "${arguments[@]}"
 }
 
-# Each `// violation: <rule>` line of the fixture must trip exactly that Select token rule, and nothing else may (AC-C2).
+# Each `// violation: <rule>` line of the fixtures must trip exactly that Select token rule, and nothing else may (AC-C2).
 check_lint_fixture() {
-    local fixture="Select/Tools/LintFixtures/View/TokenViolations.swift" expected actual
-    expected="$(grep -n '// violation:' "$fixture" | sed -E 's/^([0-9]+):.*violation: ([a-z_]+).*/\1 \2/' | sort)"
-    actual="$(swiftlint lint --quiet --config Select/.swiftlint.yml --reporter csv "$fixture" | awk -F, 'NR > 1 { print $2, $NF }' | sort)"
-    if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
-        printf 'Ожидалось:\n%s\nПолучено:\n%s\n' "$expected" "$actual" >&2
-        return 1
-    fi
+    local fixture expected actual status=0
+    while IFS= read -r fixture; do
+        expected="$(grep -n '// violation:' "$fixture" | sed -E 's/^([0-9]+):.*violation: ([a-z_]+).*/\1 \2/' | sort)"
+        actual="$(swiftlint lint --quiet --config Select/.swiftlint.yml --reporter csv "$fixture" | awk -F, 'NR > 1 { print $2, $NF }' | sort)"
+        if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            printf '%s\nОжидалось:\n%s\nПолучено:\n%s\n' "$fixture" "$expected" "$actual" >&2
+            status=1
+        fi
+    done < <(find Select/Tools/LintFixtures -name '*.swift' | sort)
+    return "$status"
 }
 
 level_fast() {

@@ -42,16 +42,12 @@ struct SelectChatRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     
                     if isPinned {
-                        SelectIconView(.pushPin, size: 16, relativeTo: .subheadline)
+                        SelectIconView(.pushPin, size: 16, relativeTo: .subheadline, accessibilityLabel: SL10n.a11yPinned)
                             .foregroundStyle(.select.textSecondary)
-                            .accessibilityLabel(SL10n.a11yPinned)
-                            .accessibilityHidden(false)
                     }
                     if isMuted {
-                        SelectIconView(.bellSlash, size: 16, relativeTo: .subheadline)
+                        SelectIconView(.bellSlash, size: 16, relativeTo: .subheadline, accessibilityLabel: SL10n.a11yMuted)
                             .foregroundStyle(.select.textSecondary)
-                            .accessibilityLabel(SL10n.a11yMuted)
-                            .accessibilityHidden(false)
                     }
                     if unreadCount > 0 {
                         SelectCounter(count: unreadCount)

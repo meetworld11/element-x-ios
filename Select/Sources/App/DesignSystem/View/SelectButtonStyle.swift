@@ -61,6 +61,7 @@ struct SelectButtonBody<Label: View>: View {
         .background(background, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
         .opacity(opacity)
+        .allowsHitTesting(!isLoading)
     }
     
     private var opacity: Double {

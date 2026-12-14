@@ -17,8 +17,9 @@ struct SelectTextField: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
-            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary))
+            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary))
                 .focused($isFocused)
+                .accessibilityHint(errorMessage ?? "")
                 .selectInputField(isFocused: isFocused, hasError: errorMessage != nil)
             
             if let errorMessage {
