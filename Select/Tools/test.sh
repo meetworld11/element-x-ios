@@ -124,6 +124,10 @@ level_fast() {
     select_tools generate-tokens --check || fail "generate-tokens"
     Select/Tools/fetch-icons.sh --check || fail "icons"
 
+    section "Контракт сервера (AC-S1)"
+    Select/Tools/sync-contract.sh --verify || fail "контракт: копия не совпадает с backend-api.lock"
+    Select/Tools/sync-contract.sh --check
+
     section "SelectUnitTests"
     run_tests SelectUnitTests "$SE_DEVICE" "$SE_TYPE" || fail "SelectUnitTests"
     if [ -d test_output/SelectUnitTests.xcresult ]; then

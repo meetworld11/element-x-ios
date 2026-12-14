@@ -1,0 +1,69 @@
+openapi: 3.1.0
+info:
+  title: Select test API
+  version: 1.0.0
+  description: |
+    Маршруты e2e-стенда. Существуют только при `SELECT_ENV=test`; в любом другом
+    окружении (включая отсутствие переменной) каждый путь `/test/*` отвечает `404`.
+    Копия файла лежит в клиентском `Select/TestEnv/test-api.yaml`, её sha256 —
+    в `contract/backend-api.lock`.
+
+    Стенд работает с `FakeOtpProvider`: верный код всегда `000000`; номер
+    `+447700900001` получает статус `NOT_ON_WHATSAPP`, `+447700900002` —
+    ошибку `RATE_LIMITED` на `POST /auth/otp/request`.
+servers:
+  - url: https://api.select.test
+    description: e2e-стенд
+security: []
+paths:
+  /test/last-code:
+    post:
+      operationId: testGetLastCode
+      summary: Последний код, отправленный на номер
+      description: Номер передаётся в теле, а не в URL, чтобы не попадать в access-лог.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  pattern: '^\+[1-9][0-9]{6,14}$'
+            examples:
+              default:
+                value: {phone: '+447700900123'}
+      responses:
+        '200':
+          description: Код последнего запроса на этот номер
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [requestId, code]
+                properties:
+                  requestId: {type: string, format: uuid}
+                  code: {type: string, pattern: '^[0-9]{6}$'}
+              examples:
+                default:
+                  value: {requestId: 5b0f8a52-1f3e-4a8e-9a39-2a7c3c1d9e10, code: '000000'}
+        '404':
+          description: На номер не отправляли кодов (или окружение не `test`)
+  /test/reset:
+    post:
+      operationId: testReset
+      summary: Сброс состояния между e2e-сценариями
+      description: |
+        Сбрасывает лимиты OTP и reauth, блокировки номеров, счётчики
+        `contacts/match` и кэш `dm-allowed` модулей (через ресурс модуля
+        `moduleTestReset` из `internal-api.yaml`). Пользователей, группы
+        и комнаты не удаляет.
+      responses:
+        '204':
+          description: Сброшено
+        '404':
+          description: Окружение не `test`

@@ -1,0 +1,1945 @@
+openapi: 3.1.0
+info:
+  title: Select backend API
+  version: 1.0.0
+  description: |
+    Публичный API backend Select. Источник правды — `select-server/contract/`;
+    iOS-клиент держит копию и `backend-api.lock` (версия + sha256).
+
+    **Адрес.** Клиент берёт базовый URL из `https://<server_name>/.well-known/matrix/client`,
+    ключ `io.select.api.base_url` (на стенде `https://api.select.test`).
+
+    **Авторизация.** Matrix access token: `Authorization: Bearer <token>`. Backend
+    проверяет его через `whoami` и кэширует результат до 60 с; заблокированный
+    пользователь получает `403 ACCOUNT_BLOCKED`.
+
+    **Соглашения.** JSON-поля — camelCase. Ошибка — `Error` с машинным `code`;
+    `message` — для отладки, клиент показывает текст по `code`. На `429` есть
+    заголовок `Retry-After` и поле `retryAfter` (секунды). Пользователи —
+    Matrix ID (`@<localpart>:<server_name>`), в пути — URL-encoded.
+
+    **Персональные данные.** Телефон передаётся только в теле запросов, не в URL.
+    Дата рождения не возвращается ни в одном ответе.
+servers:
+  - url: '{baseUrl}'
+    variables:
+      baseUrl:
+        default: https://api.select.test
+        description: Значение `io.select.api.base_url` из `.well-known/matrix/client`
+security:
+  - matrixAccessToken: []
+tags:
+  - name: service
+  - name: auth
+    description: Вход по коду из WhatsApp, регистрация, повторное подтверждение
+  - name: profile
+    description: Профиль, «Кто может писать мне», роли, удаление аккаунта
+  - name: cities
+  - name: groups
+    description: Каталог, создание, «Мои группы», «Мои запросы»
+  - name: people
+    description: Контакты и поиск людей
+  - name: complaints
+  - name: admin
+    description: Раздел «Управление» суперюзера. Любая операция не суперюзера — `403`
+paths:
+  /health:
+    get:
+      tags: [service]
+      operationId: getHealth
+      summary: Готовность backend
+      security: []
+      responses:
+        '200':
+          description: Backend готов
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: {type: string, const: ok}
+              examples:
+                default:
+                  value: {status: ok}
+  /auth/otp/request:
+    post:
+      tags: [auth]
+      operationId: requestOtp
+      summary: Отправить код в WhatsApp
+      description: |
+        Лимиты: 5 запросов на номер в час, повтор не раньше `resendAfter` секунд,
+        100 запросов с IP в час. Номер, на котором 5 раз ввели неверный код,
+        заблокирован на 15 минут. Значения — в настройках платформы.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone]
+              properties:
+                phone: {$ref: '#/components/schemas/Phone'}
+            examples:
+              default:
+                value: {phone: '+447700900123'}
+      responses:
+        '202':
+          description: Запрос принят; статус доставки — `getOtpStatus`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OtpRequested'}
+              examples:
+                default:
+                  value: {requestId: 5b0f8a52-1f3e-4a8e-9a39-2a7c3c1d9e10, resendAfter: 60}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /auth/otp/{requestId}/status:
+    get:
+      tags: [auth]
+      operationId: getOtpStatus
+      summary: Статус доставки кода
+      description: |
+        Экран кода опрашивает статус. `NOT_ON_WHATSAPP` — у номера нет WhatsApp:
+        клиент возвращается на экран номера. Под тем же лимитом по IP, что `requestOtp`.
+      security: []
+      parameters:
+        - {$ref: '#/components/parameters/RequestId'}
+      responses:
+        '200':
+          description: Текущий статус
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: {type: string, enum: [pending, delivered, NOT_ON_WHATSAPP]}
+              examples:
+                pending:
+                  value: {status: pending}
+                delivered:
+                  value: {status: delivered}
+                notOnWhatsApp:
+                  value: {status: NOT_ON_WHATSAPP}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /auth/otp/verify:
+    post:
+      tags: [auth]
+      operationId: verifyOtp
+      summary: Проверить код
+      description: |
+        Существующий пользователь получает JWT для `customLoginWithJwt` (`kind: login`),
+        новый номер — `registrationToken` для `completeRegistration` (`kind: registration`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CodeSubmission'}
+            examples:
+              default:
+                value: {requestId: 5b0f8a52-1f3e-4a8e-9a39-2a7c3c1d9e10, code: '000000'}
+      responses:
+        '200':
+          description: Код верный
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: '#/components/schemas/OtpLogin'}
+                  - {$ref: '#/components/schemas/OtpRegistration'}
+                discriminator:
+                  propertyName: kind
+                  mapping:
+                    login: '#/components/schemas/OtpLogin'
+                    registration: '#/components/schemas/OtpRegistration'
+              examples:
+                existingUser:
+                  value: {kind: login, jwt: eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln, expiresIn: 60}
+                newUser:
+                  value:
+                    kind: registration
+                    registrationToken: rt_9W1cQ0b6m3Jx2fYkzS7dLp4vNh8aE5uT
+                    expiresAt: '2026-12-15T10:00:00Z'
+        '400':
+          description: Неверный (`INVALID_CODE`) или истёкший (`CODE_EXPIRED`) код
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                invalidCode:
+                  value: {code: INVALID_CODE, message: Invalid code}
+                codeExpired:
+                  value: {code: CODE_EXPIRED, message: Code expired}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /registration/complete:
+    post:
+      tags: [auth]
+      operationId: completeRegistration
+      summary: Завершить регистрацию и получить JWT
+      description: |
+        Создаёт пользователя в Synapse (`displayName` — Matrix-профиль) и выдаёт JWT.
+        Повтор с тем же токеном в течение 5 минут после успеха возвращает того же
+        пользователя и новый JWT; позже — `401`. Аватар клиент загружает после входа.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegistrationRequest'}
+            examples:
+              default:
+                value:
+                  registrationToken: rt_9W1cQ0b6m3Jx2fYkzS7dLp4vNh8aE5uT
+                  role: model
+                  nick: anna_k
+                  displayName: Анна
+                  cityId: moscow
+                  birthDate: '1999-04-12'
+                  consents:
+                    - {type: personal_data_processing, version: '2026-12-01'}
+                    - {type: phone_publication, version: '2026-12-01'}
+      responses:
+        '200':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JwtLogin'}
+              examples:
+                default:
+                  value: {jwt: eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln, expiresIn: 60}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409':
+          description: Ник занят
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                nickTaken:
+                  value: {code: NICK_TAKEN, message: Nick is taken, field: nick}
+        '422':
+          description: |
+            `UNDERAGE` — младше 18; `CONSENT_REQUIRED` — нет обязательного согласия;
+            `UNKNOWN_CITY`; `VALIDATION_FAILED` — прочее (в том числе роль `superuser`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                underage:
+                  value: {code: UNDERAGE, message: Must be 18 or older, field: birthDate}
+                consentRequired:
+                  value: {code: CONSENT_REQUIRED, message: Consent required, field: consents}
+  /auth/reauth/request:
+    post:
+      tags: [auth]
+      operationId: requestReauth
+      summary: Отправить код в WhatsApp для повторного подтверждения
+      description: |
+        Код уходит на номер текущего пользователя. Лимиты — как у `requestOtp`;
+        статус доставки — `getOtpStatus`. Нужен для сброса ключей шифрования
+        (UIA Synapse) и `deleteMe`.
+      responses:
+        '202':
+          description: Запрос принят
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OtpRequested'}
+              examples:
+                default:
+                  value: {requestId: 0c8e3a1d-7b2f-4c4e-8f10-6a9b5d2e1f34, resendAfter: 60}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /auth/reauth/verify:
+    post:
+      tags: [auth]
+      operationId: verifyReauth
+      summary: Обменять код из WhatsApp на одноразовый reauth-код
+      description: |
+        Reauth-код (≥ 128 бит, живёт 5 минут, одноразовый, привязан к пользователю)
+        клиент подставляет как пароль в UIA `m.login.password` Synapse или передаёт
+        в `deleteMe`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CodeSubmission'}
+            examples:
+              default:
+                value: {requestId: 0c8e3a1d-7b2f-4c4e-8f10-6a9b5d2e1f34, code: '000000'}
+      responses:
+        '200':
+          description: Код верный
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [reauthCode, expiresIn]
+                properties:
+                  reauthCode: {type: string, minLength: 22, maxLength: 128}
+                  expiresIn: {type: integer, const: 300}
+              examples:
+                default:
+                  value: {reauthCode: ra_Q2xhdWRlUmVhdXRoQ29kZUV4YW1wbGU, expiresIn: 300}
+        '400':
+          description: '`INVALID_CODE` или `CODE_EXPIRED`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /users/{userId}/profile:
+    get:
+      tags: [profile]
+      operationId: getUserProfile
+      summary: Профиль пользователя
+      description: |
+        Телефон виден всем (подтверждён кодом из WhatsApp); дата рождения не
+        возвращается никогда. Отображаемое имя и аватар — Matrix-профиль.
+        Удалённый пользователь — `404`. Лимит — 60 запросов в минуту.
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      responses:
+        '200':
+          description: Профиль
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+              examples:
+                default:
+                  value:
+                    userId: '@uaaaaaaaaaaaaaaaaaaaa:select.test'
+                    phone: '+447700900123'
+                    nick: anna_k
+                    cityId: moscow
+                    role: model
+                    status: active
+                    canMessage: true
+                restricted:
+                  value:
+                    userId: '@uaaaaaaaaaaaaaaaaaaaa:select.test'
+                    phone: '+447700900123'
+                    nick: anna_k
+                    cityId: moscow
+                    role: model
+                    status: active
+                    canMessage: false
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /me/profile:
+    patch:
+      tags: [profile]
+      operationId: updateMyProfile
+      summary: Изменить ник или город
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                nick: {$ref: '#/components/schemas/Nick'}
+                cityId: {$ref: '#/components/schemas/CityId'}
+            examples:
+              default:
+                value: {nick: anna_k2}
+      responses:
+        '200':
+          description: Обновлённый профиль
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+              examples:
+                default:
+                  value:
+                    userId: '@uaaaaaaaaaaaaaaaaaaaa:select.test'
+                    phone: '+447700900123'
+                    nick: anna_k2
+                    cityId: moscow
+                    role: model
+                    status: active
+                    canMessage: false
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '409':
+          description: '`NICK_TAKEN`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /me:
+    delete:
+      tags: [profile]
+      operationId: deleteMe
+      summary: Удалить аккаунт
+      description: |
+        Нужен свежий reauth-код (`verifyReauth`). Сообщения не стираются и остаются
+        у собеседников; профиль Matrix очищается, аккаунт деактивируется, телефон,
+        дата рождения и согласия удаляются, ник освобождается. После `204` токен
+        недействителен — клиент выходит локально.
+      parameters:
+        - name: X-Reauth-Code
+          in: header
+          required: true
+          schema: {type: string, minLength: 22, maxLength: 128}
+      responses:
+        '204':
+          description: Аккаунт удалён
+        '401':
+          description: Нет токена или reauth-код неверный, истёк, использован (`REAUTH_REQUIRED`)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                reauthRequired:
+                  value: {code: REAUTH_REQUIRED, message: Fresh reauth code required}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+  /me/dm-policy:
+    get:
+      tags: [profile]
+      operationId: getMyDmPolicy
+      summary: «Кто может писать мне лично»
+      responses:
+        '200':
+          description: Текущий режим; по умолчанию `everyone`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DmPolicy'}
+              examples:
+                default:
+                  value: {policy: everyone}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+    put:
+      tags: [profile]
+      operationId: setMyDmPolicy
+      summary: Изменить «Кто может писать мне лично»
+      description: Сервер применяет режим к новым личным чатам (модуль `dm_invite_policy`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DmPolicy'}
+            examples:
+              contacts:
+                value: {policy: contacts}
+      responses:
+        '200':
+          description: Режим сохранён
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DmPolicy'}
+              examples:
+                contacts:
+                  value: {policy: contacts}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /roles:
+    get:
+      tags: [profile]
+      operationId: getRoles
+      summary: Роли платформы пользователей
+      parameters:
+        - name: user_ids
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: {$ref: '#/components/schemas/UserId'}
+            minItems: 1
+            maxItems: 100
+      responses:
+        '200':
+          description: Роли найденных пользователей; удалённых и неизвестных в ответе нет
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [roles]
+                properties:
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [userId, role]
+                      properties:
+                        userId: {$ref: '#/components/schemas/UserId'}
+                        role: {$ref: '#/components/schemas/PlatformRole'}
+              examples:
+                default:
+                  value:
+                    roles:
+                      - {userId: '@uaaaaaaaaaaaaaaaaaaaa:select.test', role: model}
+                      - {userId: '@ubbbbbbbbbbbbbbbbbbbb:select.test', role: manager}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /cities:
+    get:
+      tags: [cities]
+      operationId: listCities
+      summary: Видимые города
+      description: Доступен без входа — нужен на экране регистрации.
+      security: []
+      responses:
+        '200':
+          description: Города, отмеченные суперюзером как видимые
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [cities]
+                properties:
+                  cities:
+                    type: array
+                    items: {$ref: '#/components/schemas/City'}
+              examples:
+                default:
+                  value:
+                    cities:
+                      - {id: moscow, name: Москва, groupCount: 12}
+                      - {id: dubai, name: Дубай, groupCount: 3}
+  /me/cities:
+    get:
+      tags: [cities]
+      operationId: getMyCities
+      summary: «Мои города» — фильтр списка чатов и каталога
+      responses:
+        '200':
+          description: Выбранные города
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCities'}
+              examples:
+                default:
+                  value: {cityIds: [moscow, dubai]}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+    put:
+      tags: [cities]
+      operationId: setMyCities
+      summary: Заменить «Мои города»
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MyCities'}
+            examples:
+              default:
+                value: {cityIds: [moscow]}
+      responses:
+        '200':
+          description: Сохранено
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCities'}
+              examples:
+                default:
+                  value: {cityIds: [moscow]}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '422':
+          description: '`UNKNOWN_CITY` или `VALIDATION_FAILED`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /groups:
+    get:
+      tags: [groups]
+      operationId: listGroups
+      summary: Каталог групп
+      description: Город — фильтр; вступать можно в любые группы.
+      parameters:
+        - name: city
+          in: query
+          schema: {$ref: '#/components/schemas/CityId'}
+        - name: q
+          in: query
+          description: Поиск по названию
+          schema: {type: string, minLength: 1, maxLength: 64}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: Страница каталога
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPage'}
+              examples:
+                default:
+                  value:
+                    groups:
+                      - groupId: 3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f
+                        roomId: '!Abc123DefGhi456:select.test'
+                        kind: closed
+                        name: Москва · закрытый клуб
+                        cityId: moscow
+                        description: Встречи по пятницам
+                        cover: mxc://select.test/AbCdEf123
+                        memberCount: 48
+                        myStatus: none
+                    nextCursor: eyJvZmZzZXQiOjMwfQ
+                empty:
+                  value: {groups: []}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    post:
+      tags: [groups]
+      operationId: createGroup
+      summary: Создать группу
+      description: |
+        Только роли `admin` и `superuser`. Комнату создаёт бот `@select`: room v12,
+        E2EE, история видна с момента вступления, `open` — вступление без заявки,
+        `closed` — по заявке. Создатель становится админом группы (PL 100) и
+        вступает автоматически; если `join` не пришёл за 10 с, клиент вступает сам.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateGroupRequest'}
+            examples:
+              closed:
+                value:
+                  kind: closed
+                  name: Москва · закрытый клуб
+                  cityId: moscow
+                  description: Встречи по пятницам
+                  cover: mxc://select.test/AbCdEf123
+              open:
+                value: {kind: open, name: Дубай, cityId: dubai}
+      responses:
+        '201':
+          description: Группа создана
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [groupId, roomId]
+                properties:
+                  groupId: {$ref: '#/components/schemas/GroupId'}
+                  roomId: {$ref: '#/components/schemas/RoomId'}
+              examples:
+                default:
+                  value: {groupId: 3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f, roomId: '!Abc123DefGhi456:select.test'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422':
+          description: '`UNKNOWN_CITY` или `VALIDATION_FAILED`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /groups/{groupId}:
+    parameters:
+      - {$ref: '#/components/parameters/GroupIdPath'}
+    get:
+      tags: [groups]
+      operationId: getGroup
+      summary: Группа до вступления и после
+      description: |
+        `myStatus` и `rejoinAllowedAt` — для экрана группы до вступления: после отказа
+        по заявке или исключения повторная заявка и вступление закрыты 24 часа.
+        Клиент перезапрашивает группу, если Synapse отклонил `knock`/`join`.
+      responses:
+        '200':
+          description: Группа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Group'}
+              examples:
+                joinable:
+                  value:
+                    groupId: 3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f
+                    roomId: '!Abc123DefGhi456:select.test'
+                    kind: closed
+                    name: Москва · закрытый клуб
+                    cityId: moscow
+                    memberCount: 48
+                    myStatus: none
+                    adminUserId: '@ucccccccccccccccccccc:select.test'
+                rejoinCooldown:
+                  value:
+                    groupId: 3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f
+                    roomId: '!Abc123DefGhi456:select.test'
+                    kind: closed
+                    name: Москва · закрытый клуб
+                    cityId: moscow
+                    memberCount: 48
+                    myStatus: rejected
+                    reason: Заполните профиль
+                    rejoinAllowedAt: '2026-12-15T10:00:00Z'
+                    adminUserId: '@ucccccccccccccccccccc:select.test'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [groups]
+      operationId: updateGroup
+      summary: Сменить город группы
+      description: |
+        Только админ группы. Название, описание и обложка — state комнаты
+        (`m.room.name`/`topic`/`avatar`), их клиент меняет через Matrix.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [cityId]
+              properties:
+                cityId: {$ref: '#/components/schemas/CityId'}
+            examples:
+              default:
+                value: {cityId: dubai}
+      responses:
+        '200':
+          description: Обновлённая группа
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Group'}
+              examples:
+                default:
+                  value:
+                    groupId: 3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f
+                    roomId: '!Abc123DefGhi456:select.test'
+                    kind: closed
+                    name: Москва · закрытый клуб
+                    cityId: dubai
+                    memberCount: 48
+                    myStatus: joined
+                    adminUserId: '@ucccccccccccccccccccc:select.test'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /me/groups:
+    get:
+      tags: [groups]
+      operationId: listMyGroups
+      summary: «Мои группы» — группы, где я админ
+      responses:
+        '200':
+          description: Группы
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [groups]
+                properties:
+                  groups:
+                    type: array
+                    items: {$ref: '#/components/schemas/GroupSummary'}
+              examples:
+                empty:
+                  value: {groups: []}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+  /me/requests:
+    get:
+      tags: [groups]
+      operationId: listMyRequests
+      summary: «Мои запросы» — заявки в закрытые группы
+      responses:
+        '200':
+          description: Заявки, новые сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [requests]
+                properties:
+                  requests:
+                    type: array
+                    items: {$ref: '#/components/schemas/JoinRequest'}
+              examples:
+                default:
+                  value:
+                    requests:
+                      - group:
+                          groupId: 3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f
+                          roomId: '!Abc123DefGhi456:select.test'
+                          kind: closed
+                          name: Москва · закрытый клуб
+                          cityId: moscow
+                          memberCount: 48
+                          myStatus: knocked
+                        status: knocked
+                        updatedAt: '2026-12-14T09:30:00Z'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+  /contacts/config:
+    get:
+      tags: [people]
+      operationId: getContactsConfig
+      summary: Pepper для хешей номеров
+      description: |
+        Клиент хеширует номера адресной книги в E.164 как `HMAC-SHA256(pepper, e164)`
+        (hex, нижний регистр). Pepper знает любой пользователь: хеш защищает от
+        пассивного перехвата, а не от перебора — перебор ограничен лимитом `matchContacts`.
+      responses:
+        '200':
+          description: Текущий pepper
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [pepperVersion, pepper]
+                properties:
+                  pepperVersion: {type: integer, minimum: 1}
+                  pepper: {type: string, contentEncoding: base64, description: Ключ HMAC}
+              examples:
+                default:
+                  value: {pepperVersion: 1, pepper: c2VsZWN0LXBlcHBlci1leGFtcGxlLTMyLWJ5dGVzIQ==}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+  /contacts/match:
+    post:
+      tags: [people]
+      operationId: matchContacts
+      summary: Найти пользователей по хешам номеров
+      description: |
+        Адресная книга не хранится; найденные ID хранятся, пока у пользователя режим
+        `contacts`, иначе 30 дней. Лимит — 1000 хешей в сутки на аккаунт; клиент
+        шлёт частями и после `429` продолжает на следующий день.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pepperVersion, hashes]
+              properties:
+                pepperVersion: {type: integer, minimum: 1}
+                hashes:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items: {type: string, pattern: '^[0-9a-f]{64}$'}
+            examples:
+              default:
+                value:
+                  pepperVersion: 1
+                  hashes: [5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8]
+      responses:
+        '200':
+          description: Совпадения; хеши без совпадений в ответ не попадают
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [matches]
+                properties:
+                  matches:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [hash, userId]
+                      properties:
+                        hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+                        userId: {$ref: '#/components/schemas/UserId'}
+              examples:
+                default:
+                  value:
+                    matches:
+                      - hash: 5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8
+                        userId: '@ubbbbbbbbbbbbbbbbbbbb:select.test'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '409':
+          description: '`PEPPER_OUTDATED` — pepper сменился, нужно заново взять `getContactsConfig`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /people/search:
+    get:
+      tags: [people]
+      operationId: searchPeople
+      summary: Поиск людей
+      description: |
+        Находит только: пользователя с точно таким ником (без учёта регистра);
+        участников общих групп и контакты — по началу ника. Участники групп без
+        общего членства и префиксы чужих ников не находятся.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: Результаты
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/PersonResult'}
+              examples:
+                default:
+                  value:
+                    results:
+                      - userId: '@ubbbbbbbbbbbbbbbbbbbb:select.test'
+                        nick: max_manager
+                        role: manager
+                        matchedBy: shared_group
+                        canMessage: true
+                empty:
+                  value: {results: []}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/AccountBlocked'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /complaints:
+    post:
+      tags: [complaints]
+      operationId: createComplaint
+      summary: Пожаловаться на сообщение или пользователя
+      description: |
+        Сервер E2EE-переписку не читает: клиент прикладывает расшифрованный текст
+        сообщения и до 10 предыдущих (форма предупреждает об этом). Жалоба из
+        профиля — без `roomId`, `eventId` и сообщений. Автор должен состоять в
+        комнате (`403` иначе). Вложения — до 5 файлов jpeg/png/mp4 по 10 МБ.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [complaint]
+              properties:
+                complaint: {$ref: '#/components/schemas/ComplaintRequest'}
+                attachments:
+                  type: array
+                  maxItems: 5
+                  items: {type: string, contentMediaType: application/octet-stream}
+            encoding:
+              complaint:
+                contentType: application/json
+              attachments:
+                contentType: image/jpeg, image/png, video/mp4
+      responses:
+        '201':
+          description: Жалоба принята
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [complaintId]
+                properties:
+                  complaintId: {type: string, format: uuid}
+              examples:
+                default:
+                  value: {complaintId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '413':
+          description: Вложение больше 10 МБ
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /admin/users:
+    get:
+      tags: [admin]
+      operationId: adminListUsers
+      summary: Пользователи и роли
+      parameters:
+        - name: q
+          in: query
+          description: Ник или телефон в E.164
+          schema: {type: string, minLength: 1, maxLength: 64}
+        - name: role
+          in: query
+          schema: {$ref: '#/components/schemas/PlatformRole'}
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/AdminUserStatus'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: Страница пользователей
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: {$ref: '#/components/schemas/AdminUser'}
+                  nextCursor: {type: string}
+              examples:
+                default:
+                  value:
+                    users:
+                      - userId: '@uaaaaaaaaaaaaaaaaaaaa:select.test'
+                        nick: anna_k
+                        phone: '+447700900123'
+                        cityId: moscow
+                        role: model
+                        status: active
+                        createdAt: '2026-12-01T12:00:00Z'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/users/{userId}:
+    get:
+      tags: [admin]
+      operationId: adminGetUser
+      summary: Карточка пользователя
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      responses:
+        '200': {$ref: '#/components/responses/AdminUser'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/users/{userId}/role:
+    put:
+      tags: [admin]
+      operationId: adminSetUserRole
+      summary: Сменить роль платформы
+      description: Роль `superuser` выдаётся только CLI на сервере; у суперюзера роль здесь не меняется.
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role: {$ref: '#/components/schemas/SelfAssignedRole'}
+            examples:
+              default:
+                value: {role: manager}
+      responses:
+        '200': {$ref: '#/components/responses/AdminUser'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /admin/users/{userId}/block:
+    post:
+      tags: [admin]
+      operationId: adminBlockUser
+      summary: Заблокировать
+      description: |
+        Сначала `status=blocked` в backend, затем lock в Synapse: вход и любые запросы
+        с прежним токеном отклоняются, устройства и ключи сохраняются.
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 500}
+            examples:
+              default:
+                value: {reason: Спам в группах}
+      responses:
+        '200': {$ref: '#/components/responses/AdminUser'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/users/{userId}/unblock:
+    post:
+      tags: [admin]
+      operationId: adminUnblockUser
+      summary: Разблокировать
+      description: Сначала снимается lock в Synapse, затем `status=active`; прежний токен снова работает.
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      responses:
+        '200': {$ref: '#/components/responses/AdminUser'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/complaints:
+    get:
+      tags: [admin]
+      operationId: adminListComplaints
+      summary: Очередь жалоб
+      parameters:
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/ComplaintStatus'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: Жалобы, новые сверху; без текста сообщений
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [complaints]
+                properties:
+                  complaints:
+                    type: array
+                    items: {$ref: '#/components/schemas/ComplaintSummary'}
+                  nextCursor: {type: string}
+              examples:
+                default:
+                  value:
+                    complaints:
+                      - complaintId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                        status: new
+                        authorId: '@uaaaaaaaaaaaaaaaaaaaa:select.test'
+                        targetUserId: '@ubbbbbbbbbbbbbbbbbbbb:select.test'
+                        reason: spam
+                        createdAt: '2026-12-14T09:30:00Z'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/complaints/{complaintId}:
+    parameters:
+      - {$ref: '#/components/parameters/ComplaintIdPath'}
+    get:
+      tags: [admin]
+      operationId: adminGetComplaint
+      summary: Жалоба с приложенными сообщениями
+      description: Просмотр записывается в журнал действий.
+      responses:
+        '200': {$ref: '#/components/responses/Complaint'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [admin]
+      operationId: adminUpdateComplaint
+      summary: Сменить статус жалобы
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: {$ref: '#/components/schemas/ComplaintStatus'}
+                resolution: {type: string, maxLength: 2000}
+            examples:
+              default:
+                value: {status: resolved, resolution: Пользователь заблокирован}
+      responses:
+        '200': {$ref: '#/components/responses/Complaint'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /admin/complaints/{complaintId}/attachments/{attachmentId}:
+    get:
+      tags: [admin]
+      operationId: adminGetComplaintAttachment
+      summary: Вложение жалобы
+      description: Доступ записывается в журнал действий.
+      parameters:
+        - {$ref: '#/components/parameters/ComplaintIdPath'}
+        - name: attachmentId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Файл
+          content:
+            image/jpeg: {}
+            image/png: {}
+            video/mp4: {}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/audit-log:
+    get:
+      tags: [admin]
+      operationId: adminListAuditLog
+      summary: Журнал действий (хранится 1 год)
+      parameters:
+        - name: actorId
+          in: query
+          schema: {$ref: '#/components/schemas/UserId'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: Записи, новые сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items: {$ref: '#/components/schemas/AuditEntry'}
+                  nextCursor: {type: string}
+              examples:
+                default:
+                  value:
+                    entries:
+                      - id: 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+                        at: '2026-12-14T10:00:00Z'
+                        actorId: '@udddddddddddddddddddd:select.test'
+                        action: user.block
+                        targetId: '@ubbbbbbbbbbbbbbbbbbbb:select.test'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /admin/settings:
+    get:
+      tags: [admin]
+      operationId: adminGetSettings
+      summary: Настройки платформы
+      responses:
+        '200': {$ref: '#/components/responses/PlatformSettings'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    patch:
+      tags: [admin]
+      operationId: adminUpdateSettings
+      summary: Изменить настройки платформы
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlatformSettings'}
+            examples:
+              default:
+                value: {otpPerIpPerHour: 200}
+      responses:
+        '200': {$ref: '#/components/responses/PlatformSettings'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /admin/cities:
+    get:
+      tags: [admin]
+      operationId: adminListCities
+      summary: Все города, включая скрытые
+      responses:
+        '200':
+          description: Города
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [cities]
+                properties:
+                  cities:
+                    type: array
+                    items: {$ref: '#/components/schemas/AdminCity'}
+              examples:
+                default:
+                  value:
+                    cities:
+                      - {id: moscow, name: Москва, groupCount: 12, visible: true}
+                      - {id: tbilisi, name: Тбилиси, groupCount: 0, visible: false}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [admin]
+      operationId: adminCreateCity
+      summary: Добавить город
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, name, visible]
+              properties:
+                id: {$ref: '#/components/schemas/CityId'}
+                name: {type: string, minLength: 1, maxLength: 64}
+                visible: {type: boolean}
+            examples:
+              default:
+                value: {id: tbilisi, name: Тбилиси, visible: false}
+      responses:
+        '201': {$ref: '#/components/responses/AdminCity'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409':
+          description: '`CONFLICT` — город с таким `id` уже есть'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /admin/cities/{cityId}:
+    patch:
+      tags: [admin]
+      operationId: adminUpdateCity
+      summary: Переименовать город или сменить видимость
+      parameters:
+        - name: cityId
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/CityId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: {type: string, minLength: 1, maxLength: 64}
+                visible: {type: boolean}
+            examples:
+              default:
+                value: {visible: true}
+      responses:
+        '200': {$ref: '#/components/responses/AdminCity'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /admin/groups/{groupId}/admin:
+    post:
+      tags: [admin]
+      operationId: adminAssignGroupAdmin
+      summary: Назначить нового админа группы
+      description: Если админ удалён или заблокирован. Бот выдаёт PL 100; пользователь вступает автоматически.
+      parameters:
+        - {$ref: '#/components/parameters/GroupIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId]
+              properties:
+                userId: {$ref: '#/components/schemas/UserId'}
+            examples:
+              default:
+                value: {userId: '@ucccccccccccccccccccc:select.test'}
+      responses:
+        '204':
+          description: Назначен
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/groups/{groupId}/members/{userId}/remove:
+    post:
+      tags: [admin]
+      operationId: adminRemoveGroupMember
+      summary: Исключить из группы (через бота)
+      description: Повторная заявка или вступление закрыты на 24 часа.
+      parameters:
+        - {$ref: '#/components/parameters/GroupIdPath'}
+        - {$ref: '#/components/parameters/UserIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModerationReason'}
+            examples:
+              default:
+                value: {reason: Нарушение правил группы}
+      responses:
+        '204':
+          description: Исключён
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /admin/rooms/{roomId}/shutdown:
+    post:
+      tags: [admin]
+      operationId: adminShutdownRoom
+      summary: Закрыть комнату (группу или личный чат)
+      description: Асинхронно через Admin API Synapse; для личного чата — с обходом запрета выхода.
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/RoomId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModerationReason'}
+            examples:
+              default:
+                value: {reason: Мошенничество}
+      responses:
+        '202':
+          description: Закрытие запущено
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  securitySchemes:
+    matrixAccessToken:
+      type: http
+      scheme: bearer
+      description: Matrix access token пользователя
+  parameters:
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    UserIdPath:
+      name: userId
+      in: path
+      required: true
+      description: Matrix ID, URL-encoded
+      schema: {$ref: '#/components/schemas/UserId'}
+    GroupIdPath:
+      name: groupId
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/GroupId'}
+    Cursor:
+      name: cursor
+      in: query
+      description: '`nextCursor` предыдущей страницы'
+      schema: {type: string, maxLength: 256}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 30}
+    ComplaintIdPath:
+      name: complaintId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  headers:
+    RetryAfter:
+      description: Через сколько секунд можно повторить
+      schema: {type: integer, minimum: 1}
+  responses:
+    Unauthorized:
+      description: Нет токена, токен недействителен или истёк `registrationToken`
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            default:
+              value: {code: UNAUTHORIZED, message: Unauthorized}
+    AccountBlocked:
+      description: Аккаунт заблокирован суперюзером
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            blocked:
+              value: {code: ACCOUNT_BLOCKED, message: Account is blocked}
+    Forbidden:
+      description: Не хватает роли или прав
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            default:
+              value: {code: FORBIDDEN, message: Forbidden}
+    NotFound:
+      description: Не найдено
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            default:
+              value: {code: NOT_FOUND, message: Not found}
+    ValidationFailed:
+      description: Тело или параметры не прошли проверку
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            default:
+              value: {code: VALIDATION_FAILED, message: Invalid phone number, field: phone}
+    RateLimited:
+      description: Превышен лимит
+      headers:
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            otpRateLimited:
+              value: {code: RATE_LIMITED, message: Too many requests, retryAfter: 900}
+    AdminUser:
+      description: Пользователь
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/AdminUser'}
+          examples:
+            blocked:
+              value:
+                userId: '@ubbbbbbbbbbbbbbbbbbbb:select.test'
+                nick: max_manager
+                phone: '+447700900124'
+                cityId: moscow
+                role: manager
+                status: blocked
+                blockedReason: Спам в группах
+                createdAt: '2026-12-01T12:00:00Z'
+    Complaint:
+      description: Жалоба
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Complaint'}
+          examples:
+            default:
+              value:
+                complaintId: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+                status: in_review
+                authorId: '@uaaaaaaaaaaaaaaaaaaaa:select.test'
+                targetUserId: '@ubbbbbbbbbbbbbbbbbbbb:select.test'
+                reason: spam
+                createdAt: '2026-12-14T09:30:00Z'
+                roomId: '!Abc123DefGhi456:select.test'
+                eventId: '$Ev3ntId123'
+                messages:
+                  - eventId: '$Ev3ntId123'
+                    senderId: '@ubbbbbbbbbbbbbbbbbbbb:select.test'
+                    sentAt: '2026-12-14T09:29:00Z'
+                    body: Пример текста сообщения
+                attachments:
+                  - {attachmentId: 2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091, contentType: image/jpeg, size: 183204}
+    AdminCity:
+      description: Город
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/AdminCity'}
+          examples:
+            default:
+              value: {id: tbilisi, name: Тбилиси, groupCount: 0, visible: true}
+    PlatformSettings:
+      description: Настройки
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/PlatformSettings'}
+          examples:
+            default:
+              value:
+                otpPerPhonePerHour: 5
+                otpResendSeconds: 60
+                otpMaxInvalidAttempts: 5
+                otpBlockMinutes: 15
+                otpPerIpPerHour: 100
+                contactsMatchDailyLimit: 1000
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: |
+            Машинный код. Известные: `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`,
+            `NOT_FOUND`, `RATE_LIMITED`, `INVALID_CODE`, `CODE_EXPIRED`,
+            `ACCOUNT_BLOCKED`, `UNDERAGE`, `CONSENT_REQUIRED`, `UNKNOWN_CITY`,
+            `NICK_TAKEN`, `REAUTH_REQUIRED`, `PEPPER_OUTDATED`, `CONFLICT`.
+            Неизвестный код клиент показывает как общую ошибку.
+          pattern: '^[A-Z][A-Z0-9_]*$'
+        message: {type: string}
+        field:
+          type: string
+          description: Поле запроса, к которому относится ошибка
+        retryAfter:
+          type: integer
+          minimum: 1
+          description: Для `RATE_LIMITED` — секунды до повтора
+    Phone:
+      type: string
+      description: Номер в E.164
+      pattern: '^\+[1-9][0-9]{6,14}$'
+    UserId:
+      type: string
+      description: Matrix ID (`@<localpart>:<server_name>`)
+      pattern: '^@[a-z0-9._=/+-]+:[A-Za-z0-9.-]+(:[0-9]+)?$'
+      maxLength: 255
+    CityId:
+      type: string
+      pattern: '^[a-z0-9-]{1,64}$'
+    PlatformRole:
+      type: string
+      enum: [model, manager, admin, superuser]
+    SelfAssignedRole:
+      type: string
+      description: Роль, которую пользователь выбирает при регистрации
+      enum: [model, manager, admin]
+    Nick:
+      type: string
+      description: Ник; уникален без учёта регистра
+      pattern: '^[A-Za-z0-9_.]{3,32}$'
+    OtpRequested:
+      type: object
+      additionalProperties: false
+      required: [requestId, resendAfter]
+      properties:
+        requestId: {type: string, format: uuid}
+        resendAfter: {type: integer, minimum: 1, description: Секунды до повторного запроса}
+    CodeSubmission:
+      type: object
+      additionalProperties: false
+      required: [requestId, code]
+      properties:
+        requestId: {type: string, format: uuid}
+        code: {type: string, pattern: '^[0-9]{4,10}$'}
+    JwtLogin:
+      type: object
+      required: [jwt, expiresIn]
+      properties:
+        jwt: {type: string, description: JWT RS256 для `customLoginWithJwt`}
+        expiresIn: {type: integer, const: 60}
+    OtpLogin:
+      allOf:
+        - {$ref: '#/components/schemas/JwtLogin'}
+        - type: object
+          required: [kind]
+          properties:
+            kind: {type: string, const: login}
+    OtpRegistration:
+      type: object
+      additionalProperties: false
+      required: [kind, registrationToken, expiresAt]
+      properties:
+        kind: {type: string, const: registration}
+        registrationToken:
+          type: string
+          description: Привязан к номеру, живёт 24 часа; клиент хранит в keychain
+        expiresAt: {type: string, format: date-time}
+    Consent:
+      type: object
+      additionalProperties: false
+      required: [type, version]
+      properties:
+        type:
+          type: string
+          enum: [personal_data_processing, phone_publication]
+        version: {type: string, minLength: 1, maxLength: 32}
+    RegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [registrationToken, role, nick, displayName, cityId, birthDate, consents]
+      properties:
+        registrationToken: {type: string}
+        role: {$ref: '#/components/schemas/SelfAssignedRole'}
+        nick: {$ref: '#/components/schemas/Nick'}
+        displayName: {type: string, minLength: 1, maxLength: 64}
+        cityId: {$ref: '#/components/schemas/CityId'}
+        birthDate: {type: string, format: date}
+        consents:
+          type: array
+          description: Обязательны оба типа в действующей версии
+          items: {$ref: '#/components/schemas/Consent'}
+          minItems: 1
+          maxItems: 8
+    AccountStatus:
+      type: string
+      enum: [active, blocked]
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [userId, phone, nick, cityId, role, status, canMessage]
+      properties:
+        userId: {$ref: '#/components/schemas/UserId'}
+        phone: {$ref: '#/components/schemas/Phone'}
+        nick: {$ref: '#/components/schemas/Nick'}
+        cityId: {$ref: '#/components/schemas/CityId'}
+        role: {$ref: '#/components/schemas/PlatformRole'}
+        status: {$ref: '#/components/schemas/AccountStatus'}
+        canMessage:
+          type: boolean
+          description: |
+            Пустит ли «Кто может писать мне» этого пользователя личное сообщение от
+            текущего. `false` — клиент вместо «Написать» показывает «Пользователь
+            ограничил сообщения». В своём профиле всегда `false`.
+    DmPolicy:
+      type: object
+      additionalProperties: false
+      required: [policy]
+      properties:
+        policy:
+          type: string
+          enum: [everyone, shared_groups, contacts]
+          description: '`shared_groups` — только из общих групп; `contacts` — только контакты (`matchContacts`)'
+    City:
+      type: object
+      additionalProperties: false
+      required: [id, name, groupCount]
+      properties:
+        id: {$ref: '#/components/schemas/CityId'}
+        name: {type: string, minLength: 1, maxLength: 64}
+        groupCount: {type: integer, minimum: 0}
+    MyCities:
+      type: object
+      additionalProperties: false
+      required: [cityIds]
+      properties:
+        cityIds:
+          type: array
+          uniqueItems: true
+          maxItems: 50
+          items: {$ref: '#/components/schemas/CityId'}
+    RoomId:
+      type: string
+      pattern: '^![A-Za-z0-9._~+/=-]+(:[A-Za-z0-9.-]+(:[0-9]+)?)?$'
+      maxLength: 255
+    GroupId:
+      type: string
+      format: uuid
+    MxcUri:
+      type: string
+      description: Файл, загруженный клиентом через Matrix media
+      pattern: '^mxc://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9_-]+$'
+    GroupKind:
+      type: string
+      enum: [open, closed]
+    MyGroupStatus:
+      type: string
+      description: |
+        `none` — не участник; `knocked` — заявка ждёт решения; `invited` — заявку
+        одобрили или пригласили, вступление идёт; `joined`; `rejected` — отказ по
+        заявке; `withdrawn` — заявку отозвал сам пользователь; `removed` — исключён.
+      enum: [none, knocked, invited, joined, rejected, withdrawn, removed]
+    GroupSummary:
+      type: object
+      required: [groupId, roomId, kind, name, cityId, memberCount, myStatus]
+      properties:
+        groupId: {$ref: '#/components/schemas/GroupId'}
+        roomId: {$ref: '#/components/schemas/RoomId'}
+        kind: {$ref: '#/components/schemas/GroupKind'}
+        name: {type: string, minLength: 1, maxLength: 64}
+        cityId: {$ref: '#/components/schemas/CityId'}
+        description: {type: string, maxLength: 1000}
+        cover: {$ref: '#/components/schemas/MxcUri'}
+        memberCount: {type: integer, minimum: 0}
+        myStatus: {$ref: '#/components/schemas/MyGroupStatus'}
+    Group:
+      allOf:
+        - {$ref: '#/components/schemas/GroupSummary'}
+        - type: object
+          properties:
+            reason:
+              type: string
+              description: Причина отказа или исключения (`rejected`, `removed`)
+            rejoinAllowedAt:
+              type: string
+              format: date-time
+              description: Раньше этого времени заявка и вступление отклоняются
+            adminUserId:
+              description: Админ группы; `null`, если админ удалён и суперюзер ещё не назначил нового
+              oneOf:
+                - {$ref: '#/components/schemas/UserId'}
+                - {type: 'null'}
+    GroupPage:
+      type: object
+      additionalProperties: false
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items: {$ref: '#/components/schemas/GroupSummary'}
+        nextCursor: {type: string, description: Нет — это последняя страница}
+    CreateGroupRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, name, cityId]
+      properties:
+        kind: {$ref: '#/components/schemas/GroupKind'}
+        name: {type: string, minLength: 1, maxLength: 64}
+        cityId: {$ref: '#/components/schemas/CityId'}
+        description: {type: string, maxLength: 1000}
+        cover: {$ref: '#/components/schemas/MxcUri'}
+    JoinRequest:
+      type: object
+      additionalProperties: false
+      required: [group, status, updatedAt]
+      properties:
+        group: {$ref: '#/components/schemas/GroupSummary'}
+        status:
+          type: string
+          enum: [knocked, invited, joined, rejected, withdrawn]
+        reason: {type: string, description: Причина отказа}
+        updatedAt: {type: string, format: date-time}
+        rejoinAllowedAt: {type: string, format: date-time}
+    PersonResult:
+      type: object
+      additionalProperties: false
+      required: [userId, nick, role, matchedBy, canMessage]
+      properties:
+        userId: {$ref: '#/components/schemas/UserId'}
+        nick: {$ref: '#/components/schemas/Nick'}
+        role: {$ref: '#/components/schemas/PlatformRole'}
+        matchedBy: {type: string, enum: [nick, shared_group, contact]}
+        canMessage: {type: boolean, description: Как в `Profile.canMessage`}
+    ComplaintMessage:
+      type: object
+      additionalProperties: false
+      required: [eventId, senderId, sentAt, body]
+      properties:
+        eventId: {type: string, pattern: '^\$[A-Za-z0-9._~+/=-]+$', maxLength: 255}
+        senderId: {$ref: '#/components/schemas/UserId'}
+        sentAt: {type: string, format: date-time}
+        body: {type: string, maxLength: 4000, description: Расшифрованный текст}
+    ComplaintRequest:
+      type: object
+      additionalProperties: false
+      required: [targetUserId, reason]
+      properties:
+        targetUserId: {$ref: '#/components/schemas/UserId'}
+        roomId: {$ref: '#/components/schemas/RoomId'}
+        eventId:
+          description: Сообщение, на которое жалуются
+          type: string
+          pattern: '^\$[A-Za-z0-9._~+/=-]+$'
+          maxLength: 255
+        reason:
+          type: string
+          description: Причина из списка на экране жалобы
+          minLength: 1
+          maxLength: 64
+        comment: {type: string, maxLength: 2000}
+        messages:
+          type: array
+          description: Сообщение-цель и до 10 предыдущих
+          maxItems: 11
+          items: {$ref: '#/components/schemas/ComplaintMessage'}
+    AdminUserStatus:
+      type: string
+      enum: [active, blocked, deleted]
+    AdminUser:
+      type: object
+      additionalProperties: false
+      required: [userId, role, status, createdAt]
+      properties:
+        userId: {$ref: '#/components/schemas/UserId'}
+        nick: {$ref: '#/components/schemas/Nick'}
+        phone: {$ref: '#/components/schemas/Phone'}
+        cityId: {$ref: '#/components/schemas/CityId'}
+        role: {$ref: '#/components/schemas/PlatformRole'}
+        status: {$ref: '#/components/schemas/AdminUserStatus'}
+        blockedReason: {type: string}
+        createdAt: {type: string, format: date-time}
+      description: У удалённого (`deleted`) нет ника, телефона и города
+    ComplaintStatus:
+      type: string
+      enum: [new, in_review, resolved]
+    ComplaintSummary:
+      type: object
+      required: [complaintId, status, authorId, targetUserId, reason, createdAt]
+      properties:
+        complaintId: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/ComplaintStatus'}
+        authorId: {$ref: '#/components/schemas/UserId'}
+        targetUserId: {$ref: '#/components/schemas/UserId'}
+        reason: {type: string}
+        createdAt: {type: string, format: date-time}
+    Complaint:
+      allOf:
+        - {$ref: '#/components/schemas/ComplaintSummary'}
+        - type: object
+          required: [messages, attachments]
+          properties:
+            roomId: {$ref: '#/components/schemas/RoomId'}
+            eventId: {type: string}
+            comment: {type: string}
+            resolution: {type: string}
+            messages:
+              type: array
+              items: {$ref: '#/components/schemas/ComplaintMessage'}
+            attachments:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [attachmentId, contentType, size]
+                properties:
+                  attachmentId: {type: string, format: uuid}
+                  contentType: {type: string, enum: [image/jpeg, image/png, video/mp4]}
+                  size: {type: integer, minimum: 1, maximum: 10485760}
+    AuditEntry:
+      type: object
+      additionalProperties: false
+      required: [id, at, actorId, action]
+      properties:
+        id: {type: string, format: uuid}
+        at: {type: string, format: date-time}
+        actorId: {$ref: '#/components/schemas/UserId'}
+        action:
+          type: string
+          description: 'Например: `user.block`, `user.role`, `complaint.view`, `complaint.attachment.view`, `room.shutdown`'
+        targetId: {type: string}
+        details: {type: object}
+    AdminCity:
+      type: object
+      additionalProperties: false
+      required: [id, name, groupCount, visible]
+      properties:
+        id: {$ref: '#/components/schemas/CityId'}
+        name: {type: string, minLength: 1, maxLength: 64}
+        groupCount: {type: integer, minimum: 0}
+        visible: {type: boolean}
+    PlatformSettings:
+      type: object
+      additionalProperties: false
+      description: В `PATCH` — любое непустое подмножество полей
+      minProperties: 1
+      properties:
+        otpPerPhonePerHour: {type: integer, minimum: 1}
+        otpResendSeconds: {type: integer, minimum: 1}
+        otpMaxInvalidAttempts: {type: integer, minimum: 1}
+        otpBlockMinutes: {type: integer, minimum: 1}
+        otpPerIpPerHour: {type: integer, minimum: 1}
+        contactsMatchDailyLimit: {type: integer, minimum: 1}
+    ModerationReason:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 500}

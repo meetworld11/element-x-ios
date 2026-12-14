@@ -28,9 +28,10 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `AccessibilityTests/Sources/` | сгенерированный `extension AccessibilityTests` с превью Select |
 | `upstream-exceptions.yml` | реестр правок upstream с бюджетом строк |
 | `replaced-views.yml` | заменённые upstream-View → `SelectReplacedViews.expectedTypes`, `drift-report` |
-| `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
+| `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, `sync-contract.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
 | `Sync/` | отчёты синков `<tag>.md` |
-| `Docs/` | спайки, позже дизайн-документы |
+| `Docs/` | спайки, дизайн-документы; копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
+| `TestEnv/` | стенд e2e: копия `test-api.yaml` (маршруты `/test/*`), позже `docker-compose.yml` (P3.3) |
 | `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
 | `Tools/LintFixtures/View/` | фикстура правил токенов SwiftLint (не компилируется) |
 | `DesignSystem/icons.txt` | иконки Phosphor Regular → `Tools/fetch-icons.sh` → `Resources/SelectIcons.xcassets`, лицензия — `Resources/Licenses/` |
@@ -73,6 +74,12 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Каталог экрана: `Sources/App/Screens/<UpstreamType>/` — id в матрице тестов = имя upstream-типа.
 - Свои данные — `SelectRuntime` (заполняет наш `RootFlowHook`).
 
+## Контракт сервера
+
+- Источник — `select-server/contract/` (сервер владеет контрактом). У нас копии: `Docs/backend-api.yaml`, `TestEnv/test-api.yaml` и `Docs/backend-api.lock` (версия + sha256 обоих, формат `shasum -a 256`, пишет сервер). `internal-api.yaml` не копируем.
+- Копии руками не правим. Обновление — `Tools/sync-contract.sh <тег select-server>` (без тега — рабочее дерево сервера). Сервер ищется в `$SELECT_SERVER_DIR`, по умолчанию `../select-server`.
+- `test.sh fast`: `sync-contract.sh --verify` (копии совпадают с lock, иначе ≠ 0, AC-S1) и `--check` (только предупреждение, если копия отстала от `$SELECT_SERVER_DIR`).
+
 ## Синк с upstream
 
 `Tools/sync-upstream.sh <release-тег>`: ветка `sync/<tag>`, `merge --no-commit`, `conflict-check` (конфликт — только в `hook_lines`), `check-upstream-edits --index`, `drift-report`, `bootstrap.sh generate`, `test.sh fast`. Отчёт — `Sync/<tag>.md`. Коммит мержа делает человек.
@@ -83,7 +90,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 
 | Уровень | Что | Когда |
 |---|---|---|
-| `fast` | `SelectUnitTests` (+ отчёт покрытия), `SelectPreviewTests`, `swift test` пакета проверок, SwiftLint, SwiftFormat, `check-test-matrix`, свежесть тега | гейт каждого шага |
+| `fast` | lock контракта, `SelectUnitTests` (+ отчёт покрытия), `SelectPreviewTests`, `swift test` пакета проверок, SwiftLint, SwiftFormat, `check-test-matrix`, свежесть тега | гейт каждого шага |
 | `ui [--scenario X]` | `SelectUITests` (1 повтор) + `SelectAccessibilityTests` | гейт подфазы P4.x; в PR экрана — `--scenario` |
 | `fork [--strict]` | `check-upstream-edits`, генераты upstream не изменены (AC-F7), свежесть тега (AC-F6) | pre-push, после синка |
 | `upstream` | upstream-проект без Select и бренда: `tools ci unit-tests` + `UITests/AppLockTests`; потом проект Select возвращается | после синка |
