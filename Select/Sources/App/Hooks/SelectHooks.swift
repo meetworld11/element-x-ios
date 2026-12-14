@@ -10,10 +10,15 @@ struct SelectDependencies {
     /// The Matrix server name (`SELECT_SERVER_NAME`).
     let serverName: String
     let apiClientFactory: SelectAPIClientFactory
+    /// Where an unfinished registration waits between launches.
+    var registrationStore: SelectRegistrationStoreProtocol = SelectInMemoryRegistrationStore()
     
     static func live() -> SelectDependencies {
         let serverName = InfoPlistReader.main.selectServerName
-        return SelectDependencies(runtime: SelectRuntime(), serverName: serverName, apiClientFactory: .live(serverName: serverName))
+        return SelectDependencies(runtime: SelectRuntime(),
+                                  serverName: serverName,
+                                  apiClientFactory: .live(serverName: serverName),
+                                  registrationStore: SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier))
     }
 }
 
@@ -26,7 +31,9 @@ enum SelectHooks {
         appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime, apiClientFactory: dependencies.apiClientFactory))
         appHooks.registerAuthenticationFlowHook(SelectAuthenticationFlowHook(serverName: dependencies.serverName,
-                                                                             apiClientFactory: dependencies.apiClientFactory))
+                                                                             apiClientFactory: dependencies.apiClientFactory,
+                                                                             registrationStore: dependencies.registrationStore,
+                                                                             runtime: dependencies.runtime))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime, links: SelectLinks(serverName: dependencies.serverName)),
                                  expecting: SelectReplacedViews.expectedTypes)
     }

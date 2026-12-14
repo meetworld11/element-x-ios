@@ -14,6 +14,8 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     private let navigationStackCoordinator: NavigationStackCoordinator
     private let apiClient: SelectAPIClientProtocol
     private let sessionLoginService: SelectSessionLoginServiceProtocol
+    private let registrationStore: SelectRegistrationStoreProtocol
+    private let runtime: SelectRuntime
     private let links: SelectLinks
     private var cancellables = Set<AnyCancellable>()
     
@@ -25,15 +27,27 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     init(navigationStackCoordinator: NavigationStackCoordinator,
          apiClient: SelectAPIClientProtocol,
          sessionLoginService: SelectSessionLoginServiceProtocol,
+         registrationStore: SelectRegistrationStoreProtocol,
+         runtime: SelectRuntime,
          links: SelectLinks) {
         self.navigationStackCoordinator = navigationStackCoordinator
         self.apiClient = apiClient
         self.sessionLoginService = sessionLoginService
+        self.registrationStore = registrationStore
+        self.runtime = runtime
         self.links = links
     }
     
     func start(animated: Bool) {
         showPhoneLoginScreen()
+        
+        if let draft = registrationStore.draft {
+            if draft.token.expiresAt > .now {
+                showRoleScreen(draft: draft, animated: false)
+            } else {
+                registrationStore.draft = nil
+            }
+        }
     }
     
     func handleAppRoute(_ appRoute: AppRoute, animated: Bool) {
@@ -72,13 +86,52 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
             switch action {
             case .signedIn(let userSession):
                 actionsSubject.send(.signInComplete(userSession: userSession))
-            case .register:
-                // Registration screens arrive in the next step of P4.1.
-                MXLog.info("Registration isn't available yet.")
+            case .register(let token):
+                let draft = SelectRegistrationDraft(phone: phoneNumber.e164, token: token)
+                registrationStore.draft = draft
+                showRoleScreen(draft: draft, animated: true)
             case .accountBlocked:
                 showAccountBlockedScreen()
             case .back:
                 navigationStackCoordinator.pop()
+            }
+        }
+        .store(in: &cancellables)
+        navigationStackCoordinator.push(coordinator)
+    }
+    
+    private func showRoleScreen(draft: SelectRegistrationDraft, animated: Bool) {
+        let coordinator = SelectRoleScreenCoordinator(role: draft.role)
+        coordinator.actionsPublisher.sink { [weak self] action in
+            guard let self else { return }
+            switch action {
+            case .continued(let role):
+                var draft = draft
+                draft.role = role
+                registrationStore.draft = draft
+                showProfileScreen(token: draft.token, role: role)
+            }
+        }
+        .store(in: &cancellables)
+        navigationStackCoordinator.push(coordinator, animated: animated)
+    }
+    
+    private func showProfileScreen(token: SelectRegistrationToken, role: SelectSelfAssignedRole) {
+        let coordinator = SelectRegistrationProfileScreenCoordinator(parameters: .init(token: token,
+                                                                                       role: role,
+                                                                                       apiClient: apiClient,
+                                                                                       sessionLoginService: sessionLoginService,
+                                                                                       termsURL: links.terms))
+        coordinator.actionsPublisher.sink { [weak self] action in
+            guard let self else { return }
+            switch action {
+            case .signedIn(let userSession, let avatar):
+                registrationStore.draft = nil
+                runtime.pendingAvatar = avatar
+                actionsSubject.send(.signInComplete(userSession: userSession))
+            case .registrationExpired:
+                registrationStore.draft = nil
+                navigationStackCoordinator.popToRoot()
             }
         }
         .store(in: &cancellables)

@@ -5,12 +5,16 @@
 //
 
 @testable import ElementX
+import Foundation
 import MatrixRustSDKMocks
 import Testing
 
 struct SelectAuthenticationFlowCoordinatorTests {
     private var navigationStackCoordinator: NavigationStackCoordinator!
     private var flowCoordinator: SelectAuthenticationFlowCoordinator!
+    private var registrationStore: SelectInMemoryRegistrationStore!
+    private var runtime: SelectRuntime!
+    private var client: ClientSDKMock!
     
     @Test("A known number goes from the phone screen to the code and signs in")
     mutating func signIn() async throws {
@@ -49,6 +53,76 @@ struct SelectAuthenticationFlowCoordinatorTests {
         #expect(navigationStackCoordinator.stackCoordinators.isEmpty)
     }
     
+    @Test("A new number registers: role, profile, then the Matrix login; the draft is dropped and the photo waits")
+    mutating func register() async throws {
+        setupFlowCoordinator(apiClient: SelectAPIClientMock(.newUser))
+        flowCoordinator.start()
+        try await requestCode()
+        let codeScreen = try #require(navigationStackCoordinator.stackCoordinators.first as? SelectOTPScreenCoordinator)
+        
+        var deferredPush = deferFulfillment(navigationStackCoordinator.observe(\.stackCoordinators.count)) { $0 == 2 }
+        codeScreen.viewModel.context.code = "000000"
+        codeScreen.viewModel.context.send(viewAction: .codeChanged)
+        try await deferredPush.fulfill()
+        #expect(registrationStore.draft?.phone == "+79161234567")
+        #expect(!client.customLoginWithJwtJwtInitialDeviceNameDeviceIdCalled, "No Matrix login before the registration completes")
+        
+        let roleScreen = try #require(navigationStackCoordinator.stackCoordinators.last as? SelectRoleScreenCoordinator)
+        deferredPush = deferFulfillment(navigationStackCoordinator.observe(\.stackCoordinators.count)) { $0 == 3 }
+        roleScreen.viewModel.context.role = .admin
+        roleScreen.viewModel.context.send(viewAction: .continue)
+        try await deferredPush.fulfill()
+        #expect(registrationStore.draft?.role == .admin)
+        
+        let profileScreen = try #require(navigationStackCoordinator.stackCoordinators.last as? SelectRegistrationProfileScreenCoordinator)
+        let context = profileScreen.viewModel.context
+        try await deferFulfillment(context.observe(\.viewState.cities)) { !$0.isEmpty }.fulfill()
+        context.displayName = "Анна"
+        context.nick = "anna_k"
+        context.cityID = "moscow"
+        context.birthDate = SelectCalendarDate(year: 1999, month: 4, day: 12)
+        context.avatar = Data([1])
+        context.acceptsTerms = true
+        context.acceptsPersonalData = true
+        
+        let deferredSignIn = deferFulfillment(flowCoordinator.actionsPublisher) { action in
+            if case .signInComplete = action {
+                true
+            } else {
+                false
+            }
+        }
+        context.send(viewAction: .continue)
+        try await deferredSignIn.fulfill()
+        
+        #expect(client.customLoginWithJwtJwtInitialDeviceNameDeviceIdCalled)
+        #expect(registrationStore.draft == nil)
+        #expect(runtime.pendingAvatar == Data([1]))
+    }
+    
+    @Test("After a restart an unfinished registration opens at «Кто вы?» with its role")
+    mutating func resumeRegistration() throws {
+        setupFlowCoordinator(draft: SelectRegistrationDraft(phone: "+79161234567",
+                                                            token: SelectRegistrationToken(registrationToken: "rt", expiresAt: .distantFuture),
+                                                            role: .manager))
+        
+        flowCoordinator.start()
+        
+        let roleScreen = try #require(navigationStackCoordinator.stackCoordinators.last as? SelectRoleScreenCoordinator)
+        #expect(roleScreen.viewModel.context.role == .manager)
+    }
+    
+    @Test("An expired registration starts over at the phone screen")
+    mutating func expiredRegistration() {
+        setupFlowCoordinator(draft: SelectRegistrationDraft(phone: "+79161234567",
+                                                            token: SelectRegistrationToken(registrationToken: "rt", expiresAt: .distantPast)))
+        
+        flowCoordinator.start()
+        
+        #expect(navigationStackCoordinator.stackCoordinators.isEmpty)
+        #expect(registrationStore.draft == nil)
+    }
+    
     @Test("Clearing the route goes back to the phone screen")
     mutating func clearRoute() async throws {
         setupFlowCoordinator()
@@ -73,8 +147,8 @@ struct SelectAuthenticationFlowCoordinatorTests {
         try await deferredPush.fulfill()
     }
     
-    private mutating func setupFlowCoordinator(apiClient: SelectAPIClientMock = SelectAPIClientMock(.existingUser)) {
-        let client = ClientSDKMock(.init(serverName: "select.test", homeserverURL: "https://matrix.select.test", userID: "@alice:select.test"))
+    private mutating func setupFlowCoordinator(apiClient: SelectAPIClientMock = SelectAPIClientMock(.existingUser), draft: SelectRegistrationDraft? = nil) {
+        client = ClientSDKMock(.init(serverName: "select.test", homeserverURL: "https://matrix.select.test", userID: "@alice:select.test"))
         let authenticationService = AuthenticationService(userSessionManager: UserSessionManagerMock(.init()),
                                                           encryptionKeyProvider: EncryptionKeyProvider(),
                                                           classicAppManager: nil,
@@ -83,10 +157,14 @@ struct SelectAuthenticationFlowCoordinatorTests {
                                                           appHooks: AppHooks(),
                                                           targetContext: .mock)
         navigationStackCoordinator = NavigationStackCoordinator()
+        registrationStore = SelectInMemoryRegistrationStore(draft: draft)
+        runtime = SelectRuntime()
         flowCoordinator = SelectAuthenticationFlowCoordinator(navigationStackCoordinator: navigationStackCoordinator,
                                                               apiClient: apiClient,
                                                               sessionLoginService: SelectSessionLoginService(authenticationService: authenticationService,
                                                                                                              serverName: "select.test"),
+                                                              registrationStore: registrationStore,
+                                                              runtime: runtime,
                                                               links: SelectLinks(serverName: "select.test"))
     }
 }

@@ -74,6 +74,40 @@ final class SelectAuthenticationUITests: XCTestCase {
         XCTAssertTrue(signOut.waitForExistence(timeout: 10))
     }
     
+    func testRegistrationUnder18() async throws {
+        let app = SelectApplication.launch(.registrationUnder18)
+        
+        requestCode(app, number: "9161234567")
+        enterCode(app, "000000")
+        
+        let continueButton = app.buttons[SelectA11yIdentifiers.roleContinue]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10))
+        XCTAssertFalse(continueButton.isEnabled, "A role is required")
+        app.buttons[SelectA11yIdentifiers.role("model")].tap()
+        continueButton.tap()
+        
+        let birthDate = app.buttons[SelectA11yIdentifiers.profileBirthDate]
+        XCTAssertTrue(birthDate.waitForExistence(timeout: 10))
+        birthDate.tap()
+        let yearWheel = app.pickerWheels.element(boundBy: 2)
+        XCTAssertTrue(yearWheel.waitForExistence(timeout: 10))
+        yearWheel.adjust(toPickerWheelValue: "2012")
+        app.buttons[SelectA11yIdentifiers.profileBirthDateDone].tap()
+        
+        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.profileUnderage].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons[SelectA11yIdentifiers.profileContinue].isEnabled)
+        try await app.assertScreenshot()
+    }
+    
+    func testRegistrationResume() async throws {
+        let app = SelectApplication.launch(.registrationResume)
+        
+        let continueButton = app.buttons[SelectA11yIdentifiers.roleContinue]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 30))
+        XCTAssertTrue(continueButton.isEnabled, "The saved role is selected")
+        try await app.assertScreenshot()
+    }
+    
     // MARK: - Helpers
     
     private func requestCode(_ app: XCUIApplication, number: String) {

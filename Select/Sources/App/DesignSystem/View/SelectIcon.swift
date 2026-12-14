@@ -12,6 +12,8 @@ enum SelectIcon: String, CaseIterable {
     case arrowRight = "arrow-right"
     case bell
     case bellSlash = "bell-slash"
+    case briefcase
+    case camera
     case caretDown = "caret-down"
     case caretLeft = "caret-left"
     case caretRight = "caret-right"
@@ -28,6 +30,7 @@ enum SelectIcon: String, CaseIterable {
     case paperclip
     case plusCircle = "plus-circle"
     case pushPin = "push-pin"
+    case shieldCheck = "shield-check"
     case squaresFour = "squares-four"
     case sun
     case videoCamera = "video-camera"

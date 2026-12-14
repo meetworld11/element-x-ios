@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Foundation
 import Observation
 
 /// Select's own app state that upstream knows nothing about, shared by our hooks and views.
@@ -11,6 +12,8 @@ import Observation
 final class SelectRuntime {
     /// The signed-in session, `nil` while the app is in authentication.
     private(set) var sessionContext: SelectSessionContext?
+    /// The photo picked at registration, uploaded once the new session runs.
+    var pendingAvatar: Data?
     
     func startSession(_ context: SelectSessionContext) {
         sessionContext = context

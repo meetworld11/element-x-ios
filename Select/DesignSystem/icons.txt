@@ -26,3 +26,6 @@ caret-down
 x
 whatsapp-logo
 lock-key
+camera
+briefcase
+shield-check

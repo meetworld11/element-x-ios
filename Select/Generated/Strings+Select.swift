@@ -30,10 +30,16 @@ internal nonisolated enum SL10n {
   internal static var actionJoin: String { return SL10n.tr("Select", "action_join") }
   /// Open
   internal static var actionOpen: String { return SL10n.tr("Select", "action_open") }
+  /// Cancel
+  internal static var actionSelectCancel: String { return SL10n.tr("Select", "action_select_cancel") }
   /// Close
   internal static var actionSelectClose: String { return SL10n.tr("Select", "action_select_close") }
   /// Contact support
   internal static var actionSelectContactSupport: String { return SL10n.tr("Select", "action_select_contact_support") }
+  /// Continue
+  internal static var actionSelectContinue: String { return SL10n.tr("Select", "action_select_continue") }
+  /// Done
+  internal static var actionSelectDone: String { return SL10n.tr("Select", "action_select_done") }
   /// Get code
   internal static var actionSelectGetCode: String { return SL10n.tr("Select", "action_select_get_code") }
   /// Open WhatsApp
@@ -126,6 +132,42 @@ internal nonisolated enum SL10n {
   }
   /// Enter the code
   internal static var screenSelectOtpTitle: String { return SL10n.tr("Select", "screen_select_otp_title") }
+  /// Date of birth
+  internal static var screenSelectProfileBirthDate: String { return SL10n.tr("Select", "screen_select_profile_birth_date") }
+  /// City
+  internal static var screenSelectProfileCity: String { return SL10n.tr("Select", "screen_select_profile_city") }
+  /// Your city decides which groups you see. You can change it in settings.
+  internal static var screenSelectProfileCityFootnote: String { return SL10n.tr("Select", "screen_select_profile_city_footnote") }
+  /// This nick is taken
+  internal static var screenSelectProfileErrorNickTaken: String { return SL10n.tr("Select", "screen_select_profile_error_nick_taken") }
+  /// You're under 18. You can sign up from 18
+  internal static var screenSelectProfileErrorUnderage: String { return SL10n.tr("Select", "screen_select_profile_error_underage") }
+  /// Name
+  internal static var screenSelectProfileName: String { return SL10n.tr("Select", "screen_select_profile_name") }
+  /// Nick
+  internal static var screenSelectProfileNick: String { return SL10n.tr("Select", "screen_select_profile_nick") }
+  /// I agree to the processing of my personal data and to showing my number to other users
+  internal static var screenSelectProfilePersonalDataConsent: String { return SL10n.tr("Select", "screen_select_profile_personal_data_consent") }
+  /// Profile photo
+  internal static var screenSelectProfilePhotoA11y: String { return SL10n.tr("Select", "screen_select_profile_photo_a11y") }
+  /// I'm 18 or older and accept the %1$@
+  internal static func screenSelectProfileTermsConsent(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_profile_terms_consent", String(describing: p1))
+  }
+  /// terms
+  internal static var screenSelectProfileTermsLink: String { return SL10n.tr("Select", "screen_select_profile_terms_link") }
+  /// Your profile
+  internal static var screenSelectProfileTitle: String { return SL10n.tr("Select", "screen_select_profile_title") }
+  /// You create groups, approve requests and appoint moderators.
+  internal static var screenSelectRoleAdminSummary: String { return SL10n.tr("Select", "screen_select_role_admin_summary") }
+  /// You offer meetings in groups and talk in private.
+  internal static var screenSelectRoleManagerSummary: String { return SL10n.tr("Select", "screen_select_role_manager_summary") }
+  /// Your role decides what you see in the app. Choose one.
+  internal static var screenSelectRoleMessage: String { return SL10n.tr("Select", "screen_select_role_message") }
+  /// You join groups and answer meeting offers.
+  internal static var screenSelectRoleModelSummary: String { return SL10n.tr("Select", "screen_select_role_model_summary") }
+  /// Who are you?
+  internal static var screenSelectRoleTitle: String { return SL10n.tr("Select", "screen_select_role_title") }
   /// Sign in again with your phone number. If you can't, you'll see why.
   internal static var screenSelectSignedOutMessage: String { return SL10n.tr("Select", "screen_select_signed_out_message") }
   /// Session ended

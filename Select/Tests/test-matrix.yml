@@ -17,6 +17,10 @@ required_scenarios:
     phase: P4.1
   - name: loginBlocked
     phase: P4.1
+  - name: registrationUnder18
+    phase: P4.1
+  - name: registrationResume
+    phase: P4.1
 
 screens:
   - id: HomeScreen
@@ -43,3 +47,13 @@ screens:
     unit: [SelectAuthenticationFlowCoordinatorTests]
     previews: [SelectAccountBlockedScreen]
     ui: [loginBlocked]
+
+  - id: SelectRoleScreen
+    unit: [SelectRoleScreenViewModelTests, SelectAuthenticationFlowCoordinatorTests]
+    previews: [SelectRoleScreen]
+    ui: [registrationUnder18, registrationResume]
+
+  - id: SelectRegistrationProfileScreen
+    unit: [SelectRegistrationProfileScreenViewModelTests, SelectAuthenticationFlowCoordinatorTests]
+    previews: [SelectRegistrationProfileScreen]
+    ui: [registrationUnder18]

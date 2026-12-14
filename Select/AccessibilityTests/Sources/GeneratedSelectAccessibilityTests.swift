@@ -77,12 +77,20 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
     }
 
+    func testSelectRegistrationProfileScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectRegistrationProfileScreen_Previews")
+    }
+
     func testSelectRemoteLogoutScreen() async throws {
         try await performAccessibilityAudit(named: "SelectRemoteLogoutScreen_Previews")
     }
 
     func testSelectRoleBadge() async throws {
         try await performAccessibilityAudit(named: "SelectRoleBadge_Previews")
+    }
+
+    func testSelectRoleScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectRoleScreen_Previews")
     }
 
     func testSelectSearchField() async throws {

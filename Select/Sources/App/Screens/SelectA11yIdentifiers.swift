@@ -18,4 +18,19 @@ enum SelectA11yIdentifiers {
     static let otpResend = "select-otp-resend"
     static let signedOutSignIn = "select-signed-out-sign-in"
     static let accountBlockedSignOut = "select-account-blocked-sign-out"
+    static let roleContinue = "select-role-continue"
+    static let profileContinue = "select-profile-continue"
+    static let profileName = "select-profile-name"
+    static let profileNick = "select-profile-nick"
+    static let profileCity = "select-profile-city"
+    static let profileBirthDate = "select-profile-birth-date"
+    static let profileBirthDateDone = "select-profile-birth-date-done"
+    static let profileUnderage = "select-profile-underage"
+    static let profileTerms = "select-profile-terms"
+    static let profilePersonalData = "select-profile-personal-data"
+    
+    /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
+    static func role(_ role: String) -> String {
+        "select-role-\(role)"
+    }
 }

@@ -17,4 +17,8 @@ enum SelectUITestsScenario: String, CaseIterable {
     /// A live session ends («Сеанс завершён»); signing in again shows «Аккаунт заблокирован» from the backend
     /// (code `333333`) and from the Matrix login (code `444444`).
     case loginBlocked
+    /// A new number registers; a birth date under 18 stops the registration.
+    case registrationUnder18
+    /// The app restarts with an unfinished registration and opens at «Кто вы?».
+    case registrationResume
 }

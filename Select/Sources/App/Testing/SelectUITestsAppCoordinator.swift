@@ -36,7 +36,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         
         SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime,
                                                                serverName: "select.test",
-                                                               apiClientFactory: .mock(Self.makeAPIClient(for: scenario))))
+                                                               apiClientFactory: .mock(Self.makeAPIClient(for: scenario)),
+                                                               registrationStore: Self.makeRegistrationStore(for: scenario)))
         appSettings = appHooks.appSettingsHook.configure(.volatile())
         
         windowManager.delegate = self
@@ -46,7 +47,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession:
             startRestoreSession()
-        case .loginExisting, .otpErrors:
+        case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume:
             startAuthentication()
         case .loginBlocked:
             startAuthentication(endingRestoredSession: true)
@@ -142,8 +143,10 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     private static func makeAPIClient(for scenario: SelectUITestsScenario) -> SelectAPIClientMock {
         let apiClient = SelectAPIClientMock(.existingUser)
         switch scenario {
-        case .restoreSession, .loginExisting:
+        case .restoreSession, .loginExisting, .registrationResume:
             break
+        case .registrationUnder18:
+            apiClient.verifyOTPRequestIDCodeReturnValue = .success(SelectContract.response(of: .verifyOTP, example: "newUser"))
         case .loginBlocked:
             apiClient.verifyOTPRequestIDCodeClosure = { _, code in
                 switch code {
@@ -168,6 +171,15 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             }
         }
         return apiClient
+    }
+    
+    /// The unfinished registration a scenario starts with; registration drafts never touch the keychain in UI tests.
+    private static func makeRegistrationStore(for scenario: SelectUITestsScenario) -> SelectRegistrationStoreProtocol {
+        guard scenario == .registrationResume else { return SelectInMemoryRegistrationStore() }
+        return SelectInMemoryRegistrationStore(draft: .init(phone: "+79161234567",
+                                                            // Not the contract example: its expiry is a fixed date.
+                                                            token: SelectRegistrationToken(registrationToken: "rt", expiresAt: .distantFuture),
+                                                            role: .manager))
     }
     
     private func makeRootFlowCoordinator(userSessionManager: UserSessionManagerMock, mockFactory: SelectMockFactory) -> RootFlowCoordinator {
