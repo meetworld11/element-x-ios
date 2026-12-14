@@ -46,6 +46,6 @@ final class NotificationPermissionsScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(NotificationPermissionsScreen(context: viewModel.context))
+        NotificationPermissionsScreen(context: viewModel.context).screenOverridable()
     }
 }

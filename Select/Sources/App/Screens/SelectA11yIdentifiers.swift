@@ -28,6 +28,15 @@ enum SelectA11yIdentifiers {
     static let profileUnderage = "select-profile-underage"
     static let profileTerms = "select-profile-terms"
     static let profilePersonalData = "select-profile-personal-data"
+    static let identityOtherDevice = "select-identity-other-device"
+    static let identityRecoveryKey = "select-identity-recovery-key"
+    static let notificationsEnable = "select-notifications-enable"
+    static let notificationsNotNow = "select-notifications-not-now"
+    static let recoveryKeyGroups = "select-recovery-key-groups"
+    static let recoveryKeyField = "select-recovery-key-field"
+    static let recoveryKeyConfirm = "select-recovery-key-confirm"
+    static let recoveryKeySaved = "select-recovery-key-saved"
+    static let recoveryKeyDone = "select-recovery-key-done"
     
     /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
     static func role(_ role: String) -> String {

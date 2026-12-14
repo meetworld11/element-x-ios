@@ -21,6 +21,8 @@ required_scenarios:
     phase: P4.1
   - name: registrationResume
     phase: P4.1
+  - name: onboardingAfterLogin
+    phase: P4.1
 
 screens:
   - id: HomeScreen
@@ -57,3 +59,23 @@ screens:
     unit: [SelectRegistrationProfileScreenViewModelTests, SelectAuthenticationFlowCoordinatorTests]
     previews: [SelectRegistrationProfileScreen]
     ui: [registrationUnder18]
+
+  - id: IdentityConfirmationScreen
+    unit: "n/a: view only, the upstream view model is unchanged; the replacement is checked by ScreenViewHooksTests"
+    previews: [SelectIdentityConfirmationScreen]
+    ui: [onboardingAfterLogin]
+
+  - id: SessionVerificationScreen
+    unit: "n/a: view only, the upstream view model is unchanged; the replacement is checked by ScreenViewHooksTests"
+    previews: [SelectSessionVerificationScreen]
+    ui: "n/a: needs a second device; the emoji comparison is covered by previews"
+
+  - id: NotificationPermissionsScreen
+    unit: "n/a: view only, the upstream view model is unchanged; the replacement is checked by ScreenViewHooksTests"
+    previews: [SelectNotificationPermissionsScreen]
+    ui: [onboardingAfterLogin]
+
+  - id: SelectRecoveryKeyScreen
+    unit: [SelectRecoveryKeyScreenTests]
+    previews: [SelectRecoveryKeyScreen]
+    ui: [onboardingAfterLogin]

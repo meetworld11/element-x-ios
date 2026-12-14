@@ -12,3 +12,15 @@ views:
     upstream:
       - ElementX/Sources/Screens/RemoteLogoutScreen/View
     replacement: Select/Sources/App/Screens/RemoteLogoutScreen/View/SelectRemoteLogoutScreen.swift
+  - type: IdentityConfirmationScreen
+    upstream:
+      - ElementX/Sources/Screens/Onboarding/IdentityConfirmationScreen/View
+    replacement: Select/Sources/App/Screens/IdentityConfirmationScreen/View/SelectIdentityConfirmationScreen.swift
+  - type: SessionVerificationScreen
+    upstream:
+      - ElementX/Sources/Screens/Onboarding/SessionVerificationScreen/View
+    replacement: Select/Sources/App/Screens/SessionVerificationScreen/View/SelectSessionVerificationScreen.swift
+  - type: NotificationPermissionsScreen
+    upstream:
+      - ElementX/Sources/Screens/Onboarding/NotificationPermissionsScreen/View
+    replacement: Select/Sources/App/Screens/NotificationPermissionsScreen/View/SelectNotificationPermissionsScreen.swift

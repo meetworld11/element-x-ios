@@ -53,6 +53,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectHomeScreen_Previews")
     }
 
+    func testSelectIdentityConfirmationScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectIdentityConfirmationScreen_Previews")
+    }
+
     func testSelectListRow() async throws {
         try await performAccessibilityAudit(named: "SelectListRow_Previews")
     }
@@ -65,8 +69,16 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectNavigationBar_Previews")
     }
 
+    func testSelectNotificationPermissionsScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectNotificationPermissionsScreen_Previews")
+    }
+
     func testSelectOTPScreen() async throws {
         try await performAccessibilityAudit(named: "SelectOTPScreen_Previews")
+    }
+
+    func testSelectOptionCard() async throws {
+        try await performAccessibilityAudit(named: "SelectOptionCard_Previews")
     }
 
     func testSelectPhoneLoginScreen() async throws {
@@ -75,6 +87,10 @@ extension AccessibilityTests {
 
     func testSelectReactionPill() async throws {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
+    }
+
+    func testSelectRecoveryKeyScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectRecoveryKeyScreen_Previews")
     }
 
     func testSelectRegistrationProfileScreen() async throws {
@@ -99,6 +115,10 @@ extension AccessibilityTests {
 
     func testSelectSectionHeader() async throws {
         try await performAccessibilityAudit(named: "SelectSectionHeader_Previews")
+    }
+
+    func testSelectSessionVerificationScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectSessionVerificationScreen_Previews")
     }
 
     func testSelectStatusLayout() async throws {

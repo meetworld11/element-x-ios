@@ -59,6 +59,6 @@ final class IdentityConfirmationScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(IdentityConfirmationScreen(context: viewModel.context))
+        IdentityConfirmationScreen(context: viewModel.context).screenOverridable()
     }
 }

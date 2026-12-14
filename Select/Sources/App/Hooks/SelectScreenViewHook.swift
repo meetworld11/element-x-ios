@@ -20,6 +20,15 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             },
             Self.replacement(of: RemoteLogoutScreen.self) { original in
                 SelectRemoteLogoutScreen(context: original.context, termsURL: links.terms)
+            },
+            Self.replacement(of: IdentityConfirmationScreen.self) { original in
+                SelectIdentityConfirmationScreen(context: original.context)
+            },
+            Self.replacement(of: SessionVerificationScreen.self) { original in
+                SelectSessionVerificationScreen(context: original.context)
+            },
+            Self.replacement(of: NotificationPermissionsScreen.self) { original in
+                SelectNotificationPermissionsScreen(context: original.context)
             }
         ])
     }

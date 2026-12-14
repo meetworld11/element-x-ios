@@ -55,10 +55,11 @@ struct SelectButtonBody<Label: View>: View {
             
             label
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .font(.select.button)
         .foregroundStyle(foreground)
-        .padding(.horizontal, Spacing.s24)
+        .padding(.horizontal, fillsWidth ? Spacing.s12 : Spacing.s24)
         .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 52)
         .background(background, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))

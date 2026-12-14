@@ -30,6 +30,7 @@ enum SelectHooks {
     static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
         appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime, apiClientFactory: dependencies.apiClientFactory))
+        appHooks.registerUserSessionHook(SelectUserSessionHook())
         appHooks.registerAuthenticationFlowHook(SelectAuthenticationFlowHook(serverName: dependencies.serverName,
                                                                              apiClientFactory: dependencies.apiClientFactory,
                                                                              registrationStore: dependencies.registrationStore,

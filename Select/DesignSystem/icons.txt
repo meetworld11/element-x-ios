@@ -29,3 +29,10 @@ lock-key
 camera
 briefcase
 shield-check
+device-mobile
+key
+arrow-bend-up-left
+user-plus
+copy
+download-simple
+check-circle

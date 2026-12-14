@@ -7,6 +7,9 @@ import SwiftUI
 enum SelectReplacedViews {
     static let expectedTypes: [any View.Type] = [
         HomeScreen.self,
-        RemoteLogoutScreen.self
+        RemoteLogoutScreen.self,
+        IdentityConfirmationScreen.self,
+        SessionVerificationScreen.self,
+        NotificationPermissionsScreen.self
     ]
 }

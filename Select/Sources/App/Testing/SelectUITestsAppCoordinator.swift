@@ -47,7 +47,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession:
             startRestoreSession()
-        case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume:
+        case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin:
             startAuthentication()
         case .loginBlocked:
             startAuthentication(endingRestoredSession: true)
@@ -106,7 +106,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     /// With `endingRestoredSession` the session is restored first and then logged out by the server.
     private func startAuthentication(endingRestoredSession: Bool = false) {
         let mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
-        let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID)
+        let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID, needsOnboarding: scenario == .onboardingAfterLogin)
         
         let callbacks = PassthroughSubject<UserSessionManagerCallback, Never>()
         let userSessionManager = UserSessionManagerMock(.init(callbacksPublisher: callbacks.eraseToAnyPublisher()))
@@ -143,7 +143,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     private static func makeAPIClient(for scenario: SelectUITestsScenario) -> SelectAPIClientMock {
         let apiClient = SelectAPIClientMock(.existingUser)
         switch scenario {
-        case .restoreSession, .loginExisting, .registrationResume:
+        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin:
             break
         case .registrationUnder18:
             apiClient.verifyOTPRequestIDCodeReturnValue = .success(SelectContract.response(of: .verifyOTP, example: "newUser"))

@@ -21,4 +21,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case registrationUnder18
     /// The app restarts with an unfinished registration and opens at «Кто вы?».
     case registrationResume
+    /// An existing account on a new device: confirm the device with the recovery key, then notifications.
+    case onboardingAfterLogin
 }

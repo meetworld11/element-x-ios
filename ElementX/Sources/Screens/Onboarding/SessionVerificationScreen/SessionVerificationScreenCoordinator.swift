@@ -72,6 +72,6 @@ final class SessionVerificationScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(SessionVerificationScreen(context: viewModel.context))
+        SessionVerificationScreen(context: viewModel.context).screenOverridable()
     }
 }

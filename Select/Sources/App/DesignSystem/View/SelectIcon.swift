@@ -9,6 +9,7 @@ import SwiftUI
 /// A Phosphor Regular icon from `SelectIcons.xcassets`; the raw value is the official Phosphor name.
 enum SelectIcon: String, CaseIterable {
     case archive
+    case arrowBendUpLeft = "arrow-bend-up-left"
     case arrowRight = "arrow-right"
     case bell
     case bellSlash = "bell-slash"
@@ -20,9 +21,14 @@ enum SelectIcon: String, CaseIterable {
     case chatCircleText = "chat-circle-text"
     case chatsCircle = "chats-circle"
     case check
+    case checkCircle = "check-circle"
     case checks
+    case copy
+    case deviceMobile = "device-mobile"
+    case downloadSimple = "download-simple"
     case house
     case houseLine = "house-line"
+    case key
     case lock
     case lockKey = "lock-key"
     case magnifyingGlass = "magnifying-glass"
@@ -33,6 +39,7 @@ enum SelectIcon: String, CaseIterable {
     case shieldCheck = "shield-check"
     case squaresFour = "squares-four"
     case sun
+    case userPlus = "user-plus"
     case videoCamera = "video-camera"
     case warningCircle = "warning-circle"
     case whatsappLogo = "whatsapp-logo"
@@ -45,7 +52,7 @@ enum SelectIcon: String, CaseIterable {
     /// Arrows and carets point the other way in right-to-left layouts.
     var isDirectional: Bool {
         switch self {
-        case .arrowRight, .caretLeft, .caretRight: true
+        case .arrowBendUpLeft, .arrowRight, .caretLeft, .caretRight: true
         default: false
         }
     }

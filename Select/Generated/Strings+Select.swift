@@ -34,24 +34,42 @@ internal nonisolated enum SL10n {
   internal static var actionSelectCancel: String { return SL10n.tr("Select", "action_select_cancel") }
   /// Close
   internal static var actionSelectClose: String { return SL10n.tr("Select", "action_select_close") }
+  /// Confirm
+  internal static var actionSelectConfirm: String { return SL10n.tr("Select", "action_select_confirm") }
   /// Contact support
   internal static var actionSelectContactSupport: String { return SL10n.tr("Select", "action_select_contact_support") }
   /// Continue
   internal static var actionSelectContinue: String { return SL10n.tr("Select", "action_select_continue") }
+  /// Copy
+  internal static var actionSelectCopy: String { return SL10n.tr("Select", "action_select_copy") }
   /// Done
   internal static var actionSelectDone: String { return SL10n.tr("Select", "action_select_done") }
   /// Get code
   internal static var actionSelectGetCode: String { return SL10n.tr("Select", "action_select_get_code") }
+  /// Ignore
+  internal static var actionSelectIgnore: String { return SL10n.tr("Select", "action_select_ignore") }
+  /// Not now
+  internal static var actionSelectNotNow: String { return SL10n.tr("Select", "action_select_not_now") }
   /// Open WhatsApp
   internal static var actionSelectOpenWhatsapp: String { return SL10n.tr("Select", "action_select_open_whatsapp") }
   /// Send the code again
   internal static var actionSelectResendCode: String { return SL10n.tr("Select", "action_select_resend_code") }
+  /// Retry
+  internal static var actionSelectRetry: String { return SL10n.tr("Select", "action_select_retry") }
+  /// Save
+  internal static var actionSelectSave: String { return SL10n.tr("Select", "action_select_save") }
   /// Sign in again
   internal static var actionSelectSignInAgain: String { return SL10n.tr("Select", "action_select_sign_in_again") }
   /// Sign out
   internal static var actionSelectSignOut: String { return SL10n.tr("Select", "action_select_sign_out") }
+  /// Start verification
+  internal static var actionSelectStartVerification: String { return SL10n.tr("Select", "action_select_start_verification") }
   /// Terms of service
   internal static var actionSelectTerms: String { return SL10n.tr("Select", "action_select_terms") }
+  /// They don't match
+  internal static var actionSelectTheyDontMatch: String { return SL10n.tr("Select", "action_select_they_dont_match") }
+  /// They match
+  internal static var actionSelectTheyMatch: String { return SL10n.tr("Select", "action_select_they_match") }
   /// Ask to join
   internal static var actionSendJoinRequest: String { return SL10n.tr("Select", "action_send_join_request") }
   /// Message privately
@@ -82,6 +100,18 @@ internal nonisolated enum SL10n {
   internal static var screenSelectAccountBlockedTitle: String { return SL10n.tr("Select", "screen_select_account_blocked_title") }
   /// Select
   internal static var screenSelectHomePlaceholderTitle: String { return SL10n.tr("Select", "screen_select_home_placeholder_title") }
+  /// Confirm the sign-in from another of your devices or with your recovery key.
+  internal static var screenSelectIdentityConfirmationMessage: String { return SL10n.tr("Select", "screen_select_identity_confirmation_message") }
+  /// Use another device
+  internal static var screenSelectIdentityConfirmationOtherDevice: String { return SL10n.tr("Select", "screen_select_identity_confirmation_other_device") }
+  /// A request will appear in Select
+  internal static var screenSelectIdentityConfirmationOtherDeviceSubtitle: String { return SL10n.tr("Select", "screen_select_identity_confirmation_other_device_subtitle") }
+  /// Enter recovery key
+  internal static var screenSelectIdentityConfirmationRecoveryKey: String { return SL10n.tr("Select", "screen_select_identity_confirmation_recovery_key") }
+  /// No access? Reset the keys
+  internal static var screenSelectIdentityConfirmationReset: String { return SL10n.tr("Select", "screen_select_identity_confirmation_reset") }
+  /// Confirm this device
+  internal static var screenSelectIdentityConfirmationTitle: String { return SL10n.tr("Select", "screen_select_identity_confirmation_title") }
   /// Country code: %1$@, +%2$@
   internal static func screenSelectLoginCountryA11y(_ p1: Any, _ p2: Any) -> String {
     return SL10n.tr("Select", "screen_select_login_country_a11y", String(describing: p1), String(describing: p2))
@@ -112,6 +142,16 @@ internal nonisolated enum SL10n {
   internal static var screenSelectLoginTitle: String { return SL10n.tr("Select", "screen_select_login_title") }
   /// We'll send a code to WhatsApp
   internal static var screenSelectLoginWhatsappHint: String { return SL10n.tr("Select", "screen_select_login_whatsapp_hint") }
+  /// Join requests
+  internal static var screenSelectNotificationsJoinRequests: String { return SL10n.tr("Select", "screen_select_notifications_join_requests") }
+  /// Messages from your groups and direct chats arrive right away, even when the app is closed.
+  internal static var screenSelectNotificationsMessage: String { return SL10n.tr("Select", "screen_select_notifications_message") }
+  /// New messages
+  internal static var screenSelectNotificationsNewMessages: String { return SL10n.tr("Select", "screen_select_notifications_new_messages") }
+  /// Replies in direct chats
+  internal static var screenSelectNotificationsReplies: String { return SL10n.tr("Select", "screen_select_notifications_replies") }
+  /// Turn on notifications
+  internal static var screenSelectNotificationsTitle: String { return SL10n.tr("Select", "screen_select_notifications_title") }
   /// Code from WhatsApp
   internal static var screenSelectOtpCodeA11y: String { return SL10n.tr("Select", "screen_select_otp_code_a11y") }
   /// The code has expired. Request a new one.
@@ -158,6 +198,18 @@ internal nonisolated enum SL10n {
   internal static var screenSelectProfileTermsLink: String { return SL10n.tr("Select", "screen_select_profile_terms_link") }
   /// Your profile
   internal static var screenSelectProfileTitle: String { return SL10n.tr("Select", "screen_select_profile_title") }
+  /// The key has 12 groups of 4 characters. Enter them in order or paste the whole key.
+  internal static var screenSelectRecoveryKeyEnterMessage: String { return SL10n.tr("Select", "screen_select_recovery_key_enter_message") }
+  /// Enter your recovery key
+  internal static var screenSelectRecoveryKeyEnterTitle: String { return SL10n.tr("Select", "screen_select_recovery_key_enter_title") }
+  /// This key doesn't match. Check it and try again.
+  internal static var screenSelectRecoveryKeyInvalid: String { return SL10n.tr("Select", "screen_select_recovery_key_invalid") }
+  /// Without the key your old messages won't be on a new phone. Write down the 12 groups and keep them safe.
+  internal static var screenSelectRecoveryKeySaveMessage: String { return SL10n.tr("Select", "screen_select_recovery_key_save_message") }
+  /// Recovery key
+  internal static var screenSelectRecoveryKeyTitle: String { return SL10n.tr("Select", "screen_select_recovery_key_title") }
+  /// No one from Select will ask for your key. Don't send it in a chat.
+  internal static var screenSelectRecoveryKeyWarning: String { return SL10n.tr("Select", "screen_select_recovery_key_warning") }
   /// You create groups, approve requests and appoint moderators.
   internal static var screenSelectRoleAdminSummary: String { return SL10n.tr("Select", "screen_select_role_admin_summary") }
   /// You offer meetings in groups and talk in private.
@@ -172,6 +224,8 @@ internal nonisolated enum SL10n {
   internal static var screenSelectSignedOutMessage: String { return SL10n.tr("Select", "screen_select_signed_out_message") }
   /// Session ended
   internal static var screenSelectSignedOutTitle: String { return SL10n.tr("Select", "screen_select_signed_out_title") }
+  /// Verified
+  internal static var screenSelectVerificationVerified: String { return SL10n.tr("Select", "screen_select_verification_verified") }
 }
 // swiftlint:enable explicit_type_interface function_parameter_count identifier_name line_length
 // swiftlint:enable nesting type_body_length type_name vertical_whitespace_opening_braces

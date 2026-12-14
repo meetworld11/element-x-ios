@@ -58,6 +58,24 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/Screens/Onboarding/IdentityConfirmationScreen/IdentityConfirmationScreenCoordinator.swift
+    reason: Replaces the view (Figma «Подтвердите это устройство»); the recovery key is mandatory, no skip.
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/Onboarding/SessionVerificationScreen/SessionVerificationScreenCoordinator.swift
+    reason: Replaces the view (Figma «Сверка кода безопасности»).
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/Onboarding/NotificationPermissionsScreen/NotificationPermissionsScreenCoordinator.swift
+    reason: Replaces the view (Figma «Уведомления»).
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.

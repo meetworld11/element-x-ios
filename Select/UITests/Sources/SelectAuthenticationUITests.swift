@@ -108,6 +108,34 @@ final class SelectAuthenticationUITests: XCTestCase {
         try await app.assertScreenshot()
     }
     
+    func testOnboardingAfterLogin() async throws {
+        let app = SelectApplication.launch(.onboardingAfterLogin)
+        
+        requestCode(app, number: "9161234567")
+        enterCode(app, "000000")
+        
+        // An existing account on a new device confirms it with the recovery key.
+        let recoveryKey = app.buttons[SelectA11yIdentifiers.identityRecoveryKey]
+        XCTAssertTrue(recoveryKey.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.identityOtherDevice].exists)
+        try await app.assertScreenshot(step: 1)
+        recoveryKey.tap()
+        
+        let keyField = app.textFields[SelectA11yIdentifiers.recoveryKeyField]
+        XCTAssertTrue(keyField.waitForExistence(timeout: 10))
+        keyField.tap()
+        keyField.typeText("EsTMnjecuHYAvtFhrzWF6ofoz3kC4XeHZ4bDsbe3swPALgxh")
+        try await app.assertScreenshot(step: 2)
+        app.buttons[SelectA11yIdentifiers.recoveryKeyConfirm].tap()
+        
+        // Then notifications, then the app.
+        let notNow = app.buttons[SelectA11yIdentifiers.notificationsNotNow]
+        XCTAssertTrue(notNow.waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 3)
+        notNow.tap()
+        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.homeSessionBadge].waitForExistence(timeout: 10))
+    }
+    
     // MARK: - Helpers
     
     private func requestCode(_ app: XCUIApplication, number: String) {

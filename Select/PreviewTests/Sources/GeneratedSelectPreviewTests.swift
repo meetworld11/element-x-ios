@@ -93,6 +93,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectIdentityConfirmationScreen() async throws {
+        for (index, preview) in SelectIdentityConfirmationScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectListRow() async throws {
         for (index, preview) in SelectListRow_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -114,8 +121,22 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectNotificationPermissionsScreen() async throws {
+        for (index, preview) in SelectNotificationPermissionsScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectOTPScreen() async throws {
         for (index, preview) in SelectOTPScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectOptionCard() async throws {
+        for (index, preview) in SelectOptionCard_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
@@ -130,6 +151,13 @@ extension SelectPreviewTests {
     @Test
     func selectReactionPill() async throws {
         for (index, preview) in SelectReactionPill_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectRecoveryKeyScreen() async throws {
+        for (index, preview) in SelectRecoveryKeyScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
@@ -172,6 +200,13 @@ extension SelectPreviewTests {
     @Test
     func selectSectionHeader() async throws {
         for (index, preview) in SelectSectionHeader_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectSessionVerificationScreen() async throws {
+        for (index, preview) in SelectSessionVerificationScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

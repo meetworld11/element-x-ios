@@ -22,21 +22,35 @@ struct SelectMockFactory {
     /// `.enabled` keeps the recovery key gate (P4.1) closed for every scenario that doesn't test it.
     var recoveryState = SecureBackupRecoveryState.enabled
     
-    /// A signed-in session with mock rooms, past the upstream onboarding, using the Select user hooks.
-    func makeUserSession(userID: String) -> UserSessionMock {
+    /// A signed-in session with mock rooms, using the Select user hooks.
+    ///
+    /// By default it's past the upstream onboarding. With `needsOnboarding` it's an existing account on a new device:
+    /// unverified until the recovery key is confirmed, then asked for notifications.
+    func makeUserSession(userID: String, needsOnboarding: Bool = false) -> UserSessionMock {
         let userSettings = appSettings.userSettings(for: userID)
-        userSettings.account.hasRunIdentityConfirmationOnboarding = true
-        userSettings.app.hasRunNotificationPermissionsOnboarding = true
+        userSettings.account.hasRunIdentityConfirmationOnboarding = !needsOnboarding
+        userSettings.app.hasRunNotificationPermissionsOnboarding = !needsOnboarding
         userSettings.app.analyticsConsentState = .optedOut
         
         let clientProxy = ClientProxyMock(.init(userID: userID,
                                                 deviceID: "MOCKCLIENT",
-                                                roomSummaryProvider: RoomSummaryProviderMock(.init(state: .loaded(.mockRooms)))))
+                                                roomSummaryProvider: RoomSummaryProviderMock(.init(state: .loaded(.mockRooms))),
+                                                recoveryState: needsOnboarding ? .incomplete : recoveryState))
         let userSession = UserSessionMock(.init(clientProxy: clientProxy,
                                                 userSettings: userSettings,
                                                 userHooks: appHooks.userSessionHook.makeUserHooks(for: clientProxy)))
-        userSession.sessionSecurityStatePublisher = CurrentValueSubject(SessionSecurityState(verificationState: .verified, recoveryState: recoveryState))
-            .asCurrentValuePublisher()
+        let securityState = needsOnboarding ? SessionSecurityState(verificationState: .unverified, recoveryState: .incomplete)
+            : SessionSecurityState(verificationState: .verified, recoveryState: recoveryState)
+        let securityStateSubject = CurrentValueSubject<SessionSecurityState, Never>(securityState)
+        userSession.sessionSecurityStatePublisher = securityStateSubject.asCurrentValuePublisher()
+        
+        if needsOnboarding, let secureBackupController = clientProxy.secureBackupController as? SecureBackupControllerMock {
+            clientProxy.hasDevicesToVerifyAgainstReturnValue = .success(true)
+            secureBackupController.confirmRecoveryKeyClosure = { _ in
+                securityStateSubject.send(SessionSecurityState(verificationState: .verified, recoveryState: .enabled))
+                return .success(())
+            }
+        }
         return userSession
     }
     
