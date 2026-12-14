@@ -1,0 +1,15 @@
+# Upstream files the Select fork changes. Checked by `swift run --package-path Select/Tools check-upstream-edits`
+# (`Select/Tools/test.sh fork`, pre-push). Budgets are added + deleted lines of `git diff --numstat` against the
+# upstream merge base. Raising total_budget_limit (AC-F2) or a budget needs its own PR with the reason.
+total_budget_limit: 182
+
+modified:
+  - path: ElementX/Sources/Screens/HomeScreen/HomeScreenCoordinator.swift
+    reason: Pilot replacement of HomeScreen through the screen view hook (P1.3).
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+added:
+  - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
+    reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.

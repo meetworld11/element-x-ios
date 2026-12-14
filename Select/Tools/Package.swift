@@ -1,0 +1,28 @@
+// swift-tools-version: 6.2
+
+import PackageDescription
+
+/// Select fork checks. Lives apart from the upstream `Tools` package so nothing upstream changes.
+let package = Package(
+    name: "SelectTools",
+    platforms: [
+        .macOS(.v15)
+    ],
+    products: [
+        .executable(name: "check-upstream-edits", targets: ["CheckUpstreamEdits"])
+    ],
+    dependencies: [
+        // Same versions as the upstream Tools package, so they come from the local SwiftPM cache.
+        .package(url: "https://github.com/apple/swift-argument-parser", exact: "1.8.2"),
+        .package(url: "https://github.com/jpsim/Yams", exact: "6.2.2")
+    ],
+    targets: [
+        .target(name: "SelectToolsKit",
+                dependencies: [.product(name: "Yams", package: "Yams")]),
+        .executableTarget(name: "CheckUpstreamEdits",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .testTarget(name: "SelectToolsKitTests",
+                    dependencies: ["SelectToolsKit"])
+    ]
+)
