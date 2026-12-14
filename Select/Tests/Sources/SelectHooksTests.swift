@@ -24,8 +24,8 @@ struct SelectHooksTests {
         let firstRuntime = SelectRuntime()
         let secondRuntime = SelectRuntime()
         
-        SelectHooks.register(on: appHooks, dependencies: .init(runtime: firstRuntime))
-        SelectHooks.register(on: appHooks, dependencies: .init(runtime: secondRuntime))
+        SelectHooks.register(on: appHooks, dependencies: .init(runtime: firstRuntime, serverName: "select.test"))
+        SelectHooks.register(on: appHooks, dependencies: .init(runtime: secondRuntime, serverName: "select.test"))
         
         let hook = try #require(appHooks.rootFlowHook as? SelectRootFlowHook)
         #expect(hook.runtime === secondRuntime)

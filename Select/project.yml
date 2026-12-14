@@ -24,6 +24,8 @@ settings:
   # Placeholder until the Apple developer account exists (P0.2). Simulator builds don't need it.
   DEVELOPMENT_TEAM: SELECT0000
   MARKETING_VERSION: 0.1.0
+  # The Matrix server name (P1.6). Debug talks to the local stand; Release has no domain yet and fails at launch.
+  SELECT_SERVER_NAME: select.test
 
 targets:
   ElementX:
@@ -32,10 +34,14 @@ targets:
       path: Generated/SupportingFiles/ElementX-Info.plist
       properties:
         NSContactsUsageDescription: $(APP_DISPLAY_NAME) uses your contacts to find people you know. Phone numbers are hashed before they leave the device.
+        SelectServerName: $(SELECT_SERVER_NAME)
     settings:
       base:
         # PRODUCT_NAME follows APP_NAME; keep the module name so `@testable import ElementX` still works.
         PRODUCT_MODULE_NAME: ElementX
+      configs:
+        Release:
+          SELECT_SERVER_NAME: ""
     sources:
       - path: Sources/App
       - path: Sources/Shared

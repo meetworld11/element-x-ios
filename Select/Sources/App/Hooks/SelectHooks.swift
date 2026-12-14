@@ -7,9 +7,11 @@
 /// What the Select hooks need from the outside world: live values in the app, mocks in the test roots.
 struct SelectDependencies {
     let runtime: SelectRuntime
+    /// The Matrix server name (`SELECT_SERVER_NAME`).
+    let serverName: String
     
     static func live() -> SelectDependencies {
-        SelectDependencies(runtime: SelectRuntime())
+        SelectDependencies(runtime: SelectRuntime(), serverName: InfoPlistReader.main.selectServerName)
     }
 }
 
@@ -19,6 +21,7 @@ struct SelectDependencies {
 /// Calling it again overwrites the previous registrations.
 enum SelectHooks {
     static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
+        appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime),
                                  expecting: SelectReplacedViews.expectedTypes)
