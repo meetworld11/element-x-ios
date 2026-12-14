@@ -12,3 +12,10 @@
 "a11y_attach" = "Прикрепить";
 "a11y_record_voice" = "Записать голосовое";
 "a11y_send" = "Отправить";
+"a11y_pinned" = "Закреплён";
+"a11y_muted" = "Без звука";
+"action_join" = "Вступить";
+"action_open" = "Открыть";
+"action_send_join_request" = "Отправить запрос";
+"common_join_request_sent" = "Запрос отправлен";
+"common_join_request_rejected" = "Отклонён";

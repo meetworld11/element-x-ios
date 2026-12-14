@@ -54,7 +54,7 @@ struct SelectAvatar: View {
     }
     
     private var initials: String {
-        String(name.split(separator: " ").prefix(2).compactMap(\.first)).uppercased()
+        String(name.split(separator: " ").compactMap(\.first).filter(\.isLetter).prefix(2)).uppercased()
     }
     
     private var initialsFont: Font {

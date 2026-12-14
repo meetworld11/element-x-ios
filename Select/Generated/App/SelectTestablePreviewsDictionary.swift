@@ -11,9 +11,12 @@ enum SelectTestablePreviewsDictionary {
     static let dictionary: [String: any PreviewProvider.Type] = [
         "SelectAvatar_Previews": SelectAvatar_Previews.self,
         "SelectButtonStyle_Previews": SelectButtonStyle_Previews.self,
+        "SelectChatRow_Previews": SelectChatRow_Previews.self,
         "SelectComposer_Previews": SelectComposer_Previews.self,
         "SelectCounter_Previews": SelectCounter_Previews.self,
+        "SelectEmptyState_Previews": SelectEmptyState_Previews.self,
         "SelectEncryptionNotice_Previews": SelectEncryptionNotice_Previews.self,
+        "SelectGroupCard_Previews": SelectGroupCard_Previews.self,
         "SelectHomeScreen_Previews": SelectHomeScreen_Previews.self,
         "SelectListRow_Previews": SelectListRow_Previews.self,
         "SelectMessageBubble_Previews": SelectMessageBubble_Previews.self,

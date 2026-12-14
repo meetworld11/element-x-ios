@@ -10,13 +10,16 @@ import SwiftUI
 enum SelectIcon: String, CaseIterable {
     case arrowRight = "arrow-right"
     case bell
+    case bellSlash = "bell-slash"
     case caretRight = "caret-right"
     case chatCircleText = "chat-circle-text"
     case checks
+    case house
     case lock
     case magnifyingGlass = "magnifying-glass"
     case microphone
     case paperclip
+    case pushPin = "push-pin"
     case warningCircle = "warning-circle"
     
     var image: Image {

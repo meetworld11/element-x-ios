@@ -12,18 +12,32 @@ import Foundation
 internal nonisolated enum SL10n {
   /// Attach
   internal static var a11yAttach: String { return SL10n.tr("Select", "a11y_attach") }
+  /// Muted
+  internal static var a11yMuted: String { return SL10n.tr("Select", "a11y_muted") }
+  /// Pinned
+  internal static var a11yPinned: String { return SL10n.tr("Select", "a11y_pinned") }
   /// Read
   internal static var a11yRead: String { return SL10n.tr("Select", "a11y_read") }
   /// Record a voice message
   internal static var a11yRecordVoice: String { return SL10n.tr("Select", "a11y_record_voice") }
   /// Send
   internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
+  /// Join
+  internal static var actionJoin: String { return SL10n.tr("Select", "action_join") }
+  /// Open
+  internal static var actionOpen: String { return SL10n.tr("Select", "action_open") }
+  /// Ask to join
+  internal static var actionSendJoinRequest: String { return SL10n.tr("Select", "action_send_join_request") }
   /// Message privately
   internal static var actionWritePrivately: String { return SL10n.tr("Select", "action_write_privately") }
   /// edited %1$@
   internal static func commonEditedTime(_ p1: Any) -> String {
     return SL10n.tr("Select", "common_edited_time", String(describing: p1))
   }
+  /// Rejected
+  internal static var commonJoinRequestRejected: String { return SL10n.tr("Select", "common_join_request_rejected") }
+  /// Request sent
+  internal static var commonJoinRequestSent: String { return SL10n.tr("Select", "common_join_request_sent") }
   /// Admin
   internal static var commonRoleAdmin: String { return SL10n.tr("Select", "common_role_admin") }
   /// Manager

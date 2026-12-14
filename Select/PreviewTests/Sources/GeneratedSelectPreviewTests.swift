@@ -23,6 +23,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectChatRow() async throws {
+        for (index, preview) in SelectChatRow_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectComposer() async throws {
         for (index, preview) in SelectComposer_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -37,8 +44,22 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectEmptyState() async throws {
+        for (index, preview) in SelectEmptyState_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectEncryptionNotice() async throws {
         for (index, preview) in SelectEncryptionNotice_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectGroupCard() async throws {
+        for (index, preview) in SelectGroupCard_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

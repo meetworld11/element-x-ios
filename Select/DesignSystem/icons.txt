@@ -10,3 +10,6 @@ chat-circle-text
 paperclip
 microphone
 arrow-right
+push-pin
+bell-slash
+house

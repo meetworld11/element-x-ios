@@ -28,6 +28,9 @@
 | Reaction pill | `2014:39` | `SelectReactionPill` | `SelectReactionPill_Previews` |
 | Write privately | `2014:40` | `SelectWritePrivatelyButton` | `SelectWritePrivatelyButton_Previews` |
 | Composer | `2014:68` | `SelectComposer` | `SelectComposer_Previews` |
+| Chat row | `2015:44` | `SelectChatRow` | `SelectChatRow_Previews` |
+| Group card | `2015:85` | `SelectGroupCard` | `SelectGroupCard_Previews` |
+| Empty state | `2016:109` | `SelectEmptyState` | `SelectEmptyState_Previews` |
 
 ## Отличия от Figma
 
@@ -45,6 +48,9 @@
 | Message bubble, Reaction pill | отступ 6 pt между именем и меткой, эмодзи и числом | `Spacing.s4` | вне сетки токенов |
 | Message bubble | содержимое — текст | содержимое — любой View | на нём строится запасной пузырь для ненарисованных типов (AC-C3, P4.3) |
 | Composer | поле в одну строку | поле растёт до 5 строк | длинные сообщения |
+| Chat row | зазор 2 pt между строками | `Spacing.s4` | вне сетки токенов |
+| Group card | зазор 6 pt; Rejected — кнопка с прозрачностью 60 % | `Spacing.s4`; Rejected — недоступная кнопка (40 %) | вне сетки; одно правило недоступности для всех кнопок |
+| Group card | строка «Открытая · 402 участника» | готовая строка от экрана | склонение числа участников делает экран |
 
 ## Вопросы дизайнеру
 

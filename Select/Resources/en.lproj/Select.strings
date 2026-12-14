@@ -12,3 +12,10 @@
 "a11y_attach" = "Attach";
 "a11y_record_voice" = "Record a voice message";
 "a11y_send" = "Send";
+"a11y_pinned" = "Pinned";
+"a11y_muted" = "Muted";
+"action_join" = "Join";
+"action_open" = "Open";
+"action_send_join_request" = "Ask to join";
+"common_join_request_sent" = "Request sent";
+"common_join_request_rejected" = "Rejected";
