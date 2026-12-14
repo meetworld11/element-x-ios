@@ -86,6 +86,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectNavigationBar() async throws {
+        for (index, preview) in SelectNavigationBar_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectReactionPill() async throws {
         for (index, preview) in SelectReactionPill_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -114,8 +121,22 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectTabBar() async throws {
+        for (index, preview) in SelectTabBar_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectTextField() async throws {
         for (index, preview) in SelectTextField_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectToast() async throws {
+        for (index, preview) in SelectToast_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

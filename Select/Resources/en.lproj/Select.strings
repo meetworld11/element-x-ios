@@ -19,3 +19,5 @@
 "action_send_join_request" = "Ask to join";
 "common_join_request_sent" = "Request sent";
 "common_join_request_rejected" = "Rejected";
+"a11y_back" = "Back";
+"a11y_video_call" = "Video call";

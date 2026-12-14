@@ -31,6 +31,9 @@
 | Chat row | `2015:44` | `SelectChatRow` | `SelectChatRow_Previews` |
 | Group card | `2015:85` | `SelectGroupCard` | `SelectGroupCard_Previews` |
 | Empty state | `2016:109` | `SelectEmptyState` | `SelectEmptyState_Previews` |
+| Navigation bar | `2016:31` | `SelectNavigationBar` (`.largeTitle`, `.back`, `.chat`) | `SelectNavigationBar_Previews` |
+| Tab bar | `2016:88` | `SelectTabBar` | `SelectTabBar_Previews` |
+| Toast | `2016:89` | `SelectToast` | `SelectToast_Previews` |
 
 ## Отличия от Figma
 
@@ -51,7 +54,12 @@
 | Chat row | зазор 2 pt между строками | `Spacing.s4` | вне сетки токенов |
 | Group card | зазор 6 pt; Rejected — кнопка с прозрачностью 60 % | `Spacing.s4`; Rejected — недоступная кнопка (40 %) | вне сетки; одно правило недоступности для всех кнопок |
 | Group card | строка «Открытая · 402 участника» | готовая строка от экрана | склонение числа участников делает экран |
+| Navigation bar, Large title | высота 104 pt вместе со статус-баром | отступ сверху `Spacing.s32`, снизу `Spacing.s8` | статус-бар даёт safe area экрана |
+| Tab bar | иконки без имён в слоях | Phosphor: Чаты — `chats-circle`, Группы — `house-line`, Управление — `squares-four`, Настройки — `sun`; Мои группы — `archive` | первые четыре совпадают с Figma; для «Мои группы» (ящик) точного имени Phosphor не нашлось |
+| Tab bar, Admin | «Мои группы» со счётчиком заявок (в описании) | счётчик на иконке вкладки | в кадре счётчик не нарисован |
 
 ## Вопросы дизайнеру
 
 - Тёмная тема: `border/divider` = `bg/card` = #17251F, поэтому на карточках не видны разделители строк, рамка пустой радиокнопки и чекбокса. Нужен отдельный тёмный цвет разделителя.
+- Иконка вкладки «Мои группы»: в Figma ящик без имени Phosphor, в коде временно `archive`. Нужно имя иконки Phosphor.
+- Вкладка «Настройки» — иконка `sun`: так в Figma; проверить, не нужна ли `gear-six`.

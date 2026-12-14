@@ -13,3 +13,12 @@ arrow-right
 push-pin
 bell-slash
 house
+caret-left
+plus-circle
+video-camera
+chats-circle
+house-line
+archive
+squares-four
+sun
+check

@@ -19,3 +19,5 @@
 "action_send_join_request" = "Отправить запрос";
 "common_join_request_sent" = "Запрос отправлен";
 "common_join_request_rejected" = "Отклонён";
+"a11y_back" = "Назад";
+"a11y_video_call" = "Видеозвонок";

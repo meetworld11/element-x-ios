@@ -12,6 +12,8 @@ import Foundation
 internal nonisolated enum SL10n {
   /// Attach
   internal static var a11yAttach: String { return SL10n.tr("Select", "a11y_attach") }
+  /// Back
+  internal static var a11yBack: String { return SL10n.tr("Select", "a11y_back") }
   /// Muted
   internal static var a11yMuted: String { return SL10n.tr("Select", "a11y_muted") }
   /// Pinned
@@ -22,6 +24,8 @@ internal nonisolated enum SL10n {
   internal static var a11yRecordVoice: String { return SL10n.tr("Select", "a11y_record_voice") }
   /// Send
   internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
+  /// Video call
+  internal static var a11yVideoCall: String { return SL10n.tr("Select", "a11y_video_call") }
   /// Join
   internal static var actionJoin: String { return SL10n.tr("Select", "action_join") }
   /// Open
