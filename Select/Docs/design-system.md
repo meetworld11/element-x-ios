@@ -15,6 +15,11 @@
 | Counter | `2010:10` | `SelectCounter` | `SelectCounter_Previews` |
 | Role badge | `2010:20` | `SelectRoleBadge` | `SelectRoleBadge_Previews` |
 | Button | `2011:42` | `SelectButtonStyle` (`.buttonStyle(.select(…))`) | `SelectButtonStyle_Previews` |
+| Toggle | `2010:25` | `.toggleStyle(.selectSwitch)` | `SelectToggleStyle_Previews` |
+| Radio | `2010:29` | `SelectRadioMark` | `SelectToggleStyle_Previews` |
+| Checkbox | `2010:34` | `SelectCheckmark`, `.toggleStyle(.selectCheckbox)` | `SelectToggleStyle_Previews` |
+| Text field | `2011:53` | `SelectTextField`, `.selectInputField(isFocused:hasError:)` | `SelectTextField_Previews` |
+| Search field | `2011:54` | `SelectSearchField` | `SelectSearchField_Previews` |
 
 ## Отличия от Figma
 
@@ -25,3 +30,5 @@
 | Role badge | отступы 10 × 3 pt | `Spacing.s8` × `Spacing.s4` | вне сетки токенов; высота 26 вместо 24 |
 | Button, Loading | SVG-спиннер 18 pt | системный `ProgressView` цвета текста | индикатор загрузки, а не рисунок |
 | Button | ширина по тексту | ширина по тексту; на всю ширину — `.frame(maxWidth: .infinity)` у подписи | как в Figma, растягивает экран |
+| Toggle | 51 × 31 pt, выключенный трек `border/divider` | системный переключатель iOS 27 (другие размеры и трек) | нативный контрол, включённый — `accent` |
+| Text field, Error | отступ до текста ошибки 6 pt | `Spacing.s4` | вне сетки токенов |

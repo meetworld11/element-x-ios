@@ -14,6 +14,9 @@ enum SelectTestablePreviewsDictionary {
         "SelectCounter_Previews": SelectCounter_Previews.self,
         "SelectHomeScreen_Previews": SelectHomeScreen_Previews.self,
         "SelectRoleBadge_Previews": SelectRoleBadge_Previews.self,
+        "SelectSearchField_Previews": SelectSearchField_Previews.self,
+        "SelectTextField_Previews": SelectTextField_Previews.self,
+        "SelectToggleStyle_Previews": SelectToggleStyle_Previews.self,
     ]
 }
 

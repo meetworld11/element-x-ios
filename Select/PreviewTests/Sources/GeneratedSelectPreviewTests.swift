@@ -42,6 +42,27 @@ extension SelectPreviewTests {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
+
+    @Test
+    func selectSearchField() async throws {
+        for (index, preview) in SelectSearchField_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectTextField() async throws {
+        for (index, preview) in SelectTextField_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectToggleStyle() async throws {
+        for (index, preview) in SelectToggleStyle_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
 }
 
 // swiftlint:enable all

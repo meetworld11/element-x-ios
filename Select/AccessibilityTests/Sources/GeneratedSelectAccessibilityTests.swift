@@ -24,6 +24,18 @@ extension AccessibilityTests {
     func testSelectRoleBadge() async throws {
         try await performAccessibilityAudit(named: "SelectRoleBadge_Previews")
     }
+
+    func testSelectSearchField() async throws {
+        try await performAccessibilityAudit(named: "SelectSearchField_Previews")
+    }
+
+    func testSelectTextField() async throws {
+        try await performAccessibilityAudit(named: "SelectTextField_Previews")
+    }
+
+    func testSelectToggleStyle() async throws {
+        try await performAccessibilityAudit(named: "SelectToggleStyle_Previews")
+    }
 }
 
 // swiftlint:enable all
