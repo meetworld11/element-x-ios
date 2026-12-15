@@ -18,7 +18,7 @@ struct SelectRecoveryKeyScreenTests {
     
     @Test("Every session's recovery key screen is Select's, with the upstream view model")
     func hook() async throws {
-        let userHooks = SelectUserSessionHook().makeUserHooks(for: ClientProxyMock(.init()))
+        let userHooks = SelectUserSessionHook(runtime: SelectRuntime()).makeUserHooks(for: ClientProxyMock(.init()))
         let backupController = SecureBackupControllerMock(.init(recoveryState: .incomplete))
         backupController.confirmRecoveryKeyReturnValue = .success(())
         let parameters = SecureBackupRecoveryKeyScreenCoordinatorParameters(secureBackupController: backupController,
@@ -38,7 +38,7 @@ struct SelectRecoveryKeyScreenTests {
     
     @Test("The session hook keeps the user settings and leaves restored clients alone")
     func sessionHookDefaults() async {
-        let hook = SelectUserSessionHook()
+        let hook = SelectUserSessionHook(runtime: SelectRuntime())
         let userSettings = UserSettings.mock()
         
         #expect(hook.configure(userSettings, forHomeserver: "select.test") === userSettings)

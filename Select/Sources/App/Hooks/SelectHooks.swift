@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Foundation
+
 /// What the Select hooks need from the outside world: live values in the app, mocks in the test roots.
 struct SelectDependencies {
     let runtime: SelectRuntime
@@ -14,6 +16,8 @@ struct SelectDependencies {
     var registrationStore: SelectRegistrationStoreProtocol = SelectInMemoryRegistrationStore()
     /// The registration photo waiting for a session.
     var pendingAvatar = SelectPendingAvatar(fileURL: .temporaryDirectory.appending(path: "select-pending-avatar"))
+    /// The platform roles between launches.
+    var roleCache = SelectRoleCache(suiteName: "io.select.tests.roles")
     
     static func live() -> SelectDependencies {
         let serverName = InfoPlistReader.main.selectServerName
@@ -21,7 +25,8 @@ struct SelectDependencies {
                                   serverName: serverName,
                                   apiClientFactory: .live(serverName: serverName),
                                   registrationStore: SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier),
-                                  pendingAvatar: .live)
+                                  pendingAvatar: .live,
+                                  roleCache: .live)
     }
 }
 
@@ -34,12 +39,14 @@ enum SelectHooks {
         appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime,
                                                          apiClientFactory: dependencies.apiClientFactory,
-                                                         pendingAvatar: dependencies.pendingAvatar))
-        appHooks.registerUserSessionHook(SelectUserSessionHook())
+                                                         pendingAvatar: dependencies.pendingAvatar,
+                                                         roleCache: dependencies.roleCache))
+        appHooks.registerUserSessionHook(SelectUserSessionHook(runtime: dependencies.runtime))
         appHooks.registerAuthenticationFlowHook(SelectAuthenticationFlowHook(serverName: dependencies.serverName,
                                                                              apiClientFactory: dependencies.apiClientFactory,
                                                                              registrationStore: dependencies.registrationStore,
-                                                                             pendingAvatar: dependencies.pendingAvatar))
+                                                                             pendingAvatar: dependencies.pendingAvatar,
+                                                                             roleCache: dependencies.roleCache))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime, links: SelectLinks(serverName: dependencies.serverName)),
                                  expecting: SelectReplacedViews.expectedTypes)
     }

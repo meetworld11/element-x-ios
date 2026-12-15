@@ -98,6 +98,10 @@ internal nonisolated enum SL10n {
   internal static var screenSelectAccountBlockedMessage: String { return SL10n.tr("Select", "screen_select_account_blocked_message") }
   /// Account blocked
   internal static var screenSelectAccountBlockedTitle: String { return SL10n.tr("Select", "screen_select_account_blocked_title") }
+  /// When groups appear in your cities, they'll be here.
+  internal static var screenSelectGroupsEmptyMessage: String { return SL10n.tr("Select", "screen_select_groups_empty_message") }
+  /// No groups yet
+  internal static var screenSelectGroupsEmptyTitle: String { return SL10n.tr("Select", "screen_select_groups_empty_title") }
   /// Select
   internal static var screenSelectHomePlaceholderTitle: String { return SL10n.tr("Select", "screen_select_home_placeholder_title") }
   /// Confirm the sign-in from another of your devices or with your recovery key.
@@ -142,6 +146,10 @@ internal nonisolated enum SL10n {
   internal static var screenSelectLoginTitle: String { return SL10n.tr("Select", "screen_select_login_title") }
   /// We'll send a code to WhatsApp
   internal static var screenSelectLoginWhatsappHint: String { return SL10n.tr("Select", "screen_select_login_whatsapp_hint") }
+  /// Create your first group and it will show here.
+  internal static var screenSelectMyGroupsEmptyMessage: String { return SL10n.tr("Select", "screen_select_my_groups_empty_message") }
+  /// You have no groups yet
+  internal static var screenSelectMyGroupsEmptyTitle: String { return SL10n.tr("Select", "screen_select_my_groups_empty_title") }
   /// Join requests
   internal static var screenSelectNotificationsJoinRequests: String { return SL10n.tr("Select", "screen_select_notifications_join_requests") }
   /// Messages from your groups and direct chats arrive right away, even when the app is closed.
@@ -266,6 +274,16 @@ internal nonisolated enum SL10n {
   internal static var screenSelectSignedOutMessage: String { return SL10n.tr("Select", "screen_select_signed_out_message") }
   /// Session ended
   internal static var screenSelectSignedOutTitle: String { return SL10n.tr("Select", "screen_select_signed_out_title") }
+  /// Chats
+  internal static var screenSelectTabChats: String { return SL10n.tr("Select", "screen_select_tab_chats") }
+  /// Groups
+  internal static var screenSelectTabGroups: String { return SL10n.tr("Select", "screen_select_tab_groups") }
+  /// Management
+  internal static var screenSelectTabManagement: String { return SL10n.tr("Select", "screen_select_tab_management") }
+  /// My groups
+  internal static var screenSelectTabMyGroups: String { return SL10n.tr("Select", "screen_select_tab_my_groups") }
+  /// Settings
+  internal static var screenSelectTabSettings: String { return SL10n.tr("Select", "screen_select_tab_settings") }
   /// Verified
   internal static var screenSelectVerificationVerified: String { return SL10n.tr("Select", "screen_select_verification_verified") }
 }

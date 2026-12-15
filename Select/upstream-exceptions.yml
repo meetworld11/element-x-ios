@@ -88,6 +88,24 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/AppHooks/UserHooks.swift
+    reason: "Per-session hooks Select needs: homeTabsHook (the tabs follow the session's role)."
+    max_changed_lines: 9
+    hook_lines:
+      - homeTabsHook
+      - HomeTabsHook
+
+  - path: ElementX/Sources/FlowCoordinators/UserSessionFlowCoordinator.swift
+    reason: "HomeTab.custom and HomeTabsHook: Select tabs Чаты/Группы/Настройки by role; the settings flow can be a tab root (spike P4.2a)."
+    max_changed_lines: 30
+    hook_lines:
+      - custom(String)
+      - homeTabsHook
+      - inTab
+      - settingsTabFlowCoordinator
+      - startSettingsFlow
+      - return navigationStackCoordinator
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.
@@ -97,3 +115,6 @@ added:
 
   - path: ElementX/Sources/AppHooks/Hooks/AuthenticationFlowHook.swift
     reason: Factory hook for the authentication flow (plan §3.1); upstream PR candidate.
+
+  - path: ElementX/Sources/AppHooks/Hooks/HomeTabsHook.swift
+    reason: Hook for the session's home tabs (plan P4.2); upstream PR candidate.

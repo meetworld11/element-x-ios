@@ -45,6 +45,12 @@ enum SelectA11yIdentifiers {
     static let securityRecoveryKey = "select-security-recovery-key"
     static let reauthCodeField = "select-reauth-code"
     static let reauthError = "select-reauth-error"
+    /// The upstream chats tab keeps its identifier.
+    static let tabChats = "home_tabs-chats"
+    static let tabGroups = "select-tab-groups"
+    static let tabMyGroups = "select-tab-my-groups"
+    static let tabManagement = "select-tab-management"
+    static let tabSettings = "select-tab-settings"
     
     /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
     static func role(_ role: String) -> String {

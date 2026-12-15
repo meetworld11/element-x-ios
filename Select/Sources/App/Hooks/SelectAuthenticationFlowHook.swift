@@ -12,6 +12,7 @@ struct SelectAuthenticationFlowHook: AuthenticationFlowHookProtocol {
     let apiClientFactory: SelectAPIClientFactory
     let registrationStore: SelectRegistrationStoreProtocol
     let pendingAvatar: SelectPendingAvatar
+    let roleCache: SelectRoleCache
     
     func makeFlowCoordinator(parameters: AuthenticationFlowParameters) -> AuthenticationFlowCoordinatorProtocol {
         SelectAuthenticationFlowCoordinator(navigationStackCoordinator: parameters.navigationStackCoordinator,
@@ -20,6 +21,7 @@ struct SelectAuthenticationFlowHook: AuthenticationFlowHookProtocol {
                                                                                            serverName: serverName),
                                             registrationStore: registrationStore,
                                             pendingAvatar: pendingAvatar,
+                                            roleCache: roleCache,
                                             links: SelectLinks(serverName: serverName))
     }
 }

@@ -8,8 +8,11 @@ import MatrixRustSDK
 
 /// The Select hooks of a signed-in session (`UserHooks`).
 nonisolated struct SelectUserSessionHook: UserSessionHookProtocol {
+    let runtime: SelectRuntime
+    
     func makeUserHooks(for clientProxy: ClientProxyProtocol) -> UserHooks {
-        UserHooks(recoveryKeyScreenHook: SelectRecoveryKeyScreenHook())
+        UserHooks(recoveryKeyScreenHook: SelectRecoveryKeyScreenHook(),
+                  homeTabsHook: SelectHomeTabsHook(runtime: runtime))
     }
     
     func updateRestoredClient(_ client: ClientProtocol) async { }

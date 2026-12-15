@@ -141,6 +141,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectTabBar_Previews")
     }
 
+    func testSelectTabPlaceholder() async throws {
+        try await performAccessibilityAudit(named: "SelectTabPlaceholder_Previews")
+    }
+
     func testSelectTextField() async throws {
         try await performAccessibilityAudit(named: "SelectTextField_Previews")
     }

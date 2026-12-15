@@ -27,4 +27,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case registrationModel
     /// A new device without the recovery key resets the keys with a WhatsApp code and sets up a new key.
     case encryptionResetByCode
+    /// The tabs of the role in `SELECT_UI_TESTS_ROLE`.
+    case tabsByRole
 }

@@ -45,8 +45,6 @@ required_scenarios:
     phase: P4.2
   - name: messagingBasics
     phase: P4.2
-  - name: logout
-    phase: P4.2
   - name: recoveryGateDeepLink
     phase: P4.2
   - name: citySelection
@@ -71,14 +69,16 @@ required_scenarios:
     phase: P4.6
   - name: deleteAccount
     phase: P4.6
+  - name: logout
+    phase: P4.6
   - name: callEntry
     phase: P4.7
 
 screens:
   - id: HomeScreen
-    unit: [SelectHooksTests, ScreenViewHooksTests, SelectRecoveryGateTests]
+    unit: [SelectHooksTests, ScreenViewHooksTests, SelectRecoveryGateTests, SelectHomeTabsTests]
     previews: [SelectHomeScreen]
-    ui: [restoreSession]
+    ui: [restoreSession, tabsByRole]
 
   - id: SelectPhoneLoginScreen
     unit: [SelectPhoneLoginScreenViewModelTests]
@@ -149,3 +149,8 @@ screens:
     unit: [SelectReauthCodeScreenViewModelTests]
     previews: [SelectReauthCodeScreen]
     ui: [encryptionResetByCode]
+
+  - id: SelectTabPlaceholder
+    unit: "n/a: static tab roots until the groups (P4.3), my groups (P4.4) and management (P4.5) screens"
+    previews: [SelectTabPlaceholder]
+    ui: [tabsByRole]

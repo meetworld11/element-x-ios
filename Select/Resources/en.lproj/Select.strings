@@ -122,3 +122,12 @@
 "screen_select_reauth_delete_account_title" = "Delete account";
 "screen_select_reauth_delete_account_message" = "The code was sent to WhatsApp on %1$@. The account will be deleted for good.";
 "screen_select_reauth_your_number" = "your number";
+"screen_select_tab_chats" = "Chats";
+"screen_select_tab_groups" = "Groups";
+"screen_select_tab_my_groups" = "My groups";
+"screen_select_tab_management" = "Management";
+"screen_select_tab_settings" = "Settings";
+"screen_select_groups_empty_title" = "No groups yet";
+"screen_select_groups_empty_message" = "When groups appear in your cities, they'll be here.";
+"screen_select_my_groups_empty_title" = "You have no groups yet";
+"screen_select_my_groups_empty_message" = "Create your first group and it will show here.";

@@ -9,11 +9,11 @@ import XCTest
 
 /// Launches the app on a Select UI test scenario and compares screenshots with the references.
 enum SelectApplication {
-    static func launch(_ scenario: SelectUITestsScenario) -> XCUIApplication {
+    static func launch(_ scenario: SelectUITestsScenario, environment: [String: String] = [:]) -> XCUIApplication {
         checkEnvironment()
         
         let app = XCUIApplication()
-        app.launchEnvironment = ["UI_TESTS_SCREEN": "select:\(scenario.rawValue)"]
+        app.launchEnvironment = environment.merging(["UI_TESTS_SCREEN": "select:\(scenario.rawValue)"]) { $1 }
         app.launch()
         return app
     }

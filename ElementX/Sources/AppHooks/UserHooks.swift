@@ -20,6 +20,7 @@ nonisolated struct UserHooks: Sendable {
     let oAuthAccountSettingsPresenterHook: OAuthAccountSettingsPresenterHookProtocol
     let bugReportHook: BugReportHookProtocol
     let developerOptionsScreenHook: DeveloperOptionsScreenHookProtocol
+    let homeTabsHook: HomeTabsHookProtocol
     
     init(roomScreenHook: RoomScreenHookProtocol = DefaultRoomScreenHook(),
          roomDetailsScreenHook: RoomDetailsScreenHookProtocol = DefaultRoomDetailsScreenHook(),
@@ -32,7 +33,8 @@ nonisolated struct UserHooks: Sendable {
          securityAndPrivacyScreenHook: SecurityAndPrivacyScreenHookProtocol = DefaultSecurityAndPrivacyScreenHook(),
          oAuthAccountSettingsPresenterHook: OAuthAccountSettingsPresenterHookProtocol = DefaultOAuthAccountSettingsPresenterHook(),
          bugReportHook: BugReportHookProtocol = DefaultBugReportHook(),
-         developerOptionsScreenHook: DeveloperOptionsScreenHookProtocol = DefaultDeveloperOptionsScreenHook()) {
+         developerOptionsScreenHook: DeveloperOptionsScreenHookProtocol = DefaultDeveloperOptionsScreenHook(),
+         homeTabsHook: HomeTabsHookProtocol = DefaultHomeTabsHook()) {
         self.roomScreenHook = roomScreenHook
         self.roomDetailsScreenHook = roomDetailsScreenHook
         self.roomMemberDetailsScreenHook = roomMemberDetailsScreenHook
@@ -45,5 +47,6 @@ nonisolated struct UserHooks: Sendable {
         self.oAuthAccountSettingsPresenterHook = oAuthAccountSettingsPresenterHook
         self.bugReportHook = bugReportHook
         self.developerOptionsScreenHook = developerOptionsScreenHook
+        self.homeTabsHook = homeTabsHook
     }
 }

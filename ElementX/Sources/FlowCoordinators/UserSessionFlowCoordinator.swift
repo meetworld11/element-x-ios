@@ -25,7 +25,7 @@ enum UserSessionFlowCoordinatorAction {
 }
 
 class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
-    enum HomeTab: Hashable { case chats, spaces, search }
+    enum HomeTab: Hashable { case chats, spaces, search, custom(String) }
     
     private let navigationRootCoordinator: NavigationRootCoordinator
     private let navigationTabCoordinator: NavigationTabCoordinator<HomeTab>
@@ -50,6 +50,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
     private let searchTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails?
     
     private var settingsFlowCoordinator: SettingsFlowCoordinator?
+    private var settingsTabFlowCoordinator: SettingsFlowCoordinator?
     private var secureBackupLogoutFlowCoordinator: SecureBackupLogoutFlowCoordinator?
     
     enum State: StateType {
@@ -149,12 +150,11 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
             tabs.append(.init(coordinator: searchTabNavigationStackCoordinator, details: searchTabDetails))
         }
         
-        navigationTabCoordinator.setTabs(tabs)
-        
         stateMachine = flowParameters.stateMachineFactory.makeUserSessionFlowStateMachine(state: .initial)
         configureStateMachine()
         
         setupObservers()
+        userSession.userHooks.homeTabsHook.configure(navigationTabCoordinator, defaults: tabs) { [weak self] in self?.startSettingsFlow(detached: false, inTab: true) }
     }
     
     func start(animated: Bool) {
@@ -383,7 +383,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
     
     // MARK: - Settings
     
-    private func startSettingsFlow(detached: Bool) {
+    @discardableResult private func startSettingsFlow(detached: Bool, inTab: Bool = false) -> NavigationStackCoordinator {
         let navigationStackCoordinator = NavigationStackCoordinator()
         let coordinator = SettingsFlowCoordinator(appLockService: appLockService,
                                                   isInSecondaryWindow: detached,
@@ -420,6 +420,8 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
             flowParameters.windowManager.registerCoordinator(navigationStackCoordinator,
                                                              flowCoordinator: coordinator,
                                                              forWindowType: .settings)
+        } else if inTab {
+            settingsTabFlowCoordinator = coordinator
         } else {
             settingsFlowCoordinator = coordinator
             
@@ -427,6 +429,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
                 self?.stateMachine.tryEvent(.dismissedSettingsScreen)
             }
         }
+        return navigationStackCoordinator
     }
     
     private func setupUnreadNotificationsObserver() {

@@ -165,6 +165,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
                                                                                                              serverName: "select.test"),
                                                               registrationStore: registrationStore,
                                                               pendingAvatar: pendingAvatar,
+                                                              roleCache: SelectRoleCache(suiteName: "select.flow.tests"),
                                                               links: SelectLinks(serverName: "select.test"))
     }
 }

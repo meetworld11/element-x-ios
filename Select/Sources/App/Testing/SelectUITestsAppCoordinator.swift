@@ -21,6 +21,9 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     private let userIndicatorController = UserIndicatorController()
     private let navigationRootCoordinator = NavigationRootCoordinator()
     private let runtime = SelectRuntime()
+    private let roleCache = SelectRoleCache(suiteName: "io.select.uitests.roles")
+    /// The platform role of `tabsByRole`, from `SELECT_UI_TESTS_ROLE`.
+    private let role = ProcessInfo.processInfo.environment["SELECT_UI_TESTS_ROLE"].flatMap(SelectPlatformRole.init(rawValue:)) ?? .model
     
     // periphery:ignore - retaining purpose
     private var retainedState: [Any] = []
@@ -34,10 +37,14 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         // The test host never calls setUp(), so the root applies the theme itself.
         SelectTheme.apply()
         
+        // Every scenario starts without cached roles; the session's role goes in before it starts.
+        roleCache.removeAll()
+        roleCache.setRole(role, for: SelectMockFactory.userID)
         SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime,
                                                                serverName: "select.test",
                                                                apiClientFactory: .mock(Self.makeAPIClient(for: scenario)),
-                                                               registrationStore: Self.makeRegistrationStore(for: scenario)))
+                                                               registrationStore: Self.makeRegistrationStore(for: scenario),
+                                                               roleCache: roleCache))
         appSettings = appHooks.appSettingsHook.configure(.volatile())
         
         windowManager.delegate = self
@@ -45,7 +52,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession:
+        case .restoreSession, .tabsByRole:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -145,8 +152,14 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     /// and `999999` hit the attempts limit.
     private static func makeAPIClient(for scenario: SelectUITestsScenario) -> SelectAPIClientMock {
         let apiClient = SelectAPIClientMock(.existingUser)
+        if let role = ProcessInfo.processInfo.environment["SELECT_UI_TESTS_ROLE"].flatMap(SelectPlatformRole.init(rawValue:)) {
+            let profile = SelectContract.response(SelectProfile.self, of: .profile)
+            apiClient.profileUserIDReturnValue = .success(SelectProfile(userID: profile.userID, phone: profile.phone, nick: profile.nick,
+                                                                        cityID: profile.cityID, role: role, status: profile.status,
+                                                                        canMessage: profile.canMessage))
+        }
         switch scenario {
-        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode:
+        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole:
             break
         case .registrationUnder18, .registrationModel:
             apiClient.verifyOTPRequestIDCodeReturnValue = .success(SelectContract.response(of: .verifyOTP, example: "newUser"))

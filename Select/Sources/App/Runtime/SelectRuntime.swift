@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 import Foundation
 import Observation
 
@@ -12,7 +13,6 @@ import Observation
 final class SelectRuntime {
     /// The signed-in session, `nil` while the app is in authentication.
     private(set) var sessionContext: SelectSessionContext?
-    
     func startSession(_ context: SelectSessionContext) {
         sessionContext = context
     }
@@ -29,4 +29,6 @@ struct SelectSessionContext {
     let apiClient: SelectAPIClientProtocol
     /// The verification and recovery key state, for the mandatory recovery key gate.
     var sessionSecurityState = CurrentValuePublisher<SessionSecurityState, Never>(.init(verificationState: .verified, recoveryState: .enabled))
+    /// The platform role: the cached value first, then the backend's.
+    var role = CurrentValueSubject<SelectPlatformRole, Never>(.model)
 }

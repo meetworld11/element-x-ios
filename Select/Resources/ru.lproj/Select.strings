@@ -122,3 +122,12 @@
 "screen_select_reauth_delete_account_title" = "Удаление аккаунта";
 "screen_select_reauth_delete_account_message" = "Код отправлен в WhatsApp на %1$@. Аккаунт удалится без возможности восстановления.";
 "screen_select_reauth_your_number" = "ваш номер";
+"screen_select_tab_chats" = "Чаты";
+"screen_select_tab_groups" = "Группы";
+"screen_select_tab_my_groups" = "Мои группы";
+"screen_select_tab_management" = "Управление";
+"screen_select_tab_settings" = "Настройки";
+"screen_select_groups_empty_title" = "Групп пока нет";
+"screen_select_groups_empty_message" = "Когда в ваших городах появятся группы, они будут здесь.";
+"screen_select_my_groups_empty_title" = "У вас пока нет групп";
+"screen_select_my_groups_empty_message" = "Создайте первую группу — она появится здесь.";

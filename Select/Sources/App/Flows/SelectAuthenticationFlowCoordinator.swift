@@ -16,6 +16,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     private let sessionLoginService: SelectSessionLoginServiceProtocol
     private let registrationStore: SelectRegistrationStoreProtocol
     private let pendingAvatar: SelectPendingAvatar
+    private let roleCache: SelectRoleCache
     private let links: SelectLinks
     private var cancellables = Set<AnyCancellable>()
     
@@ -29,12 +30,14 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
          sessionLoginService: SelectSessionLoginServiceProtocol,
          registrationStore: SelectRegistrationStoreProtocol,
          pendingAvatar: SelectPendingAvatar,
+         roleCache: SelectRoleCache,
          links: SelectLinks) {
         self.navigationStackCoordinator = navigationStackCoordinator
         self.apiClient = apiClient
         self.sessionLoginService = sessionLoginService
         self.registrationStore = registrationStore
         self.pendingAvatar = pendingAvatar
+        self.roleCache = roleCache
         self.links = links
     }
     
@@ -127,6 +130,8 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
             switch action {
             case .signedIn(let userSession, let avatar):
                 registrationStore.draft = nil
+                // The tabs need the role before the backend's profile arrives.
+                roleCache.setRole(SelectPlatformRole(rawValue: role.rawValue) ?? .model, for: userSession.clientProxy.userID)
                 if let avatar {
                     pendingAvatar.save(avatar)
                 }
