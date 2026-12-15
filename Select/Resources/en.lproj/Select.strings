@@ -159,3 +159,7 @@
 "screen_select_new_chat_not_on_select" = "Not on Select";
 "screen_select_new_chat_invite_text" = "I'm on Select — private groups of our city. Join me!";
 "screen_select_new_chat_restricted" = "This user limits messages";
+"screen_select_timeline_undecryptable" = "Couldn't decrypt the message";
+"screen_select_timeline_deleted" = "Message deleted";
+"screen_select_timeline_unsupported" = "This kind of message isn't supported yet";
+"a11y_select_message_menu" = "Message actions";

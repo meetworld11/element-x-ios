@@ -12,6 +12,7 @@ struct SelectHooksTests {
     func setUpIsTheProtocolWitness() {
         defer {
             ScreenViewHooks.reset()
+            TimelineItemViewHooks.reset()
             SelectTheme.reset()
         }
         let appHooks = AppHooks()

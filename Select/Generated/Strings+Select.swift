@@ -22,6 +22,8 @@ internal nonisolated enum SL10n {
   internal static var a11yRead: String { return SL10n.tr("Select", "a11y_read") }
   /// Record a voice message
   internal static var a11yRecordVoice: String { return SL10n.tr("Select", "a11y_record_voice") }
+  /// Message actions
+  internal static var a11ySelectMessageMenu: String { return SL10n.tr("Select", "a11y_select_message_menu") }
   /// Send
   internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
   /// Video call
@@ -340,6 +342,12 @@ internal nonisolated enum SL10n {
   internal static var screenSelectTabMyGroups: String { return SL10n.tr("Select", "screen_select_tab_my_groups") }
   /// Settings
   internal static var screenSelectTabSettings: String { return SL10n.tr("Select", "screen_select_tab_settings") }
+  /// Message deleted
+  internal static var screenSelectTimelineDeleted: String { return SL10n.tr("Select", "screen_select_timeline_deleted") }
+  /// Couldn't decrypt the message
+  internal static var screenSelectTimelineUndecryptable: String { return SL10n.tr("Select", "screen_select_timeline_undecryptable") }
+  /// This kind of message isn't supported yet
+  internal static var screenSelectTimelineUnsupported: String { return SL10n.tr("Select", "screen_select_timeline_unsupported") }
   /// Verified
   internal static var screenSelectVerificationVerified: String { return SL10n.tr("Select", "screen_select_verification_verified") }
 }

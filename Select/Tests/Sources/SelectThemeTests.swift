@@ -42,6 +42,7 @@ struct SelectThemeTests {
     func setUpAppliesTheTheme() {
         defer {
             ScreenViewHooks.reset()
+            TimelineItemViewHooks.reset()
             SelectTheme.reset()
         }
         

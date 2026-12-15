@@ -112,6 +112,12 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/Services/Timeline/TimelineItems/RoomTimelineItemView.swift
+    reason: Timeline items in the Select style through TimelineItemViewHook (plan P4.2).
+    max_changed_lines: 2
+    hook_lines:
+      - TimelineItemViewHooks
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.
@@ -124,3 +130,6 @@ added:
 
   - path: ElementX/Sources/AppHooks/Hooks/HomeTabsHook.swift
     reason: Hook for the session's home tabs (plan P4.2); upstream PR candidate.
+
+  - path: ElementX/Sources/AppHooks/Hooks/TimelineItemViewHook.swift
+    reason: Global hook for the timeline item views (plan P4.2); upstream PR candidate.

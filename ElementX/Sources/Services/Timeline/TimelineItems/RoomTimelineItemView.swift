@@ -14,7 +14,7 @@ struct RoomTimelineItemView: View {
     @ObservedObject var viewState: RoomTimelineItemViewState
     
     var body: some View {
-        timelineView
+        TimelineItemViewHooks.hook.view(for: viewState, original: AnyView(timelineView))
             .animation(.elementDefault, value: viewState.groupStyle)
             .animation(.elementDefault, value: viewState.type)
             .environment(\.timelineGroupStyle, viewState.groupStyle)

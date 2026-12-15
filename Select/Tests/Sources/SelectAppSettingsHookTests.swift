@@ -28,6 +28,7 @@ struct SelectAppSettingsHookTests {
     func setUpRegistersTheSettingsHook() {
         defer {
             ScreenViewHooks.reset()
+            TimelineItemViewHooks.reset()
             SelectTheme.reset()
         }
         let appHooks = AppHooks()

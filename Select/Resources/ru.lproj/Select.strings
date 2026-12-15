@@ -159,3 +159,7 @@
 "screen_select_new_chat_not_on_select" = "Нет в приложении";
 "screen_select_new_chat_invite_text" = "Я в Select — закрытые группы нашего города. Присоединяйся!";
 "screen_select_new_chat_restricted" = "Пользователь ограничил сообщения";
+"screen_select_timeline_undecryptable" = "Не удалось расшифровать сообщение";
+"screen_select_timeline_deleted" = "Сообщение удалено";
+"screen_select_timeline_unsupported" = "Сообщение этого типа пока не поддерживается";
+"a11y_select_message_menu" = "Действия с сообщением";

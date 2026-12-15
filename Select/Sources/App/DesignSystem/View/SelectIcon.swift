@@ -37,6 +37,7 @@ enum SelectIcon: String, CaseIterable {
     case paperclip
     case plusCircle = "plus-circle"
     case pushPin = "push-pin"
+    case question
     case shieldCheck = "shield-check"
     case squaresFour = "squares-four"
     case sun

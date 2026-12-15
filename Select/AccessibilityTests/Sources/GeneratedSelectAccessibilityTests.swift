@@ -153,6 +153,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectTextField_Previews")
     }
 
+    func testSelectTimelineItems() async throws {
+        try await performAccessibilityAudit(named: "SelectTimelineItems_Previews")
+    }
+
     func testSelectToast() async throws {
         try await performAccessibilityAudit(named: "SelectToast_Previews")
     }

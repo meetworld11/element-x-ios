@@ -55,6 +55,7 @@ struct SelectTestRootTests {
     
     private func resetGlobalState() {
         ScreenViewHooks.reset()
+        TimelineItemViewHooks.reset()
         SelectTheme.reset()
         UIView.setAnimationsEnabled(true)
     }

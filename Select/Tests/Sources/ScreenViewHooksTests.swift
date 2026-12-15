@@ -12,6 +12,7 @@ struct ScreenViewHooksTests {
     @Test
     func defaultHookKeepsTheOriginalView() {
         ScreenViewHooks.reset()
+        TimelineItemViewHooks.reset()
         
         #expect(ScreenViewHooks.hook.view(for: Text("Upstream")) == nil)
         #expect(!ScreenViewHooks.isExpected(Text.self))
@@ -19,7 +20,9 @@ struct ScreenViewHooksTests {
     
     @Test
     func registeredHookReplacesTheView() {
-        defer { ScreenViewHooks.reset() }
+        defer { ScreenViewHooks.reset()
+            TimelineItemViewHooks.reset()
+        }
         
         ScreenViewHooks.register(ReplacingHook(), expecting: [Text.self])
         
@@ -33,6 +36,7 @@ struct ScreenViewHooksTests {
         ScreenViewHooks.register(ReplacingHook(), expecting: [Text.self])
         
         ScreenViewHooks.reset()
+        TimelineItemViewHooks.reset()
         
         #expect(ScreenViewHooks.hook.view(for: Text("Upstream")) == nil)
         #expect(!ScreenViewHooks.isExpected(Text.self))
@@ -58,7 +62,9 @@ struct ScreenViewHooksTests {
     
     @Test
     func setUpRegistersTheSelectScreenHook() {
-        defer { ScreenViewHooks.reset() }
+        defer { ScreenViewHooks.reset()
+            TimelineItemViewHooks.reset()
+        }
         
         AppHooks().setUp()
         

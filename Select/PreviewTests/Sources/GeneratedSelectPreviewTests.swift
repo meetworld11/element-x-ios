@@ -268,6 +268,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectTimelineItems() async throws {
+        for (index, preview) in SelectTimelineItems_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectToast() async throws {
         for (index, preview) in SelectToast_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)

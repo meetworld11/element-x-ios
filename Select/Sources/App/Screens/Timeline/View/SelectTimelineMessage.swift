@@ -1,0 +1,146 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+import SwiftUI
+
+/// A message in the Select timeline: the sender's avatar and name in groups, the Select bubble with the time,
+/// the reactions under it. Long press opens the message menu, a reaction toggles it.
+struct SelectTimelineMessage<Content: View>: View {
+    @Environment(\.timelineContext) private var context
+    let item: EventBasedTimelineItemProtocol
+    let groupStyle: TimelineGroupStyle
+    @ViewBuilder let content: Content
+    
+    var body: some View {
+        HStack(alignment: .bottom, spacing: Spacing.s8) {
+            if item.isOutgoing {
+                Spacer(minLength: Spacing.s32 * 2)
+            } else if showsAvatar {
+                avatar
+            }
+            
+            VStack(alignment: item.isOutgoing ? .trailing : .leading, spacing: Spacing.s4) {
+                SelectMessageBubble(direction: item.isOutgoing ? .outgoing : .incoming,
+                                    sender: showsSenderName ? .init(name: senderName) : nil,
+                                    time: item.timestamp.formattedTime(),
+                                    isEdited: item.properties.isEdited,
+                                    isRead: item.isOutgoing && !item.properties.orderedReadReceipts.isEmpty) {
+                    content
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .contentShape(Rectangle())
+                .onLongPressGesture {
+                    context?.send(viewAction: .displayTimelineItemMenu(itemID: item.id))
+                }
+                .accessibilityAction(named: SL10n.a11ySelectMessageMenu) {
+                    context?.send(viewAction: .displayTimelineItemMenu(itemID: item.id))
+                }
+                
+                if !item.properties.reactions.isEmpty {
+                    reactions
+                }
+            }
+            
+            if !item.isOutgoing {
+                Spacer(minLength: Spacing.s32 * 2)
+            }
+        }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.top, groupStyle.shouldShowSenderDetails ? Spacing.s8 : Spacing.s4 / 2)
+    }
+    
+    private var isDM: Bool {
+        context?.viewState.isDM ?? false
+    }
+    
+    private var showsSenderName: Bool {
+        !item.isOutgoing && !isDM && groupStyle.shouldShowSenderDetails
+    }
+    
+    /// Groups show the avatar of incoming messages, on the last one of a run.
+    private var showsAvatar: Bool {
+        !isDM
+    }
+    
+    private var senderName: String {
+        item.sender.displayName ?? item.sender.id
+    }
+    
+    @ViewBuilder
+    private var avatar: some View {
+        if groupStyle == .last || groupStyle == .single {
+            LoadableAvatarImage(url: item.sender.avatarURL,
+                                name: item.sender.displayName,
+                                contentID: item.sender.id,
+                                avatarSize: .user(on: .timeline),
+                                mediaProvider: context?.mediaProvider)
+                .accessibilityHidden(true)
+        } else {
+            Color.clear
+                .frame(width: Avatars.Size.user(on: .timeline).value, height: 1)
+        }
+    }
+    
+    private var reactions: some View {
+        HStack(spacing: Spacing.s4) {
+            ForEach(item.properties.reactions, id: \.key) { reaction in
+                SelectReactionPill(emoji: reaction.key, count: reaction.count, isSelected: reaction.isHighlighted) {
+                    context?.send(viewAction: .toggleReaction(key: reaction.key, itemID: item.id))
+                }
+            }
+        }
+    }
+}
+
+/// A line of the timeline that isn't a message: joins, leaves, renames, undecryptable messages.
+struct SelectTimelineSystemRow: View {
+    let text: String
+    var icon: SelectIcon?
+    
+    var body: some View {
+        HStack(spacing: Spacing.s4) {
+            if let icon {
+                SelectIconView(icon, size: 14, relativeTo: .footnote)
+            }
+            Text(text)
+        }
+        .font(.select.caption)
+        .foregroundStyle(.select.textSecondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Spacing.s32)
+        .padding(.vertical, Spacing.s4)
+    }
+}
+
+/// The day the following messages were sent («Сегодня»).
+struct SelectTimelineDateChip: View {
+    let text: String
+    
+    var body: some View {
+        Text(text)
+            .font(.select.captionEmphasis)
+            .foregroundStyle(.select.textSecondary)
+            .padding(.horizontal, Spacing.s12)
+            .padding(.vertical, Spacing.s4)
+            .background(.select.bgCard, in: Capsule(style: .circular))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, Spacing.s8)
+    }
+}
+
+/// The fallback bubble's content for message types Select doesn't draw (AC-C3).
+struct SelectTimelineFallbackContent: View {
+    var body: some View {
+        Label {
+            Text(SL10n.screenSelectTimelineUnsupported)
+        } icon: {
+            SelectIconView(.question, size: 16, relativeTo: .subheadline)
+        }
+        .font(.select.bodySecondary.italic())
+        .foregroundStyle(.select.textSecondary)
+    }
+}
