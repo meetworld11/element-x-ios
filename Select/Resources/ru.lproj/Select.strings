@@ -168,3 +168,8 @@
 "screen_select_composer_camera" = "Камера";
 "screen_select_composer_file" = "Файл";
 "a11y_select_encrypted" = "Зашифровано";
+"action_select_reply" = "Ответить";
+"action_select_forward" = "Переслать";
+"action_select_edit" = "Изменить";
+"action_select_report" = "Пожаловаться";
+"action_select_copy_message" = "Копировать";

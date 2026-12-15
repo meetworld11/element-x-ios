@@ -168,3 +168,8 @@
 "screen_select_composer_camera" = "Camera";
 "screen_select_composer_file" = "File";
 "a11y_select_encrypted" = "Encrypted";
+"action_select_reply" = "Reply";
+"action_select_forward" = "Forward";
+"action_select_edit" = "Edit";
+"action_select_report" = "Report";
+"action_select_copy_message" = "Copy";

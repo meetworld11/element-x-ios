@@ -37,4 +37,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case composerNoPollsLocation
     /// A new account without a recovery key opens a room from a push: the gate covers the room too.
     case recoveryGateDeepLink
+    /// Long press in a direct chat: the own and the incoming message menus.
+    case dmMessageMenu
 }

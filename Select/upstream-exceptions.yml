@@ -89,11 +89,13 @@ modified:
       - .screenOverridable()
 
   - path: ElementX/Sources/AppHooks/UserHooks.swift
-    reason: "Per-session hooks Select needs: homeTabsHook (the tabs follow the session's role)."
-    max_changed_lines: 9
+    reason: "Per-session hooks Select needs: homeTabsHook (the tabs follow the session's role), timelineScreenHook (DM without deleting)."
+    max_changed_lines: 12
     hook_lines:
       - homeTabsHook
       - HomeTabsHook
+      - timelineScreenHook
+      - TimelineScreenHook
 
   - path: ElementX/Sources/FlowCoordinators/UserSessionFlowCoordinator.swift
     reason: "HomeTab.custom and HomeTabsHook: Select tabs Чаты/Группы/Настройки by role; the settings flow can be a tab root (spike P4.2a)."
@@ -125,6 +127,12 @@ modified:
       - .screenOverridable()
       - RoomScreen(context
 
+  - path: ElementX/Sources/Screens/Timeline/TimelineViewModel.swift
+    reason: "TimelineScreenHook: no deleting or pinning in direct chats (AC-C5)."
+    max_changed_lines: 2
+    hook_lines:
+      - timelineScreenHook
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.
@@ -140,3 +148,6 @@ added:
 
   - path: ElementX/Sources/AppHooks/Hooks/TimelineItemViewHook.swift
     reason: Global hook for the timeline item views (plan P4.2); upstream PR candidate.
+
+  - path: ElementX/Sources/AppHooks/Hooks/TimelineScreenHook.swift
+    reason: Per-session hook on the timeline's view state (plan P4.2); upstream PR candidate.

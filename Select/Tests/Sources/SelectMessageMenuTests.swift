@@ -1,0 +1,107 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+@testable import ElementX
+import Foundation
+import Testing
+
+struct SelectMessageMenuTests {
+    static let now = Date(timeIntervalSince1970: 1_800_000_000)
+    
+    @Test("A direct chat's own text message offers exactly reply, copy, forward, edit")
+    func dmOwnText() {
+        let actions = menu(for: textItem(isOutgoing: true), isDM: true)
+        
+        #expect(Set(actions) == [.reply(isThread: false), .copy, .forward(itemID: itemID), .edit])
+    }
+    
+    @Test("A direct chat's incoming text message offers exactly reply, copy, forward, report")
+    func dmIncomingText() {
+        let actions = menu(for: textItem(isOutgoing: false), isDM: true)
+        
+        #expect(Set(actions) == [.reply(isThread: false), .copy, .forward(itemID: itemID), .report])
+    }
+    
+    @Test("No pinning, links, translation, source, caption removal or deleting in a direct chat")
+    func dmRemoved() {
+        let actions = menu(for: textItem(isOutgoing: true), isDM: true) + menu(for: textItem(isOutgoing: false), isDM: true)
+        
+        for action in actions {
+            switch action {
+            case .pin, .unpin, .copyPermalink, .translate, .removeCaption, .viewSource, .redact:
+                Issue.record("\(action) must not be in a direct chat's menu")
+            default:
+                break
+            }
+        }
+    }
+    
+    @Test("A group keeps the upstream menu")
+    func group() {
+        let item = textItem(isOutgoing: true)
+        let upstream = provider(for: item, isDM: false).makeActions()
+        
+        #expect(SelectMessageMenu.actions(from: upstream, for: item, isDM: false, now: Self.now)
+            == (upstream?.actions ?? []) + (upstream?.secondaryActions ?? []))
+    }
+    
+    @Test("Editing ends 15 minutes after sending, in direct chats and groups", arguments: [true, false])
+    func editWindow(isDM: Bool) {
+        let fresh = textItem(isOutgoing: true, sentAgo: 14 * 60)
+        let old = textItem(isOutgoing: true, sentAgo: 16 * 60)
+        
+        #expect(menu(for: fresh, isDM: isDM).contains(.edit))
+        #expect(!menu(for: old, isDM: isDM).contains(.edit))
+    }
+    
+    @Test("The direct chat hook turns off deleting and pinning, the group state stays")
+    func timelineScreenHook() {
+        var state = TimelineViewModel.mock.context.viewState
+        state.canCurrentUserRedactSelf = true
+        state.canCurrentUserRedactOthers = true
+        state.canCurrentUserPin = true
+        
+        #expect(SelectTimelineScreenHook().update(state).canCurrentUserRedactSelf)
+        
+        state.isDM = true
+        let dmState = SelectTimelineScreenHook().update(state)
+        #expect(!dmState.canCurrentUserRedactSelf)
+        #expect(!dmState.canCurrentUserRedactOthers)
+        #expect(!dmState.canCurrentUserPin)
+    }
+    
+    // MARK: - Helpers
+    
+    private let itemID = TimelineItemIdentifier.event(uniqueID: .init("item"), eventOrTransactionID: .eventID("$item"))
+    
+    private func menu(for item: TextRoomTimelineItem, isDM: Bool) -> [TimelineItemMenuAction] {
+        SelectMessageMenu.actions(from: provider(for: item, isDM: isDM).makeActions(), for: item, isDM: isDM, now: Self.now)
+    }
+    
+    /// The upstream provider with the state the Select timeline hook leaves: a direct chat can't delete or pin.
+    private func provider(for item: TextRoomTimelineItem, isDM: Bool) -> TimelineItemMenuActionProvider {
+        TimelineItemMenuActionProvider(timelineItem: item,
+                                       canCurrentUserSendMessage: true,
+                                       canCurrentUserRedactSelf: !isDM,
+                                       canCurrentUserRedactOthers: !isDM,
+                                       canCurrentUserPin: !isDM,
+                                       pinnedEventIDs: [],
+                                       isViewSourceEnabled: true,
+                                       areThreadsEnabled: false,
+                                       timelineKind: .live,
+                                       emojiProvider: EmojiProvider(userSettings: .mock()))
+    }
+    
+    private func textItem(isOutgoing: Bool, sentAgo: TimeInterval = 60) -> TextRoomTimelineItem {
+        TextRoomTimelineItem(id: itemID,
+                             timestamp: Self.now.addingTimeInterval(-sentAgo),
+                             isOutgoing: isOutgoing,
+                             isEditable: isOutgoing,
+                             canBeRepliedTo: true,
+                             sender: .init(id: isOutgoing ? "@alice:select.test" : "@bob:select.test"),
+                             content: .init(body: "Привет"))
+    }
+}

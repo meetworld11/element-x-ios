@@ -54,7 +54,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink:
+        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -112,8 +112,17 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         userSessionManager.userIDs = [userSession.clientProxy.userID]
         callbacks.send(.didRestoreSession(userID: userSession.clientProxy.userID))
         
-        if scenario == .recoveryGateDeepLink {
+        switch scenario {
+        case .recoveryGateDeepLink:
             flowCoordinator.handleAppRoute(.room(roomID: "1", via: []), animated: false)
+        case .dmMessageMenu:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID)
+                clientProxy.roomForIdentifierClosure = { _ in .joined(directChat) }
+            }
+            flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
+        default:
+            break
         }
     }
     
@@ -167,7 +176,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                                                                         canMessage: profile.canMessage))
         }
         switch scenario {
-        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions, .composerNoPollsLocation, .recoveryGateDeepLink:
+        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu:
             break
         case .newChatContacts:
             // Елена from the fixed address book is on Select.

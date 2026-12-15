@@ -463,6 +463,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             state.canCurrentUserKick = powerLevels.canOwnUserKick()
             state.canCurrentUserBan = powerLevels.canOwnUserBan()
         }
+        state = userSession.userHooks.timelineScreenHook.update(state)
     }
     
     private func setupSubscriptions() {

@@ -161,9 +161,9 @@ screens:
     ui: [newChatContacts]
 
   - id: Timeline
-    unit: [SelectTimelineItemViewHookTests]
+    unit: [SelectTimelineItemViewHookTests, SelectMessageMenuTests]
     previews: [SelectTimelineItems]
-    ui: "n/a: the timeline scenarios come with the chat screen (P4.2e, messagingBasics)"
+    ui: [dmMessageMenu]
 
   - id: RoomScreen
     unit: [SelectRoomScreenTests]

@@ -48,8 +48,14 @@ internal nonisolated enum SL10n {
   internal static var actionSelectContinue: String { return SL10n.tr("Select", "action_select_continue") }
   /// Copy
   internal static var actionSelectCopy: String { return SL10n.tr("Select", "action_select_copy") }
+  /// Copy
+  internal static var actionSelectCopyMessage: String { return SL10n.tr("Select", "action_select_copy_message") }
   /// Done
   internal static var actionSelectDone: String { return SL10n.tr("Select", "action_select_done") }
+  /// Edit
+  internal static var actionSelectEdit: String { return SL10n.tr("Select", "action_select_edit") }
+  /// Forward
+  internal static var actionSelectForward: String { return SL10n.tr("Select", "action_select_forward") }
   /// Get code
   internal static var actionSelectGetCode: String { return SL10n.tr("Select", "action_select_get_code") }
   /// Hide
@@ -74,6 +80,10 @@ internal nonisolated enum SL10n {
   internal static var actionSelectOpenWhatsapp: String { return SL10n.tr("Select", "action_select_open_whatsapp") }
   /// Pin
   internal static var actionSelectPin: String { return SL10n.tr("Select", "action_select_pin") }
+  /// Reply
+  internal static var actionSelectReply: String { return SL10n.tr("Select", "action_select_reply") }
+  /// Report
+  internal static var actionSelectReport: String { return SL10n.tr("Select", "action_select_report") }
   /// Send the code again
   internal static var actionSelectResendCode: String { return SL10n.tr("Select", "action_select_resend_code") }
   /// Retry

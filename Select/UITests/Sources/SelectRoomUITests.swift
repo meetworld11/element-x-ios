@@ -39,4 +39,30 @@ final class SelectRoomUITests: XCTestCase {
         setUp.tap()
         XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForExistence(timeout: 10))
     }
+    
+    func testDmMessageMenu() async throws {
+        let app = SelectApplication.launch(.dmMessageMenu)
+        
+        // Own message: exactly reply, copy, forward, edit.
+        let own = app.staticTexts["Да, буду в 19:30"]
+        XCTAssertTrue(own.waitForExistence(timeout: 30))
+        own.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Изменить"].waitForExistence(timeout: 10))
+        for title in ["Ответить", "Копировать", "Переслать"] {
+            XCTAssertTrue(app.buttons[title].exists, title)
+        }
+        for title in ["Удалить", "Закрепить", "Пожаловаться"] {
+            XCTAssertFalse(app.buttons[title].exists, title)
+        }
+        try await app.assertScreenshot(step: 1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        
+        // Incoming message: reply, copy, forward, report.
+        let incoming = app.staticTexts["Привет! Ты в пятницу на ужине в центре?"]
+        XCTAssertTrue(incoming.waitForExistence(timeout: 10))
+        incoming.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Пожаловаться"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Изменить"].exists)
+        XCTAssertFalse(app.buttons["Удалить"].exists)
+    }
 }
