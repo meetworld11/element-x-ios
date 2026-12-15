@@ -29,7 +29,7 @@ struct SelectHomeTabsHook: HomeTabsHookProtocol {
         
         // Once per session: `setTabs` tears down the tabs it replaces, the chats tab included, so a role
         // change shows at the next session start (the role cache is updated right away).
-        let roots = SelectTabRoots(chats: chats, settings: settings, context: context)
+        let roots = SelectTabRoots(chats: chats, settings: settings, context: context, runtime: runtime)
         tabCoordinator.setTabs(roots.tabs(for: context.role.value), animated: false)
         runtime.selectTab = { [weak tabCoordinator] kind in
             tabCoordinator?.selectedTab = kind.tag
@@ -90,9 +90,9 @@ struct SelectTabRoots {
     private let tabs: [SelectTabKind: Tab]
     
     /// `chats` is the upstream tab: its details carry the split view and the unread badge.
-    init(chats: Tab, settings: NavigationStackCoordinator, context: SelectSessionContext) {
+    init(chats: Tab, settings: NavigationStackCoordinator, context: SelectSessionContext, runtime: SelectRuntime) {
         tabs = [.chats: chats,
-                .groups: .init(coordinator: SelectTabPlaceholder.makeRoot(.groups), details: SelectTabKind.groups.makeDetails()),
+                .groups: .init(coordinator: SelectGroupsTab.makeRoot(runtime: runtime, context: context), details: SelectTabKind.groups.makeDetails()),
                 .myGroups: .init(coordinator: SelectTabPlaceholder.makeRoot(.myGroups), details: SelectTabKind.myGroups.makeDetails()),
                 .management: .init(coordinator: SelectTabPlaceholder.makeRoot(.management), details: SelectTabKind.management.makeDetails()),
                 .settings: .init(coordinator: settings, details: SelectTabKind.settings.makeDetails())]

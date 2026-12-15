@@ -19,6 +19,10 @@ final class SelectRuntime {
     @ObservationIgnored var openRoute: ((AppRoute) -> Void)?
     /// The members' power levels of the rooms whose timeline is open, by room ID: the role badges.
     var roomPowerLevels: [String: [String: Int64]] = [:]
+    /// The Select groups the user opened from our lists, by room ID: the join screen shows their backend details.
+    @ObservationIgnored var knownGroups: [String: SelectGroupSummary] = [:]
+    /// The group room to join once its join screen shows («Вступить» on a catalogue card).
+    @ObservationIgnored var pendingJoinRoomID: String?
     
     func startSession(_ context: SelectSessionContext) {
         sessionContext = context
@@ -29,6 +33,8 @@ final class SelectRuntime {
         selectTab = nil
         openRoute = nil
         roomPowerLevels = [:]
+        knownGroups = [:]
+        pendingJoinRoomID = nil
     }
 }
 
@@ -45,4 +51,6 @@ struct SelectSessionContext {
     var notificationSettings: NotificationSettingsProxyProtocol?
     /// Finds or creates the direct chat with someone, for «Написать лично».
     var directChats: SelectDirectChatsProtocol?
+    /// Joins group rooms and uploads covers.
+    var groupRooms: SelectGroupRoomsProtocol?
 }

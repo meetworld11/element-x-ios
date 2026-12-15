@@ -17,8 +17,7 @@ struct SelectJoinRoomAutoAction {
     
     /// The bot of the server `userID` is on: `@select:<server name>`.
     init(userID: String) {
-        let serverName = userID.split(separator: ":", maxSplits: 1).last.map(String.init) ?? ""
-        botUserID = "@select:\(serverName)"
+        botUserID = SelectBot.userID(onServerOf: userID)
     }
     
     /// The action to send `elapsed` seconds after `mode` was reached, `nil` for none (yet).

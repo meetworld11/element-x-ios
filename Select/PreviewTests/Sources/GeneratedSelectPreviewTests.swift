@@ -51,6 +51,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectCityPickerSheet() async throws {
+        for (index, preview) in SelectCityPickerSheet_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectComposer() async throws {
         for (index, preview) in SelectComposer_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -60,6 +67,13 @@ extension SelectPreviewTests {
     @Test
     func selectCounter() async throws {
         for (index, preview) in SelectCounter_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectCreateGroupScreen() async throws {
+        for (index, preview) in SelectCreateGroupScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
@@ -81,6 +95,20 @@ extension SelectPreviewTests {
     @Test
     func selectGroupCard() async throws {
         for (index, preview) in SelectGroupCard_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectGroupInfoScreen() async throws {
+        for (index, preview) in SelectGroupInfoScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectGroupsCatalogScreen() async throws {
+        for (index, preview) in SelectGroupsCatalogScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
@@ -116,6 +144,13 @@ extension SelectPreviewTests {
     @Test
     func selectMessageBubble() async throws {
         for (index, preview) in SelectMessageBubble_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectMyRequestsScreen() async throws {
+        for (index, preview) in SelectMyRequestsScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

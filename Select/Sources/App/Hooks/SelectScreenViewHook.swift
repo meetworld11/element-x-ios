@@ -42,12 +42,15 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             Self.replacement(of: JoinRoomScreen.self) { original in
                 SelectJoinRoomScreen(context: original.context,
                                      original: original,
-                                     autoAction: SelectJoinRoomAutoAction(userID: runtime.sessionContext?.userID ?? ""))
+                                     autoAction: SelectJoinRoomAutoAction(userID: runtime.sessionContext?.userID ?? ""),
+                                     runtime: runtime)
             },
             Self.replacement(of: RoomDetailsScreen.self) { original in
-                // Groups get their own screen with the admin tools (P4.4).
+                // A group's admin keeps the upstream screen until the group tools (P4.4).
                 if original.context.viewState.isDirect {
                     AnyView(SelectRoomDetailsScreen(context: original.context))
+                } else if !original.context.viewState.canEditBaseInfo {
+                    AnyView(SelectGroupInfoScreen(context: original.context, group: runtime.knownGroups[original.context.viewState.details.id]))
                 } else {
                     AnyView(original)
                 }

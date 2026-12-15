@@ -1,0 +1,102 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+import XCTest
+
+@MainActor
+final class SelectGroupsUITests: XCTestCase {
+    func testCitySelection() async throws {
+        let app = SelectApplication.launch(.citySelection)
+        openGroupsTab(app)
+        XCTAssertTrue(app.staticTexts["Москва — книжный клуб"].waitForExistence(timeout: 10))
+        
+        app.buttons[SelectA11yIdentifiers.cityChip].tap()
+        XCTAssertTrue(app.staticTexts["Мои города"].waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 1)
+        app.buttons["Убрать Дубай из моих городов"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Добавить Дубай в мои города"].firstMatch.waitForExistence(timeout: 5))
+        app.staticTexts["Дубай"].firstMatch.tap()
+        
+        XCTAssertTrue(app.staticTexts["Дубай — выходные"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Москва — книжный клуб"].exists)
+        try await app.assertScreenshot(step: 2)
+    }
+    
+    func testOpenGroupJoinLeave() async throws {
+        let app = SelectApplication.launch(.openGroupJoinLeave)
+        openGroupsTab(app)
+        let join = app.buttons["Вступить"].firstMatch
+        XCTAssertTrue(join.waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 1)
+        join.tap()
+        
+        // In the group's chat, then its info.
+        XCTAssertTrue(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 20))
+        app.buttons[SelectA11yIdentifiers.roomHeader].tap()
+        let leave = app.buttons["Покинуть группу"]
+        XCTAssertTrue(leave.waitForExistence(timeout: 10))
+        leave.tap()
+        XCTAssertTrue(app.staticTexts["Покинуть группу?"].waitForExistence(timeout: 5))
+        app.buttons["Покинуть"].tap()
+        XCTAssertFalse(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 5))
+    }
+    
+    func testClosedGroupKnock() async throws {
+        let app = SelectApplication.launch(.closedGroupKnock)
+        openGroupsTab(app)
+        let closedGroup = app.staticTexts["Ужины в центре"]
+        XCTAssertTrue(closedGroup.waitForExistence(timeout: 10))
+        closedGroup.tap()
+        
+        let request = app.buttons[SelectA11yIdentifiers.groupRequest]
+        XCTAssertTrue(request.waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 1)
+        request.tap()
+        XCTAssertTrue(app.staticTexts["Запрос отправлен, ждём ответа админа"].waitForExistence(timeout: 10))
+        
+        // «Мои запросы» has it.
+        app.navigationBars.buttons.firstMatch.tap()
+        openGroupsTab(app)
+        app.buttons[SelectA11yIdentifiers.myRequests].tap()
+        XCTAssertTrue(app.staticTexts["Ужины в центре"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Запрос отправлен, ждём ответа админа"].exists)
+        try await app.assertScreenshot(step: 2)
+        app.navigationBars.buttons.firstMatch.tap()
+        
+        // A rejected group says when asking again is possible.
+        app.staticTexts["Москва — утренние прогулки"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Снова можно после")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Отправить запрос"].isEnabled)
+    }
+    
+    func testCreateGroup() async throws {
+        let app = SelectApplication.launch(.createGroup, environment: ["SELECT_UI_TESTS_ROLE": "admin"])
+        openGroupsTab(app)
+        let create = app.buttons[SelectA11yIdentifiers.createGroup]
+        XCTAssertTrue(create.waitForExistence(timeout: 10))
+        create.tap()
+        
+        let name = app.textFields[SelectA11yIdentifiers.createGroupName]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Ужины на Тверской")
+        app.buttons[SelectA11yIdentifiers.createGroupCity].tap()
+        app.staticTexts["Москва"].firstMatch.tap()
+        app.buttons["Закрытая"].tap()
+        try await app.assertScreenshot(step: 1)
+        app.buttons[SelectA11yIdentifiers.createGroupSubmit].tap()
+        
+        XCTAssertTrue(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 20), "The new group's chat opens")
+    }
+    
+    // MARK: - Helpers
+    
+    private func openGroupsTab(_ app: XCUIApplication) {
+        let tab = app.buttons[SelectA11yIdentifiers.tabGroups]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30))
+        tab.tap()
+    }
+}

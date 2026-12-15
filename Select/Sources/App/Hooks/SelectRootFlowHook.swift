@@ -28,7 +28,9 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
                                                       role: role,
                                                       notificationSettings: userSession.clientProxy.notificationSettings,
                                                       directChats: SelectDirectChats(clientProxy: userSession.clientProxy,
-                                                                                     startChatScreenHook: userSession.userHooks.startChatScreenHook)))
+                                                                                     startChatScreenHook: userSession.userHooks.startChatScreenHook),
+                                                      groupRooms: SelectGroupRooms(clientProxy: userSession.clientProxy,
+                                                                                   userSettings: userSession.userSettings)))
             Task { await refreshRole(userID: userID, apiClient: apiClient, role: role) }
             if let pendingAvatar, pendingAvatar.isPending {
                 Task { await pendingAvatar.upload(using: userSession) }

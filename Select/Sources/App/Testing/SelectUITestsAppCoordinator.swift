@@ -39,6 +39,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         
         // Every scenario starts without Select state from an earlier run; the session's role goes in before it starts.
         UserDefaults.standard.removePersistentDomain(forName: SelectChatListModel.suiteName)
+        UserDefaults.standard.removePersistentDomain(forName: SelectCitiesModel.suiteName)
         roleCache.removeAll()
         roleCache.setRole(role, for: SelectMockFactory.userID)
         SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime,
@@ -54,7 +55,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics:
+        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
+             .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -121,6 +123,10 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                 clientProxy.roomForIdentifierClosure = { _ in .joined(directChat) }
             }
             flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
+        case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                SelectGroupFixtures.install(on: clientProxy, ownUserID: SelectMockFactory.userID, knocked: Self.groupRequests, joined: SelectRoomIDSet())
+            }
         case .messagingBasics:
             if let clientProxy = userSession.clientProxy as? ClientProxyMock {
                 let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID)
@@ -200,6 +206,9 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     /// The backend of a scenario. `otpErrors`: a number ending in 0000 has no WhatsApp; codes `111111` are wrong
     /// and `999999` hit the attempts limit.
+    /// The groups asked for in a scenario: the backend and the rooms see the same requests.
+    private static let groupRequests = SelectRoomIDSet()
+    
     private static func makeAPIClient(for scenario: SelectUITestsScenario) -> SelectAPIClientMock {
         let apiClient = SelectAPIClientMock(.existingUser)
         if let role = ProcessInfo.processInfo.environment["SELECT_UI_TESTS_ROLE"].flatMap(SelectPlatformRole.init(rawValue:)) {
@@ -212,6 +221,12 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions,
              .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics:
             break
+        case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup:
+            SelectGroupFixtures.install(on: apiClient, knocked: groupRequests)
+            apiClient.setMyCitiesClosure = { .success($0) }
+            apiClient.createGroupClosure = { _ in
+                .success(SelectCreatedGroup(groupID: SelectGroupFixtures.joinedGroup.groupID, roomID: SelectGroupFixtures.joinedGroup.roomID))
+            }
         case .newChatContacts:
             // Елена from the fixed address book is on Select.
             let configuration = SelectContract.response(SelectContactsConfiguration.self, of: .contactsConfiguration)

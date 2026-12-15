@@ -2,7 +2,7 @@ input_dir: ../../Resources/
 output_dir: ../../Generated/
 strings:
   - inputs: en.lproj
-    filter: Select.strings
+    filter: Select\.strings(dict)?$
     outputs:
       templatePath: ../../../Tools/SwiftGen/Templates/Strings/structured-swift5-element.stencil
       output: Strings+Select.swift

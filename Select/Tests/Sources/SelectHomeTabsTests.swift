@@ -20,7 +20,8 @@ struct SelectHomeTabsTests {
         let roots = SelectTabRoots(chats: .init(coordinator: NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false)),
                                                 details: .init(tag: .chats, title: "Chats", icon: \.chat, selectedIcon: \.chatSolid)),
                                    settings: NavigationStackCoordinator(),
-                                   context: SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)))
+                                   context: SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)),
+                                   runtime: SelectRuntime())
         
         #expect(roots.tabs(for: role).map(\.details.tag) == expected)
         #expect(SelectTabKind.kinds(for: role).map(\.tag) == expected)

@@ -69,6 +69,15 @@ enum SelectA11yIdentifiers {
     static let tabManagement = "select-tab-management"
     static let tabSettings = "select-tab-settings"
     
+    static let cityChip = "select-groups-city"
+    static let myRequests = "select-groups-my-requests"
+    static let createGroup = "select-groups-create"
+    static let createGroupName = "select-create-group-name"
+    static let createGroupCity = "select-create-group-city"
+    static let createGroupSubmit = "select-create-group-submit"
+    static let groupJoin = "select-group-join"
+    static let groupRequest = "select-group-request"
+    
     /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
     static func role(_ role: String) -> String {
         "select-role-\(role)"

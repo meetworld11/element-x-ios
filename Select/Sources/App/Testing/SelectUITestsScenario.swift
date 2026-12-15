@@ -47,4 +47,12 @@ enum SelectUITestsScenario: String, CaseIterable {
     case dmNoLeave
     /// Send, reply, edit, react and unreact, forward: through the Select composer and timeline.
     case messagingBasics
+    /// The catalogue's city picker: another city, a star for «Мои города».
+    case citySelection
+    /// «Вступить» on an open group's card leads into its chat; «Покинуть группу» from its info.
+    case openGroupJoinLeave
+    /// A request to a closed group, then «Мои запросы»; a rejected group shows when asking again is possible.
+    case closedGroupKnock
+    /// An admin creates a closed group and lands in its chat.
+    case createGroup
 }
