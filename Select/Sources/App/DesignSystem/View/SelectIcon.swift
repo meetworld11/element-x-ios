@@ -12,6 +12,7 @@ enum SelectIcon: String, CaseIterable {
     case archive
     case arrowBendUpLeft = "arrow-bend-up-left"
     case arrowRight = "arrow-right"
+    case arrowUp = "arrow-up"
     case bell
     case bellSlash = "bell-slash"
     case briefcase

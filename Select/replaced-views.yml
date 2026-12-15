@@ -28,6 +28,12 @@ views:
     upstream:
       - ElementX/Sources/Screens/SecureBackup/SecureBackupScreen/View
     replacement: Select/Sources/App/Screens/SecureBackupScreen/View/SelectSecureBackupScreen.swift
+  - type: RoomScreen
+    upstream:
+      - ElementX/Sources/Screens/RoomScreen/View
+      - ElementX/Sources/Screens/RoomScreen/ComposerToolbar/View/ComposerToolbar.swift
+      - ElementX/Sources/Screens/RoomScreen/ComposerToolbar/View/RoomAttachmentPicker.swift
+    replacement: Select/Sources/App/Screens/RoomScreen/View/SelectRoomScreen.swift
   - type: StartChatScreen
     upstream:
       - ElementX/Sources/Screens/StartChatScreen/View

@@ -164,3 +164,8 @@ screens:
     unit: [SelectTimelineItemViewHookTests]
     previews: [SelectTimelineItems]
     ui: "n/a: the timeline scenarios come with the chat screen (P4.2e, messagingBasics)"
+
+  - id: RoomScreen
+    unit: [SelectRoomScreenTests]
+    previews: [SelectRoomScreen]
+    ui: [composerNoPollsLocation, recoveryGateDeepLink]

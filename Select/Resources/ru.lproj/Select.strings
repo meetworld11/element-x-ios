@@ -163,3 +163,8 @@
 "screen_select_timeline_deleted" = "Сообщение удалено";
 "screen_select_timeline_unsupported" = "Сообщение этого типа пока не поддерживается";
 "a11y_select_message_menu" = "Действия с сообщением";
+"screen_select_composer_placeholder" = "Сообщение";
+"screen_select_composer_photos" = "Фото и видео";
+"screen_select_composer_camera" = "Камера";
+"screen_select_composer_file" = "Файл";
+"a11y_select_encrypted" = "Зашифровано";

@@ -205,6 +205,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectRoomScreen() async throws {
+        for (index, preview) in SelectRoomScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectSearchField() async throws {
         for (index, preview) in SelectSearchField_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)

@@ -33,4 +33,8 @@ enum SelectUITestsScenario: String, CaseIterable {
     case swipeActions
     /// «⊕» → «Новый чат»: access to contacts given, or refused with `SELECT_UI_TESTS_CONTACTS=denied`.
     case newChatContacts
+    /// A chat's attachment menu has no polls or locations.
+    case composerNoPollsLocation
+    /// A new account without a recovery key opens a room from a push: the gate covers the room too.
+    case recoveryGateDeepLink
 }

@@ -22,6 +22,8 @@ private struct SelectRecoveryGateModifier: ViewModifier {
     let securityState: CurrentValuePublisher<SessionSecurityState, Never>?
     let perform: (SelectRecoveryGateAction) -> Void
     @State private var state = SelectRecoveryGateState.hidden
+    /// Whether this gate hid the tab bar, so it only shows again what it hid: screens like a room hide it themselves.
+    @State private var tabBarHider = TabBarHider()
     
     func body(content: Content) -> some View {
         content
@@ -35,10 +37,7 @@ private struct SelectRecoveryGateModifier: ViewModifier {
             // The tab root sets the tab bar's visibility and wins over `.toolbar(_:for: .tabBar)` from here,
             // so the gate hides it on the tab bar controller itself (spike P4.1c).
             .introspect(.tabView, on: .supportedVersions, scope: .ancestor) { tabBarController in
-                let isGated = state != .hidden
-                if tabBarController.isTabBarHidden != isGated {
-                    tabBarController.setTabBarHidden(isGated, animated: false)
-                }
+                tabBarHider.update(tabBarController, isGated: state != .hidden)
             }
             .onReceive(securityState?.receive(on: DispatchQueue.main).eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { newValue in
                 state = SelectRecoveryGateState(newValue)
@@ -48,6 +47,21 @@ private struct SelectRecoveryGateModifier: ViewModifier {
                     state = SelectRecoveryGateState(securityState.value)
                 }
             }
+    }
+}
+
+/// Hides the tab bar while gated and shows it again only if it hid it.
+private final class TabBarHider {
+    private var didHide = false
+    
+    func update(_ tabBarController: UITabBarController, isGated: Bool) {
+        if isGated, !tabBarController.isTabBarHidden {
+            tabBarController.setTabBarHidden(true, animated: false)
+            didHide = true
+        } else if !isGated, didHide {
+            tabBarController.setTabBarHidden(false, animated: false)
+            didHide = false
+        }
     }
 }
 

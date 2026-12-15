@@ -22,6 +22,8 @@ internal nonisolated enum SL10n {
   internal static var a11yRead: String { return SL10n.tr("Select", "a11y_read") }
   /// Record a voice message
   internal static var a11yRecordVoice: String { return SL10n.tr("Select", "a11y_record_voice") }
+  /// Encrypted
+  internal static var a11ySelectEncrypted: String { return SL10n.tr("Select", "a11y_select_encrypted") }
   /// Message actions
   internal static var a11ySelectMessageMenu: String { return SL10n.tr("Select", "a11y_select_message_menu") }
   /// Send
@@ -132,6 +134,14 @@ internal nonisolated enum SL10n {
   internal static var screenSelectChatsEmptyTitle: String { return SL10n.tr("Select", "screen_select_chats_empty_title") }
   /// Pinned
   internal static var screenSelectChatsPinned: String { return SL10n.tr("Select", "screen_select_chats_pinned") }
+  /// Camera
+  internal static var screenSelectComposerCamera: String { return SL10n.tr("Select", "screen_select_composer_camera") }
+  /// File
+  internal static var screenSelectComposerFile: String { return SL10n.tr("Select", "screen_select_composer_file") }
+  /// Photos and videos
+  internal static var screenSelectComposerPhotos: String { return SL10n.tr("Select", "screen_select_composer_photos") }
+  /// Message
+  internal static var screenSelectComposerPlaceholder: String { return SL10n.tr("Select", "screen_select_composer_placeholder") }
   /// When groups appear in your cities, they'll be here.
   internal static var screenSelectGroupsEmptyMessage: String { return SL10n.tr("Select", "screen_select_groups_empty_message") }
   /// No groups yet

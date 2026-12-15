@@ -238,9 +238,9 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
     func toPresentable() -> AnyView {
         let composerToolbar = ComposerToolbar(context: composerViewModel.context)
         
-        return AnyView(RoomScreen(context: roomViewModel.context,
-                                  timelineContext: timelineViewModel.context,
-                                  composerToolbar: composerToolbar))
+        return RoomScreen(context: roomViewModel.context,
+                          timelineContext: timelineViewModel.context,
+                          composerToolbar: composerToolbar).screenOverridable()
     }
 }
 

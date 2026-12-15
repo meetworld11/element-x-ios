@@ -36,6 +36,9 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             Self.replacement(of: SecureBackupScreen.self) { original in
                 SelectSecureBackupScreen(context: original.context)
             },
+            Self.replacement(of: RoomScreen.self) { original in
+                Self.roomScreen(replacing: original, runtime: runtime)
+            },
             Self.replacement(of: StartChatScreen.self) { original in
                 if let session = runtime.sessionContext {
                     AnyView(SelectStartChatScreen(context: original.context,
@@ -55,6 +58,19 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                 }
             }
         ])
+    }
+    
+    /// The Select room screen on the upstream view models, read from the upstream view.
+    @MainActor static func roomScreen(replacing original: RoomScreen, runtime: SelectRuntime) -> AnyView {
+        guard let context = SelectMirror.observedObject("context", of: original, as: RoomScreenViewModelType.Context.self),
+              let timelineContext = SelectMirror.observedObject("timelineContext", of: original, as: TimelineViewModelType.Context.self) else {
+            MXLog.error("RoomScreen's view models moved, showing the upstream room screen.")
+            return AnyView(original)
+        }
+        return AnyView(SelectRoomScreen(context: context,
+                                        timelineContext: timelineContext,
+                                        composerContext: original.composerToolbar.context,
+                                        runtime: runtime))
     }
     
     /// A typed replacement factory for the upstream view `Original`.

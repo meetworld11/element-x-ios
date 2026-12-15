@@ -37,6 +37,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectRemoteLogoutScreen_Previews": SelectRemoteLogoutScreen_Previews.self,
         "SelectRoleBadge_Previews": SelectRoleBadge_Previews.self,
         "SelectRoleScreen_Previews": SelectRoleScreen_Previews.self,
+        "SelectRoomScreen_Previews": SelectRoomScreen_Previews.self,
         "SelectSearchField_Previews": SelectSearchField_Previews.self,
         "SelectSectionHeader_Previews": SelectSectionHeader_Previews.self,
         "SelectSecureBackupScreen_Previews": SelectSecureBackupScreen_Previews.self,

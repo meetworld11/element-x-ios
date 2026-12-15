@@ -54,7 +54,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts:
+        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -93,7 +93,9 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     /// Starts with no live session, then restores one the way `UserSessionManager` does at launch.
     private func startRestoreSession() {
-        let mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
+        var mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
+        // A new account without a recovery key opens a room from a push.
+        mockFactory.recoveryState = scenario == .recoveryGateDeepLink ? .disabled : .enabled
         let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID)
         
         let callbacks = PassthroughSubject<UserSessionManagerCallback, Never>()
@@ -109,6 +111,10 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         userSessionManager.sessionsPublisher = .init([userSession])
         userSessionManager.userIDs = [userSession.clientProxy.userID]
         callbacks.send(.didRestoreSession(userID: userSession.clientProxy.userID))
+        
+        if scenario == .recoveryGateDeepLink {
+            flowCoordinator.handleAppRoute(.room(roomID: "1", via: []), animated: false)
+        }
     }
     
     /// Starts signed out on the Select sign-in; a JWT login adds the populated mock session.
@@ -161,7 +167,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                                                                         canMessage: profile.canMessage))
         }
         switch scenario {
-        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions:
+        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions, .composerNoPollsLocation, .recoveryGateDeepLink:
             break
         case .newChatContacts:
             // Елена from the fixed address book is on Select.

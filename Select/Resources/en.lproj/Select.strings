@@ -163,3 +163,8 @@
 "screen_select_timeline_deleted" = "Message deleted";
 "screen_select_timeline_unsupported" = "This kind of message isn't supported yet";
 "a11y_select_message_menu" = "Message actions";
+"screen_select_composer_placeholder" = "Message";
+"screen_select_composer_photos" = "Photos and videos";
+"screen_select_composer_camera" = "Camera";
+"screen_select_composer_file" = "File";
+"a11y_select_encrypted" = "Encrypted";

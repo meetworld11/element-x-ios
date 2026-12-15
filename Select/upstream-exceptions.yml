@@ -118,6 +118,13 @@ modified:
     hook_lines:
       - TimelineItemViewHooks
 
+  - path: ElementX/Sources/Screens/RoomScreen/RoomScreenCoordinator.swift
+    reason: "Replaces the view (Figma «Группа (чат)», «Личный чат»): Select header and composer, no polls or locations."
+    max_changed_lines: 6
+    hook_lines:
+      - .screenOverridable()
+      - RoomScreen(context
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.

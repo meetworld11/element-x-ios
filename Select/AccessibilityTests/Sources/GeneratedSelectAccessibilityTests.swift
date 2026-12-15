@@ -117,6 +117,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectRoleScreen_Previews")
     }
 
+    func testSelectRoomScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectRoomScreen_Previews")
+    }
+
     func testSelectSearchField() async throws {
         try await performAccessibilityAudit(named: "SelectSearchField_Previews")
     }
