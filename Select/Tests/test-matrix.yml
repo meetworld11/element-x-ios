@@ -169,6 +169,10 @@ screens:
     unit: [SelectRoomScreenTests]
     previews: [SelectRoomScreen]
     ui: [composerNoPollsLocation, recoveryGateDeepLink]
+  - id: RoomDetailsScreen
+    unit: "n/a: no logic of its own, the upstream view model's actions"
+    previews: [SelectRoomDetailsScreen]
+    ui: [dmNoLeave]
   - id: JoinRoomScreen
     unit: [SelectJoinRoomAutoActionTests]
     previews: [SelectJoinRoomScreen]

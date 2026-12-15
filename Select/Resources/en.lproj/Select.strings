@@ -176,3 +176,8 @@
 "screen_select_join_opening" = "Opening the chat…";
 "screen_select_join_failed" = "The chat didn't open. Try again or decline the invite.";
 "action_select_decline" = "Decline";
+"action_select_call" = "Call";
+"action_select_unmute" = "Unmute";
+"action_select_block" = "Block";
+"action_select_unblock" = "Unblock";
+"screen_select_dm_details_media" = "Media and files";

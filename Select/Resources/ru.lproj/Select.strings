@@ -176,3 +176,8 @@
 "screen_select_join_opening" = "Открываем чат…";
 "screen_select_join_failed" = "Не получилось открыть чат. Повторите или отклоните приглашение.";
 "action_select_decline" = "Отклонить";
+"action_select_call" = "Позвонить";
+"action_select_unmute" = "Со звуком";
+"action_select_block" = "Заблокировать";
+"action_select_unblock" = "Разблокировать";
+"screen_select_dm_details_media" = "Медиа и файлы";

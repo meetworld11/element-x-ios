@@ -36,6 +36,10 @@ internal nonisolated enum SL10n {
   internal static var actionOpen: String { return SL10n.tr("Select", "action_open") }
   /// Allow access
   internal static var actionSelectAllowAccess: String { return SL10n.tr("Select", "action_select_allow_access") }
+  /// Block
+  internal static var actionSelectBlock: String { return SL10n.tr("Select", "action_select_block") }
+  /// Call
+  internal static var actionSelectCall: String { return SL10n.tr("Select", "action_select_call") }
   /// Cancel
   internal static var actionSelectCancel: String { return SL10n.tr("Select", "action_select_cancel") }
   /// Close
@@ -104,6 +108,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectTheyDontMatch: String { return SL10n.tr("Select", "action_select_they_dont_match") }
   /// They match
   internal static var actionSelectTheyMatch: String { return SL10n.tr("Select", "action_select_they_match") }
+  /// Unblock
+  internal static var actionSelectUnblock: String { return SL10n.tr("Select", "action_select_unblock") }
   /// Unmute
   internal static var actionSelectUnmute: String { return SL10n.tr("Select", "action_select_unmute") }
   /// Unpin
@@ -154,6 +160,8 @@ internal nonisolated enum SL10n {
   internal static var screenSelectComposerPhotos: String { return SL10n.tr("Select", "screen_select_composer_photos") }
   /// Message
   internal static var screenSelectComposerPlaceholder: String { return SL10n.tr("Select", "screen_select_composer_placeholder") }
+  /// Media and files
+  internal static var screenSelectDmDetailsMedia: String { return SL10n.tr("Select", "screen_select_dm_details_media") }
   /// When groups appear in your cities, they'll be here.
   internal static var screenSelectGroupsEmptyMessage: String { return SL10n.tr("Select", "screen_select_groups_empty_message") }
   /// No groups yet

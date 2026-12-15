@@ -43,4 +43,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case writePrivately
     /// An invited direct chat from a stranger opened by its route: it opens without «Принять / Отклонить».
     case strangerFirstMessage
+    /// The details of a direct chat: no leaving, renaming or new avatar.
+    case dmNoLeave
 }

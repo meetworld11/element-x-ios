@@ -88,4 +88,17 @@ final class SelectRoomUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Принять"].exists)
         XCTAssertFalse(app.buttons["Отклонить"].exists)
     }
+    
+    func testDmNoLeave() async throws {
+        let app = SelectApplication.launch(.dmNoLeave)
+        
+        let header = app.buttons[SelectA11yIdentifiers.roomHeader]
+        XCTAssertTrue(header.waitForExistence(timeout: 30))
+        header.tap()
+        XCTAssertTrue(app.buttons["Заблокировать"].waitForExistence(timeout: 10))
+        for title in ["Покинуть", "Покинуть беседу", "Изменить", "Редактировать"] {
+            XCTAssertFalse(app.buttons[title].exists, title)
+        }
+        try await app.assertScreenshot(step: 1)
+    }
 }

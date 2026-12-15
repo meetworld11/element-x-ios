@@ -111,7 +111,7 @@ final class RoomDetailsScreenCoordinator: CoordinatorProtocol {
         if isSpace {
             AnyView(SpaceSettingsScreen(context: viewModel.context))
         } else {
-            AnyView(RoomDetailsScreen(context: viewModel.context))
+            AnyView(RoomDetailsScreen(context: viewModel.context).screenOverridable())
         }
     }
 }

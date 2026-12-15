@@ -15,6 +15,7 @@ enum SelectReplacedViews {
         RoomScreen.self,
         StartChatScreen.self,
         EncryptionResetPasswordScreen.self,
-        JoinRoomScreen.self
+        JoinRoomScreen.self,
+        RoomDetailsScreen.self
     ]
 }

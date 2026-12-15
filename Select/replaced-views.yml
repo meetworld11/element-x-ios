@@ -46,3 +46,7 @@ views:
     upstream:
       - ElementX/Sources/Screens/JoinRoomScreen/View
     replacement: Select/Sources/App/Screens/JoinRoomScreen/View/SelectJoinRoomScreen.swift
+  - type: RoomDetailsScreen
+    upstream:
+      - ElementX/Sources/Screens/RoomDetailsScreen/View
+    replacement: Select/Sources/App/Screens/RoomDetailsScreen/View/SelectRoomDetailsScreen.swift

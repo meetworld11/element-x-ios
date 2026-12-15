@@ -135,6 +135,12 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/Screens/RoomDetailsScreen/RoomDetailsScreenCoordinator.swift
+    reason: "Replaces the view: direct chat details without leaving, renaming or a new avatar (Figma «Профиль пользователя»)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
   - path: ElementX/Sources/Screens/Timeline/TimelineViewModel.swift
     reason: "TimelineScreenHook: no deleting or pinning in direct chats (AC-C5)."
     max_changed_lines: 2

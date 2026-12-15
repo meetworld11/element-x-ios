@@ -44,6 +44,14 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                                      original: original,
                                      autoAction: SelectJoinRoomAutoAction(userID: runtime.sessionContext?.userID ?? ""))
             },
+            Self.replacement(of: RoomDetailsScreen.self) { original in
+                // Groups get their own screen with the admin tools (P4.4).
+                if original.context.viewState.isDirect {
+                    AnyView(SelectRoomDetailsScreen(context: original.context))
+                } else {
+                    AnyView(original)
+                }
+            },
             Self.replacement(of: StartChatScreen.self) { original in
                 if let session = runtime.sessionContext {
                     AnyView(SelectStartChatScreen(context: original.context,
