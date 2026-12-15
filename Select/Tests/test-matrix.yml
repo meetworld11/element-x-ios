@@ -198,7 +198,7 @@ screens:
     previews: [SelectRoomDetailsScreen, SelectGroupInfoScreen]
     ui: [dmNoLeave, openGroupJoinLeave]
   - id: Groups
-    unit: [SelectGroupsTests]
+    unit: [SelectGroupsTests, SelectGroupRoomsTests]
     previews: [SelectGroupsCatalogScreen, SelectCityPickerSheet, SelectMyRequestsScreen, SelectCreateGroupScreen]
     ui: [citySelection, openGroupJoinLeave, closedGroupKnock, createGroup]
   - id: GroupManagement

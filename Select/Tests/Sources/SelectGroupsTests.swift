@@ -114,6 +114,22 @@ struct SelectGroupsTests {
         #expect(apiClient.groupIdCallsCount == 0)
     }
     
+    @Test("A failed group load keeps the catalogue's details")
+    func previewLoadFailure() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.groupIdReturnValue = .failure(.network)
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: apiClient)
+        
+        await model.load()
+        
+        #expect(model.name == "Москва · закрытый клуб")
+        #expect(model.kind == .closed)
+        #expect(model.memberCount == 48)
+        #expect(model.description == nil)
+        #expect(model.reason == nil)
+        #expect(!model.isBlocked)
+    }
+    
     // MARK: - Catalogue
     
     @Test("The card's button follows the user's status and the group type")
@@ -137,6 +153,78 @@ struct SelectGroupsTests {
         #expect(model.groups.map(\.name) == ["Москва · закрытый клуб"])
         #expect(apiClient.groupsCityIDQueryCursorLimitReceivedArguments?.cityID == "moscow")
         #expect(apiClient.groupsCityIDQueryCursorLimitReceivedArguments?.query == "клуб")
+    }
+    
+    @Test("The next page loads once the last group shows, without duplicates; a failure says so")
+    func cataloguePages() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectGroupsCatalogModel(apiClient: apiClient)
+        await model.reload(cityID: nil)
+        let first = try #require(model.groups.last)
+        let notLast = SelectGroupSummary(groupID: "not-last", roomID: "!not-last", kind: .open, name: "Не последняя", cityID: "moscow", memberCount: 1, myStatus: .none)
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: [first, SelectGroupSummary(groupID: "other", roomID: "!other", kind: .open, name: "Другая", cityID: "moscow", memberCount: 1, myStatus: .none)]))
+        
+        await model.loadMore(after: notLast, cityID: nil)
+        #expect(model.groups.count == 1, "Only the last group loads more")
+        await model.loadMore(after: first, cityID: nil)
+        #expect(model.groups.map(\.groupID) == [first.groupID, "other"])
+        
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .failure(.network)
+        await model.reload(cityID: "moscow")
+        #expect(model.state == .failed)
+    }
+    
+    @Test("Cities come by letter and the search, the chosen one is remembered for the user")
+    func cities() async {
+        let defaults = UserDefaults(suiteName: "SelectGroupsTests.cities") ?? .standard
+        defaults.removePersistentDomain(forName: "SelectGroupsTests.cities")
+        let model = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults)
+        #expect(model.selectedCityName == "Все города")
+        
+        await model.load()
+        
+        #expect(model.totalGroupCount == 15)
+        #expect(model.sections(matching: "").map(\.letter) == ["Д", "М"])
+        #expect(model.sections(matching: "мос").flatMap(\.cities).map(\.id) == ["moscow"])
+        #expect(model.myCities.map(\.id) == ["moscow", "dubai"])
+        model.select("dubai")
+        #expect(model.selectedCityName == "Дубай")
+        #expect(SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults).selectedCityID == "dubai")
+    }
+    
+    @Test("My cities reorder; a refused save keeps the old order; a failed load says so")
+    func reorderCities() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.setMyCitiesClosure = { .success($0) }
+        let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false)
+        await model.load()
+        
+        await model.moveMyCities(from: [1], to: 0)
+        #expect(model.myCityIDs == ["dubai", "moscow"])
+        
+        apiClient.setMyCitiesClosure = { _ in .failure(.network) }
+        await model.moveMyCities(from: [1], to: 0)
+        #expect(model.myCityIDs == ["dubai", "moscow"])
+        
+        apiClient.citiesReturnValue = .failure(.network)
+        await model.load()
+        #expect(model.hasFailed)
+    }
+    
+    @Test("A refused group creation says so")
+    func createFailure() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.createGroupReturnValue = .failure(.network)
+        let rooms = GroupRoomsMock(joinedRoomIDs: [])
+        let model = SelectCreateGroupModel(apiClient: apiClient, groupRooms: rooms)
+        model.name = "Ужины"
+        model.cityID = "moscow"
+        model.description = " Встречи "
+        model.coverData = Data([1])
+        
+        #expect(await model.create() == nil)
+        #expect(model.state == .failed)
+        #expect(apiClient.createGroupReceivedRequest?.description == "Встречи")
     }
     
     @Test("A star adds the city to my cities and takes it out, saved on the backend")

@@ -73,6 +73,10 @@ final class SelectGroupManagementModel {
         name = info.displayName ?? group?.name ?? ""
         topic = info.topic ?? group?.description ?? ""
         cityID = group?.cityID
+        update(roomProxy.membersPublisher.value)
+        if case .loaded(let requests) = roomProxy.knockRequestsStatePublisher.value {
+            self.requests = requests.map(Request.init)
+        }
         
         roomProxy.membersPublisher
             .receive(on: DispatchQueue.main)

@@ -19,4 +19,32 @@ struct SelectTimelineItemViewHookTests {
         #expect(TimelineItemViewHooks.hook is SelectTimelineItemViewHook)
         ScreenViewHooks.reset()
     }
+    
+    @Test("Messages, system rows and the types Select doesn't draw each get a Select view")
+    func views() {
+        let hook = SelectTimelineItemViewHook(runtime: SelectRuntime())
+        let olga = TimelineItemSender(id: "@olga:select.test", displayName: "Ольга Соколова")
+        let types: [RoomTimelineItemType] = [
+            .separator(.init(id: .virtual(uniqueID: .init("separator")), timestamp: .mock)),
+            .text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
+                                       sender: olga, content: .init(body: "Привет"))),
+            .notice(NoticeRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
+                                           sender: olga, content: .init(body: "Уведомление"))),
+            .emote(EmoteRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
+                                         sender: olga, content: .init(body: "машет"))),
+            .state(StateRoomTimelineItem(id: .randomEvent, body: "Ирина вступила", timestamp: .mock, isOutgoing: false,
+                                         isEditable: false, canBeRepliedTo: false, sender: olga)),
+            .redacted(RedactedRoomTimelineItem(id: .randomEvent, body: "", timestamp: .mock, isOutgoing: false, isEditable: false,
+                                               canBeRepliedTo: false, sender: olga)),
+            .unsupported(UnsupportedRoomTimelineItem(id: .randomEvent, body: "", eventType: "m.custom", error: "",
+                                                     timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true, sender: olga)),
+            .location(LocationRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: true, isEditable: false, canBeRepliedTo: true,
+                                               sender: olga, content: .init(body: "Геолокация")))
+        ]
+        
+        for type in types {
+            let view = hook.view(for: RoomTimelineItemViewState(type: type, groupStyle: .single), original: AnyView(EmptyView()))
+            _ = ImageRenderer(content: view.environment(\.timelineContext, TimelineViewModel.mock.context)).uiImage
+        }
+    }
 }

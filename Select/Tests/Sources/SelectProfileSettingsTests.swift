@@ -41,6 +41,38 @@ struct SelectProfileSettingsTests {
         #expect(request.reason == "minor")
     }
     
+    @Test("A complaint goes to the backend; a refused one says so", arguments: [true, false])
+    func reportSend(isAccepted: Bool) async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        if !isAccepted {
+            apiClient.createComplaintAttachmentsReturnValue = .failure(.network)
+        }
+        let model = SelectReportModel(target: .init(targetUserID: "@bob:select.test"), apiClient: apiClient)
+        await model.send()
+        #expect(apiClient.createComplaintAttachmentsCallsCount == 0, "No reason, nothing sent")
+        model.reason = .fraud
+        
+        await model.send()
+        
+        #expect(model.state == (isAccepted ? .sent : .failed))
+        #expect(apiClient.createComplaintAttachmentsReceivedArguments?.complaint.reason == "fraud")
+        #expect(SelectReportModel.Reason.allCases.allSatisfy { !$0.title.isEmpty })
+    }
+    
+    @Test("A refused policy keeps the old one")
+    func dmPolicyFailure() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = makeDMPolicyModel(apiClient: apiClient)
+        await model.load()
+        let saved = model.policy
+        apiClient.setDMPolicyReturnValue = .failure(.network)
+        
+        await model.select(.sharedGroups)
+        
+        #expect(model.policy == saved)
+        #expect(model.hasFailed)
+    }
+    
     // MARK: - Who can message me (AC-C21)
     
     @Test("Choosing a policy saves it; «Только контакты» matches the address book at once")
