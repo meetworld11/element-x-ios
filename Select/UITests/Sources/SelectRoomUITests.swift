@@ -80,4 +80,12 @@ final class SelectRoomUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Да, буду в 19:30"].waitForExistence(timeout: 10), "The direct chat with Ольга is open")
         XCTAssertFalse(app.buttons["Написать лично"].exists, "The direct chat has no «Написать лично»")
     }
+    
+    func testStrangerFirstMessage() {
+        let app = SelectApplication.launch(.strangerFirstMessage)
+        
+        XCTAssertTrue(app.staticTexts["Да, буду в 19:30"].waitForExistence(timeout: 30), "The direct chat opens by itself")
+        XCTAssertFalse(app.buttons["Принять"].exists)
+        XCTAssertFalse(app.buttons["Отклонить"].exists)
+    }
 }

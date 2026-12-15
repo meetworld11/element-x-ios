@@ -41,6 +41,15 @@ enum SelectTimelineFixtures {
     
     static let olgaID = "@olga:select.test"
     
+    /// An invite to a direct chat from Анна, a stranger.
+    @MainActor
+    static func directChatInvite(id: String) -> InvitedRoomProxyMock {
+        let anna = RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: "Анна Смирнова", membership: .join))
+        let room = InvitedRoomProxyMock(.init(id: id, name: "Анна Смирнова", members: [anna], inviter: anna))
+        (room.info as? RoomInfoProxyMock)?.isDirect = true
+        return room
+    }
+    
     static func message(_ body: String, sender: String, senderName: String? = nil, isOwn: Bool, sentAgo: TimeInterval = 60) -> EventTimelineItem {
         let content = TimelineItemContent.msgLike(content: .init(kind: .message(content: .init(msgType: .text(content: .init(body: body, formatted: nil)),
                                                                                                body: body,

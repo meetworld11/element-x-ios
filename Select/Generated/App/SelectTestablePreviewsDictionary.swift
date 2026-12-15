@@ -22,6 +22,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectGroupCard_Previews": SelectGroupCard_Previews.self,
         "SelectHomeScreen_Previews": SelectHomeScreen_Previews.self,
         "SelectIdentityConfirmationScreen_Previews": SelectIdentityConfirmationScreen_Previews.self,
+        "SelectJoinRoomScreen_Previews": SelectJoinRoomScreen_Previews.self,
         "SelectListRow_Previews": SelectListRow_Previews.self,
         "SelectMessageBubble_Previews": SelectMessageBubble_Previews.self,
         "SelectNavigationBar_Previews": SelectNavigationBar_Previews.self,

@@ -100,6 +100,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectJoinRoomScreen() async throws {
+        for (index, preview) in SelectJoinRoomScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectListRow() async throws {
         for (index, preview) in SelectListRow_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)

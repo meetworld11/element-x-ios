@@ -173,3 +173,6 @@
 "action_select_edit" = "Edit";
 "action_select_report" = "Report";
 "action_select_copy_message" = "Copy";
+"screen_select_join_opening" = "Opening the chat…";
+"screen_select_join_failed" = "The chat didn't open. Try again or decline the invite.";
+"action_select_decline" = "Decline";

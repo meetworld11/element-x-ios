@@ -78,6 +78,6 @@ final class JoinRoomScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(JoinRoomScreen(context: viewModel.context))
+        AnyView(JoinRoomScreen(context: viewModel.context).screenOverridable())
     }
 }

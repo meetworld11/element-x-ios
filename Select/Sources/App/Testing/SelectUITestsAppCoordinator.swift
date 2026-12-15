@@ -54,7 +54,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately:
+        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -129,6 +129,24 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                 clientProxy.directRoomForUserIDClosure = { $0 == SelectTimelineFixtures.olgaID ? .success("dm") : .success(nil) }
             }
             flowCoordinator.handleAppRoute(.room(roomID: "group", via: []), animated: false)
+        case .strangerFirstMessage:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                let invite = SelectTimelineFixtures.directChatInvite(id: "dm")
+                let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID)
+                let joins = JoinCounter()
+                clientProxy.roomPreviewForIdentifierViaReturnValue = .success(RoomPreviewProxyMock.inviteDM(roomID: "dm"))
+                clientProxy.joinRoomViaClosure = { _, _ in
+                    await joins.increment()
+                    return .success(())
+                }
+                clientProxy.joinRoomAliasClosure = { _ in
+                    await joins.increment()
+                    return .success(())
+                }
+                clientProxy.roomForIdentifierClosure = { _ in await joins.count > 0 ? .joined(directChat) : .invited(invite) }
+            }
+            // Like a push or a tap in the list: the route of the invited direct chat.
+            flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
         default:
             break
         }
@@ -184,7 +202,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                                                                         canMessage: profile.canMessage))
         }
         switch scenario {
-        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately:
+        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage:
             break
         case .newChatContacts:
             // Елена from the fixed address book is on Select.
@@ -252,5 +270,14 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                                    userIndicatorController: UserIndicatorControllerMock(),
                                    targetContext: .mock,
                                    authenticationServiceFactory: mockFactory.makeAuthenticationServiceFactory(userSessionManager: userSessionManager))
+    }
+}
+
+/// How many times the app joined a room in a scenario.
+private actor JoinCounter {
+    private(set) var count = 0
+    
+    func increment() {
+        count += 1
     }
 }

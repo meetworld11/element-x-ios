@@ -39,6 +39,11 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             Self.replacement(of: RoomScreen.self) { original in
                 Self.roomScreen(replacing: original, runtime: runtime)
             },
+            Self.replacement(of: JoinRoomScreen.self) { original in
+                SelectJoinRoomScreen(context: original.context,
+                                     original: original,
+                                     autoAction: SelectJoinRoomAutoAction(userID: runtime.sessionContext?.userID ?? ""))
+            },
             Self.replacement(of: StartChatScreen.self) { original in
                 if let session = runtime.sessionContext {
                     AnyView(SelectStartChatScreen(context: original.context,

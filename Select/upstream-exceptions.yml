@@ -129,6 +129,12 @@ modified:
       - .screenOverridable()
       - RoomScreen(context
 
+  - path: ElementX/Sources/Screens/JoinRoomScreen/JoinRoomScreenCoordinator.swift
+    reason: "Replaces the view: a direct chat from a stranger opens without «Принять / Отклонить» (§3.2, AC-C16)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
   - path: ElementX/Sources/Screens/Timeline/TimelineViewModel.swift
     reason: "TimelineScreenHook: no deleting or pinning in direct chats (AC-C5)."
     max_changed_lines: 2

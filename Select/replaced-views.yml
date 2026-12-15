@@ -42,3 +42,7 @@ views:
     upstream:
       - ElementX/Sources/Screens/EncryptionReset/EncryptionResetPasswordScreen/View
     replacement: Select/Sources/App/Screens/EncryptionResetPasswordScreen/View/SelectEncryptionResetPasswordScreen.swift
+  - type: JoinRoomScreen
+    upstream:
+      - ElementX/Sources/Screens/JoinRoomScreen/View
+    replacement: Select/Sources/App/Screens/JoinRoomScreen/View/SelectJoinRoomScreen.swift

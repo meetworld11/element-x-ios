@@ -169,3 +169,7 @@ screens:
     unit: [SelectRoomScreenTests]
     previews: [SelectRoomScreen]
     ui: [composerNoPollsLocation, recoveryGateDeepLink]
+  - id: JoinRoomScreen
+    unit: [SelectJoinRoomAutoActionTests]
+    previews: [SelectJoinRoomScreen]
+    ui: [strangerFirstMessage]

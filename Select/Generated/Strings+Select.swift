@@ -50,6 +50,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectCopy: String { return SL10n.tr("Select", "action_select_copy") }
   /// Copy
   internal static var actionSelectCopyMessage: String { return SL10n.tr("Select", "action_select_copy_message") }
+  /// Decline
+  internal static var actionSelectDecline: String { return SL10n.tr("Select", "action_select_decline") }
   /// Done
   internal static var actionSelectDone: String { return SL10n.tr("Select", "action_select_done") }
   /// Edit
@@ -170,6 +172,10 @@ internal nonisolated enum SL10n {
   internal static var screenSelectIdentityConfirmationReset: String { return SL10n.tr("Select", "screen_select_identity_confirmation_reset") }
   /// Confirm this device
   internal static var screenSelectIdentityConfirmationTitle: String { return SL10n.tr("Select", "screen_select_identity_confirmation_title") }
+  /// The chat didn't open. Try again or decline the invite.
+  internal static var screenSelectJoinFailed: String { return SL10n.tr("Select", "screen_select_join_failed") }
+  /// Opening the chat…
+  internal static var screenSelectJoinOpening: String { return SL10n.tr("Select", "screen_select_join_opening") }
   /// Country code: %1$@, +%2$@
   internal static func screenSelectLoginCountryA11y(_ p1: Any, _ p2: Any) -> String {
     return SL10n.tr("Select", "screen_select_login_country_a11y", String(describing: p1), String(describing: p2))
