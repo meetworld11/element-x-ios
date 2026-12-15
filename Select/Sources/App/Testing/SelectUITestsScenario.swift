@@ -45,4 +45,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case strangerFirstMessage
     /// The details of a direct chat: no leaving, renaming or new avatar.
     case dmNoLeave
+    /// Send, reply, edit, react and unreact, forward: through the Select composer and timeline.
+    case messagingBasics
 }

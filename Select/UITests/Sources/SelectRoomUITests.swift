@@ -101,4 +101,54 @@ final class SelectRoomUITests: XCTestCase {
         }
         try await app.assertScreenshot(step: 1)
     }
+    
+    func testMessagingBasics() async throws {
+        let app = SelectApplication.launch(.messagingBasics)
+        XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.composerField].waitForExistence(timeout: 30))
+        
+        // Text.
+        send("Привет всем", in: app)
+        XCTAssertTrue(app.staticTexts["Привет всем"].waitForExistence(timeout: 10))
+        
+        // Reply.
+        app.staticTexts["Привет! Ты в пятницу на ужине в центре?"].press(forDuration: 1.2)
+        app.buttons["Ответить"].tap()
+        send("Да, приду", in: app)
+        XCTAssertTrue(app.staticTexts["Да, приду"].waitForExistence(timeout: 10))
+        
+        // Edit.
+        app.staticTexts["Да, приду"].press(forDuration: 1.2)
+        app.buttons["Изменить"].tap()
+        // Editing focuses the composer with the text, the cursor at its end.
+        send(" точно", in: app, tappingField: false)
+        XCTAssertTrue(app.staticTexts["Да, приду точно"].waitForExistence(timeout: 10))
+        
+        // React, then take the reaction back.
+        app.staticTexts["Да, буду в 19:30"].press(forDuration: 1.2)
+        app.buttons["👍️"].tap()
+        let pill = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "👍")).firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 1)
+        pill.tap()
+        XCTAssertFalse(pill.waitForExistence(timeout: 2), "The reaction is gone")
+        
+        // Forward to a group, which opens.
+        app.staticTexts["Привет всем"].press(forDuration: 1.2)
+        app.buttons["Переслать"].tap()
+        let room = app.staticTexts["Foundation and Empire"].firstMatch
+        XCTAssertTrue(room.waitForExistence(timeout: 10))
+        room.tap()
+        app.buttons["Отправить"].tap()
+        XCTAssertTrue(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 10))
+    }
+    
+    // MARK: - Helpers
+    
+    private func send(_ text: String, in app: XCUIApplication, tappingField: Bool = true) {
+        if tappingField {
+            app.descendants(matching: .any)[SelectA11yIdentifiers.composerField].tap()
+        }
+        app.typeText(text)
+        app.buttons[SelectA11yIdentifiers.composerSend].tap()
+    }
 }

@@ -17,10 +17,12 @@ enum SelectTimelineFixtures {
         let anna = RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: name, membership: .join))
         let me = RoomMemberProxyMock(with: .init(userID: ownUserID, displayName: "Алиса", membership: .join))
         let room = JoinedRoomProxyMock(.init(id: id, name: name, isDirect: true, members: [anna, me], ownUserID: ownUserID))
-        room.timeline = TimelineProxyMock(.init(timelineItemProvider: FixedTimelineItemProvider(items: [
+        let timeline = TimelineProxyMock(.init())
+        SelectScriptedTimeline(ownUserID: ownUserID, items: [
             message("Привет! Ты в пятницу на ужине в центре?", sender: "@anna:select.test", isOwn: false),
             message("Да, буду в 19:30", sender: ownUserID, isOwn: true)
-        ])))
+        ]).install(on: timeline)
+        room.timeline = timeline
         return room
     }
     
@@ -50,10 +52,17 @@ enum SelectTimelineFixtures {
         return room
     }
     
-    static func message(_ body: String, sender: String, senderName: String? = nil, isOwn: Bool, sentAgo: TimeInterval = 60) -> EventTimelineItem {
+    static func message(_ body: String,
+                        eventID: String? = nil,
+                        sender: String,
+                        senderName: String? = nil,
+                        isOwn: Bool,
+                        isEdited: Bool = false,
+                        reactions: [Reaction] = [],
+                        sentAgo: TimeInterval = 60) -> EventTimelineItem {
         let content = TimelineItemContent.msgLike(content: .init(kind: .message(content: .init(msgType: .text(content: .init(body: body, formatted: nil)),
                                                                                                body: body,
-                                                                                               isEdited: false,
+                                                                                               isEdited: isEdited,
                                                                                                mentions: nil)),
                                                                  inReplyTo: nil,
                                                                  threadRoot: nil,
@@ -63,7 +72,7 @@ enum SelectTimelineFixtures {
         lazyProvider.getShieldsStrictReturnValue = ShieldState.none
         lazyProvider.debugInfoReturnValue = .init(model: "", originalJson: nil, latestEditJson: nil)
         return EventTimelineItem(isRemote: true,
-                                 eventOrTransactionId: .eventId(eventId: "$\(UUID().uuidString)"),
+                                 eventOrTransactionId: .eventId(eventId: eventID ?? "$\(UUID().uuidString)"),
                                  sender: sender,
                                  senderProfile: senderName.map { .ready(displayName: $0, displayNameAmbiguous: false, avatarUrl: nil, status: nil, call: nil) } ?? .pending,
                                  forwarder: nil,
@@ -71,7 +80,7 @@ enum SelectTimelineFixtures {
                                  isOwn: isOwn,
                                  isEditable: isOwn,
                                  content: content,
-                                 reactions: [],
+                                 reactions: reactions,
                                  eventTypeRaw: nil,
                                  timestamp: UInt64(Date.now.addingTimeInterval(-sentAgo).timeIntervalSince1970 * 1000),
                                  localSendState: nil,

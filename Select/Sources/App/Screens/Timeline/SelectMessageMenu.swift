@@ -11,6 +11,8 @@ import Foundation
 enum SelectMessageMenu {
     /// How long a message can be edited after it's sent (DMs and groups, enforced by the server too).
     static let editWindow: TimeInterval = 15 * 60
+    /// The quick reactions on top of the menu: as many as its compact row shows.
+    static let quickReactionCount = 4
     
     /// What a direct chat's menu may offer: answer, copy, forward, edit one's own, report someone else's.
     static func isAllowedInDM(_ action: TimelineItemMenuAction) -> Bool {

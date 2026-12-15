@@ -54,7 +54,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave:
+        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -119,6 +119,13 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             if let clientProxy = userSession.clientProxy as? ClientProxyMock {
                 let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID)
                 clientProxy.roomForIdentifierClosure = { _ in .joined(directChat) }
+            }
+            flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
+        case .messagingBasics:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID)
+                let group = SelectTimelineFixtures.group(id: "group", ownUserID: SelectMockFactory.userID)
+                clientProxy.roomForIdentifierClosure = { $0 == "dm" ? .joined(directChat) : .joined(group) }
             }
             flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
         case .writePrivately:
@@ -203,7 +210,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         }
         switch scenario {
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions,
-             .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave:
+             .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics:
             break
         case .newChatContacts:
             // Елена from the fixed address book is on Select.

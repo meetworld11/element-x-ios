@@ -49,7 +49,18 @@ struct SelectTimelineMessage<Content: View>: View {
                 .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous))
                 .contextMenu {
                     // Never `actionMenuInfo`: the upstream sheet would bring back the actions Select removes.
-                    ForEach(menuActions) { action in
+                    let menu = upstreamMenu
+                    if let reactions = menu?.reactions.prefix(SelectMessageMenu.quickReactionCount), !reactions.isEmpty {
+                        ControlGroup {
+                            ForEach(reactions, id: \.key) { reaction in
+                                Button(reaction.key) {
+                                    context?.send(viewAction: .toggleReaction(key: reaction.key, itemID: item.id))
+                                }
+                            }
+                        }
+                        .controlGroupStyle(.compactMenu)
+                    }
+                    ForEach(SelectMessageMenu.actions(from: menu, for: item, isDM: isDM)) { action in
                         Button(role: action.isDestructive ? .destructive : nil) {
                             context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
                         } label: {
@@ -73,20 +84,19 @@ struct SelectTimelineMessage<Content: View>: View {
         }
     }
     
-    /// The upstream menu narrowed by `SelectMessageMenu`.
-    private var menuActions: [TimelineItemMenuAction] {
-        guard let viewState = context?.viewState else { return [] }
-        let upstream = TimelineItemMenuActionProvider(timelineItem: item,
-                                                      canCurrentUserSendMessage: viewState.canCurrentUserSendMessage,
-                                                      canCurrentUserRedactSelf: viewState.canCurrentUserRedactSelf,
-                                                      canCurrentUserRedactOthers: viewState.canCurrentUserRedactOthers,
-                                                      canCurrentUserPin: viewState.canCurrentUserPin,
-                                                      pinnedEventIDs: viewState.pinnedEventIDs,
-                                                      isViewSourceEnabled: viewState.isViewSourceEnabled,
-                                                      areThreadsEnabled: viewState.areThreadsEnabled,
-                                                      timelineKind: viewState.timelineKind,
-                                                      emojiProvider: viewState.emojiProvider).makeActions()
-        return SelectMessageMenu.actions(from: upstream, for: item, isDM: isDM)
+    /// The upstream menu, narrowed by `SelectMessageMenu` when shown.
+    private var upstreamMenu: TimelineItemMenuActions? {
+        guard let viewState = context?.viewState else { return nil }
+        return TimelineItemMenuActionProvider(timelineItem: item,
+                                              canCurrentUserSendMessage: viewState.canCurrentUserSendMessage,
+                                              canCurrentUserRedactSelf: viewState.canCurrentUserRedactSelf,
+                                              canCurrentUserRedactOthers: viewState.canCurrentUserRedactOthers,
+                                              canCurrentUserPin: viewState.canCurrentUserPin,
+                                              pinnedEventIDs: viewState.pinnedEventIDs,
+                                              isViewSourceEnabled: viewState.isViewSourceEnabled,
+                                              areThreadsEnabled: viewState.areThreadsEnabled,
+                                              timelineKind: viewState.timelineKind,
+                                              emojiProvider: viewState.emojiProvider).makeActions()
     }
     
     private var isDM: Bool {
