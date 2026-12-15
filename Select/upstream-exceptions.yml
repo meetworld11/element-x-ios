@@ -77,7 +77,7 @@ modified:
       - .screenOverridable()
 
   - path: ElementX/Sources/Screens/SecureBackup/SecureBackupScreen/SecureBackupScreenCoordinator.swift
-    reason: Replaces the view (Figma «Безопасность»): no switch to turn key storage off, the key is mandatory.
+    reason: "Replaces the view (Figma «Безопасность»): no switch to turn key storage off, the key is mandatory."
     max_changed_lines: 2
     hook_lines:
       - .screenOverridable()
