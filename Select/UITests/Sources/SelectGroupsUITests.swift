@@ -58,13 +58,13 @@ final class SelectGroupsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Запрос отправлен, ждём ответа админа"].waitForExistence(timeout: 10))
         
         // «Мои запросы» has it.
-        app.navigationBars.buttons.firstMatch.tap()
+        app.goBack()
         openGroupsTab(app)
         app.buttons[SelectA11yIdentifiers.myRequests].tap()
         XCTAssertTrue(app.staticTexts["Ужины в центре"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Запрос отправлен, ждём ответа админа"].exists)
         try await app.assertScreenshot(step: 2)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.goBack()
         
         // A rejected group says when asking again is possible.
         app.staticTexts["Москва — утренние прогулки"].tap()
@@ -82,9 +82,9 @@ final class SelectGroupsUITests: XCTestCase {
         let name = app.textFields[SelectA11yIdentifiers.createGroupName]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
-        name.typeText("Ужины на Тверской")
+        name.typeText("Ужины на Тверской\n")
         app.buttons[SelectA11yIdentifiers.createGroupCity].tap()
-        app.staticTexts["Москва"].firstMatch.tap()
+        app.buttons["Москва"].firstMatch.tap()
         app.buttons["Закрытая"].tap()
         try await app.assertScreenshot(step: 1)
         app.buttons[SelectA11yIdentifiers.createGroupSubmit].tap()

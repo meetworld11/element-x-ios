@@ -114,6 +114,13 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         userSessionManager.sessionsPublisher = .init([userSession])
         userSessionManager.userIDs = [userSession.clientProxy.userID]
         callbacks.send(.didRestoreSession(userID: userSession.clientProxy.userID))
+        // Signing out removes the account, as the real manager does, and leads back to signing in.
+        userSessionManager.logoutUserIDClosure = { userID in
+            userSessionManager.activeSession = nil
+            userSessionManager.sessionsPublisher = .init([])
+            userSessionManager.userIDs = []
+            callbacks.send(.didRemoveAccount(userID: userID, error: nil))
+        }
         
         switch scenario {
         case .recoveryGateDeepLink:

@@ -150,7 +150,15 @@ struct SelectTimelineMessage<Content: View>: View {
     /// A complaint goes to the Select moderators with the messages around it, not to the homeserver.
     private func perform(_ action: TimelineItemMenuAction) {
         guard action == .report, let runtime, let viewState = context?.viewState else {
-            context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+            if case .forward = action {
+                // A sheet presented while the context menu is still closing is dropped by UIKit.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+                }
+            } else {
+                context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+            }
             return
         }
         runtime.reportTarget = SelectReportTarget(targetUserID: item.sender.id,

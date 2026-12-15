@@ -63,13 +63,21 @@ enum SelectGroupFixtures {
         }
         clientProxy.roomPreviewForIdentifierViaClosure = { roomID, _ in
             let group = catalogue.first { $0.roomID == roomID }
-            let preview = RoomPreviewProxyMock(.init(roomID: roomID, canonicalAlias: "", name: group?.name ?? "", topic: group?.description,
+            // The alias carries the room ID: the join screen joins and knocks by alias.
+            let preview = RoomPreviewProxyMock(.init(roomID: roomID, canonicalAlias: "#\(roomID)", name: group?.name ?? "", topic: group?.description,
                                                      avatarURL: "", numJoinedMembers: UInt64(group?.memberCount ?? 0),
                                                      numActiveMembers: UInt64(group?.memberCount ?? 0), membership: nil,
                                                      joinRule: group?.kind == .closed ? .knock : .public))
             return .success(preview)
         }
-        clientProxy.joinRoomAliasClosure = { _ in .success(()) }
+        clientProxy.joinRoomAliasClosure = { alias in
+            await joined.insert(String(alias.dropFirst()))
+            return .success(())
+        }
+        clientProxy.knockRoomAliasMessageClosure = { alias, _ in
+            await knocked.insert(String(alias.dropFirst()))
+            return .success(())
+        }
         clientProxy.joinRoomViaClosure = { roomID, _ in
             await joined.insert(roomID)
             return .success(())

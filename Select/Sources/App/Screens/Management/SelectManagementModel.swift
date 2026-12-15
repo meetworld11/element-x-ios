@@ -99,7 +99,14 @@ final class SelectManagementModel {
     func addCity(name: String) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
-        await handle(apiClient.adminCreateCity(id: Self.cityID(for: name), name: name, visible: true)) { self.cities.append($0) }
+        await handle(apiClient.adminCreateCity(id: Self.cityID(for: name), name: name, visible: true)) { city in
+            // The backend answers an existing ID with that city: show it once.
+            if let index = self.cities.firstIndex(where: { $0.id == city.id }) {
+                self.cities[index] = city
+            } else {
+                self.cities.append(city)
+            }
+        }
     }
     
     func setVisible(_ visible: Bool, of city: SelectAdminCity) async {
@@ -116,7 +123,8 @@ final class SelectManagementModel {
     static func cityID(for name: String) -> String {
         let latin = name.applyingTransform(.toLatin, reverse: false)?.applyingTransform(.stripDiacritics, reverse: false) ?? name
         return latin.lowercased()
-            .map { $0.isLetter || $0.isNumber ? String($0) : "-" }
+            // ASCII only: transliteration leaves marks like the soft sign's «ʹ».
+            .map { $0.isASCII && ($0.isLetter || $0.isNumber) ? String($0) : "-" }
             .joined()
             .split(separator: "-")
             .joined(separator: "-")

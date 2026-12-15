@@ -56,3 +56,15 @@ extension XCUIApplication {
         }
     }
 }
+
+extension XCUIApplication {
+    /// Back from a pushed screen: the Select back button in chats, the system one elsewhere.
+    func goBack() {
+        let selectBack = buttons["BackButton"].firstMatch
+        if selectBack.exists {
+            selectBack.tap()
+        } else {
+            navigationBars.buttons.element(boundBy: 0).tap()
+        }
+    }
+}

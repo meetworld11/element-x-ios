@@ -26,7 +26,7 @@ final class SelectManagementUITests: XCTestCase {
         try await app.assertScreenshot(step: 1)
         
         open("Пользователи и роли", in: app)
-        XCTAssertTrue(app.staticTexts["@anna_k"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "@anna_k")).firstMatch.waitForExistence(timeout: 10))
         back(app)
         
         open("Жалобы", in: app)
@@ -40,19 +40,20 @@ final class SelectManagementUITests: XCTestCase {
         open("Настройки платформы", in: app)
         XCTAssertTrue(app.staticTexts["Москва"].waitForExistence(timeout: 10))
         app.buttons[SelectA11yIdentifiers.addCity].tap()
-        app.typeText("Тбилиси")
+        app.typeText("Казань")
         app.alerts.buttons["Добавить"].tap()
-        XCTAssertTrue(app.staticTexts["Тбилиси"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Казань"].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 2)
     }
     
     // MARK: - Helpers
     
+    /// The section's row, not the tile with the same title.
     private func open(_ section: String, in app: XCUIApplication) {
-        app.staticTexts[section].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", section)).firstMatch.tap()
     }
     
     private func back(_ app: XCUIApplication) {
-        app.navigationBars.buttons.firstMatch.tap()
+        app.goBack()
     }
 }

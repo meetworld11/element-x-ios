@@ -28,7 +28,11 @@ struct SelectRoomScreen: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if context.viewState.canSendMessage {
+                    // The reply header inside the composer is upstream's and reads the timeline context.
                     SelectComposerToolbar(context: composerContext, ownUserID: runtime.sessionContext?.userID ?? "")
+                        .environmentObject(timelineContext)
+                        .environment(\.timelineContext, timelineContext)
+                        .environment(\.shouldAutomaticallyLoadImages, !timelineContext.viewState.hideTimelineMedia)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)

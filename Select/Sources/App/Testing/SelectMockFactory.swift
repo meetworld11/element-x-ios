@@ -36,6 +36,8 @@ struct SelectMockFactory {
                                                 deviceID: "MOCKCLIENT",
                                                 roomSummaryProvider: RoomSummaryProviderMock(.init(state: .loaded(.mockRooms))),
                                                 recoveryState: needsOnboarding ? .incomplete : recoveryState))
+        // Forwarding lists the rooms from this provider.
+        clientProxy.alternateRoomSummaryProvider = RoomSummaryProviderMock(.init(state: .loaded(.mockRooms)))
         let userSession = UserSessionMock(.init(clientProxy: clientProxy,
                                                 userSettings: userSettings,
                                                 userHooks: appHooks.userSessionHook.makeUserHooks(for: clientProxy)))

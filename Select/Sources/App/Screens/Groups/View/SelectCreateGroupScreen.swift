@@ -16,7 +16,6 @@ struct SelectCreateGroupScreen: View {
     
     @State private var photoItem: PhotosPickerItem?
     @State private var cover: Image?
-    @State private var isPickingCity = false
     
     var body: some View {
         ScrollView {
@@ -47,9 +46,6 @@ struct SelectCreateGroupScreen: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(SL10n.actionSelectCancel, action: onCancel)
             }
-        }
-        .sheet(isPresented: $isPickingCity) {
-            SelectCityPickerSheet(model: cities)
         }
         .onChange(of: cities.selectedCityID, initial: true) { _, cityID in
             model.cityID = cityID
@@ -105,19 +101,22 @@ struct SelectCreateGroupScreen: View {
             }
             .formRow()
             Divider()
-            Button { isPickingCity = true } label: {
+            Menu {
+                ForEach(cities.sections(matching: "").flatMap(\.cities), id: \.id) { city in
+                    Button(city.name) { cities.select(city.id) }
+                }
+            } label: {
                 HStack(spacing: Spacing.s8) {
                     Text(SL10n.screenSelectCreateGroupCity)
                         .foregroundStyle(.select.textPrimary)
                     Spacer()
                     Text(cities.selectedCityID.flatMap(cities.city) ?? SL10n.screenSelectCreateGroupCityNone)
                         .foregroundStyle(.select.textSecondary)
-                    SelectIconView(.caretRight, size: 16)
+                    SelectIconView(.caretDown, size: 16)
                         .foregroundStyle(.select.textSecondary)
                 }
                 .formRow()
             }
-            .buttonStyle(.plain)
             .accessibilityIdentifier(SelectA11yIdentifiers.createGroupCity)
             Divider()
             VStack(alignment: .leading, spacing: Spacing.s4) {

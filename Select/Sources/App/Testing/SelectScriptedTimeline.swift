@@ -50,8 +50,8 @@ final class SelectScriptedTimeline: Sendable {
             return RoomMessageEventContentWithoutRelationSDKMock()
         }
         timeline.editNewContentClosure = { [self] eventOrTransactionID, _ in
+            let body = state.withLock { $0.lastBuiltMessage } ?? ""
             update(eventOrTransactionID) { item in
-                let body = state.withLock { $0.lastBuiltMessage } ?? ""
                 item = SelectTimelineFixtures.message(body, eventID: item.eventID, sender: item.sender, isOwn: item.isOwn, isEdited: true, reactions: item.reactions)
             }
             return .success(())

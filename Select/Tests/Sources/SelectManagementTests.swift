@@ -97,7 +97,9 @@ extension SelectManagementTests {
         await model.addCity(name: "  ")
         #expect(apiClient.adminCreateCityIdNameVisibleCallsCount == 0)
         await model.addCity(name: "Тбилиси")
-        #expect(model.cities.last?.id == "tbilisi")
+        #expect(model.cities.map(\.id) == ["moscow", "tbilisi"], "An existing city shows once")
+        await model.addCity(name: "Казань")
+        #expect(model.cities.last?.id == "kazan")
         await model.setVisible(false, of: model.cities[0])
         #expect(model.cities[0].visible == false)
         model.settings.otpResendSeconds = 90

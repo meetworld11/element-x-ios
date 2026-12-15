@@ -27,6 +27,11 @@ final class SelectProfileUITests: XCTestCase {
         let avatar = app.buttons["Открыть профиль: Ольга Соколова"]
         XCTAssertTrue(avatar.waitForExistence(timeout: 30))
         avatar.tap()
+        // Upstream opens the member sheet first.
+        let viewProfile = app.buttons["manage_room_member_sheet-view_profile"]
+        if viewProfile.waitForExistence(timeout: 5) {
+            viewProfile.tap()
+        }
         
         let phone = app.staticTexts[SelectA11yIdentifiers.profilePhone]
         XCTAssertTrue(phone.waitForExistence(timeout: 10))
@@ -60,9 +65,11 @@ final class SelectProfileUITests: XCTestCase {
         app.buttons[SelectA11yIdentifiers.settingsDeleteAccount].tap()
         let field = app.descendants(matching: .any)[SelectA11yIdentifiers.reauthCodeField]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
         for digit in "123456" {
             app.typeText(String(digit))
         }
+        confirmSignOut(app)
         XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.loginPhoneField].waitForExistence(timeout: 30), "Back to signing in")
     }
     
@@ -70,14 +77,19 @@ final class SelectProfileUITests: XCTestCase {
         let app = SelectApplication.launch(.logout)
         openSettings(app)
         app.buttons[SelectA11yIdentifiers.settingsLogout].tap()
-        let confirm = app.buttons["Выйти"].firstMatch
-        if confirm.waitForExistence(timeout: 3) {
-            confirm.tap()
-        }
+        confirmSignOut(app)
         XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.loginPhoneField].waitForExistence(timeout: 30), "Back to signing in")
     }
     
     // MARK: - Helpers
+    
+    /// Upstream confirms removing the device in a sheet («Удалить»).
+    private func confirmSignOut(_ app: XCUIApplication) {
+        let remove = app.buttons["Удалить"]
+        if remove.waitForExistence(timeout: 10) {
+            remove.tap()
+        }
+    }
     
     private func openSettings(_ app: XCUIApplication) {
         let tab = app.buttons[SelectA11yIdentifiers.tabSettings]
