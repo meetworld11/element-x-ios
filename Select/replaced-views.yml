@@ -24,3 +24,7 @@ views:
     upstream:
       - ElementX/Sources/Screens/Onboarding/NotificationPermissionsScreen/View
     replacement: Select/Sources/App/Screens/NotificationPermissionsScreen/View/SelectNotificationPermissionsScreen.swift
+  - type: SecureBackupScreen
+    upstream:
+      - ElementX/Sources/Screens/SecureBackup/SecureBackupScreen/View
+    replacement: Select/Sources/App/Screens/SecureBackupScreen/View/SelectSecureBackupScreen.swift

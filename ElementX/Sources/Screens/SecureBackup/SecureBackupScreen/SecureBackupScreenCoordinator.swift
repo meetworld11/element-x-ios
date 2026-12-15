@@ -51,6 +51,6 @@ final class SecureBackupScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(SecureBackupScreen(context: viewModel.context))
+        SecureBackupScreen(context: viewModel.context).screenOverridable()
     }
 }

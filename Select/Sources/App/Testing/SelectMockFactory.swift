@@ -44,10 +44,17 @@ struct SelectMockFactory {
         let securityStateSubject = CurrentValueSubject<SessionSecurityState, Never>(securityState)
         userSession.sessionSecurityStatePublisher = securityStateSubject.asCurrentValuePublisher()
         
-        if needsOnboarding, let secureBackupController = clientProxy.secureBackupController as? SecureBackupControllerMock {
-            clientProxy.hasDevicesToVerifyAgainstReturnValue = .success(true)
-            secureBackupController.confirmRecoveryKeyClosure = { _ in
+        // Confirming or creating the key completes the recovery, as the SDK reports it.
+        if let secureBackupController = clientProxy.secureBackupController as? SecureBackupControllerMock {
+            let completeRecovery = {
                 securityStateSubject.send(SessionSecurityState(verificationState: .verified, recoveryState: .enabled))
+            }
+            secureBackupController.confirmRecoveryKeyClosure = { _ in
+                completeRecovery()
+                return .success(())
+            }
+            secureBackupController.activateRecoveryKeyClosure = {
+                completeRecovery()
                 return .success(())
             }
         }

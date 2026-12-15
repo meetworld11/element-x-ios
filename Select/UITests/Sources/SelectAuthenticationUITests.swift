@@ -136,6 +136,64 @@ final class SelectAuthenticationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.homeSessionBadge].waitForExistence(timeout: 10))
     }
     
+    func testRegistrationModel() async throws {
+        let app = SelectApplication.launch(.registrationModel)
+        
+        requestCode(app, number: "9161234567")
+        enterCode(app, "000000")
+        
+        let continueButton = app.buttons[SelectA11yIdentifiers.roleContinue]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10))
+        app.buttons[SelectA11yIdentifiers.role("model")].tap()
+        continueButton.tap()
+        
+        // The profile.
+        let name = app.textFields[SelectA11yIdentifiers.profileName]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Анна")
+        let nick = app.textFields[SelectA11yIdentifiers.profileNick]
+        nick.tap()
+        typeSlowly(nick, "anna_k\n")
+        app.buttons[SelectA11yIdentifiers.profileCity].tap()
+        let city = app.buttons["Москва"]
+        XCTAssertTrue(city.waitForExistence(timeout: 10))
+        city.tap()
+        app.buttons[SelectA11yIdentifiers.profileBirthDate].tap()
+        let yearWheel = app.pickerWheels.element(boundBy: 2)
+        XCTAssertTrue(yearWheel.waitForExistence(timeout: 10))
+        yearWheel.adjust(toPickerWheelValue: "1999")
+        app.buttons[SelectA11yIdentifiers.profileBirthDateDone].tap()
+        // On the check mark: the terms label has a link.
+        app.switches[SelectA11yIdentifiers.profileTerms].coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+        app.switches[SelectA11yIdentifiers.profilePersonalData].coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.profileContinue].isEnabled)
+        app.buttons[SelectA11yIdentifiers.profileContinue].tap()
+        
+        // A new account can't go further than the recovery key gate.
+        let setUp = app.buttons[SelectA11yIdentifiers.recoveryGateSetUp]
+        XCTAssertTrue(setUp.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The tabs are hidden behind the gate")
+        try await app.assertScreenshot(step: 1)
+        setUp.tap()
+        
+        let copy = app.buttons[SelectA11yIdentifiers.recoveryKeyCopy]
+        XCTAssertTrue(copy.waitForExistence(timeout: 10))
+        copy.tap()
+        app.buttons[SelectA11yIdentifiers.recoveryKeySaved].tap()
+        let confirmSaved = app.alerts.buttons.element(boundBy: 1)
+        XCTAssertTrue(confirmSaved.waitForExistence(timeout: 10))
+        confirmSaved.tap()
+        let done = app.buttons[SelectA11yIdentifiers.recoveryKeyDone]
+        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        done.tap()
+        
+        // The key is set up: the gate opens.
+        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.homeSessionBadge].waitForExistence(timeout: 10))
+        XCTAssertFalse(setUp.exists)
+        try await app.assertScreenshot(step: 2)
+    }
+    
     // MARK: - Helpers
     
     private func requestCode(_ app: XCUIApplication, number: String) {

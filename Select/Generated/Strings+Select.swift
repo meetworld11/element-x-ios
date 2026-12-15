@@ -198,6 +198,22 @@ internal nonisolated enum SL10n {
   internal static var screenSelectProfileTermsLink: String { return SL10n.tr("Select", "screen_select_profile_terms_link") }
   /// Your profile
   internal static var screenSelectProfileTitle: String { return SL10n.tr("Select", "screen_select_profile_title") }
+  /// The key isn't confirmed on this device. Without it your message history stays locked.
+  internal static var screenSelectRecoveryGateConfirmMessage: String { return SL10n.tr("Select", "screen_select_recovery_gate_confirm_message") }
+  /// Confirm your recovery key
+  internal static var screenSelectRecoveryGateConfirmTitle: String { return SL10n.tr("Select", "screen_select_recovery_gate_confirm_title") }
+  /// Create a key
+  internal static var screenSelectRecoveryGateCreateKey: String { return SL10n.tr("Select", "screen_select_recovery_gate_create_key") }
+  /// 12 groups of characters — keep them safe
+  internal static var screenSelectRecoveryGateCreateKeySubtitle: String { return SL10n.tr("Select", "screen_select_recovery_gate_create_key_subtitle") }
+  /// The 12 groups you saved
+  internal static var screenSelectRecoveryGateEnterKeySubtitle: String { return SL10n.tr("Select", "screen_select_recovery_gate_enter_key_subtitle") }
+  /// Reset with a WhatsApp code
+  internal static var screenSelectRecoveryGateReset: String { return SL10n.tr("Select", "screen_select_recovery_gate_reset") }
+  /// Without the key your messages won't come back on a new phone. This step is required.
+  internal static var screenSelectRecoveryGateSetUpMessage: String { return SL10n.tr("Select", "screen_select_recovery_gate_set_up_message") }
+  /// Save your recovery key
+  internal static var screenSelectRecoveryGateSetUpTitle: String { return SL10n.tr("Select", "screen_select_recovery_gate_set_up_title") }
   /// The key has 12 groups of 4 characters. Enter them in order or paste the whole key.
   internal static var screenSelectRecoveryKeyEnterMessage: String { return SL10n.tr("Select", "screen_select_recovery_key_enter_message") }
   /// Enter your recovery key
@@ -220,6 +236,18 @@ internal nonisolated enum SL10n {
   internal static var screenSelectRoleModelSummary: String { return SL10n.tr("Select", "screen_select_role_model_summary") }
   /// Who are you?
   internal static var screenSelectRoleTitle: String { return SL10n.tr("Select", "screen_select_role_title") }
+  /// Encryption
+  internal static var screenSelectSecurityEncryption: String { return SL10n.tr("Select", "screen_select_security_encryption") }
+  /// You need the key to open your old messages on a new phone. Keep it safe.
+  internal static var screenSelectSecurityRecoveryKeyFootnote: String { return SL10n.tr("Select", "screen_select_security_recovery_key_footnote") }
+  /// Not confirmed
+  internal static var screenSelectSecurityRecoveryKeyNotConfirmed: String { return SL10n.tr("Select", "screen_select_security_recovery_key_not_confirmed") }
+  /// Not created
+  internal static var screenSelectSecurityRecoveryKeyNotSet: String { return SL10n.tr("Select", "screen_select_security_recovery_key_not_set") }
+  /// Saved
+  internal static var screenSelectSecurityRecoveryKeySaved: String { return SL10n.tr("Select", "screen_select_security_recovery_key_saved") }
+  /// Security
+  internal static var screenSelectSecurityTitle: String { return SL10n.tr("Select", "screen_select_security_title") }
   /// Sign in again with your phone number. If you can't, you'll see why.
   internal static var screenSelectSignedOutMessage: String { return SL10n.tr("Select", "screen_select_signed_out_message") }
   /// Session ended

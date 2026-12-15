@@ -29,4 +29,6 @@ struct SelectSessionContext {
     let userID: String
     /// The backend client authorised as this user.
     let apiClient: SelectAPIClientProtocol
+    /// The verification and recovery key state, for the mandatory recovery key gate.
+    var sessionSecurityState = CurrentValuePublisher<SessionSecurityState, Never>(.init(verificationState: .verified, recoveryState: .enabled))
 }

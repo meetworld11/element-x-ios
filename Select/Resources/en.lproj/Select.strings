@@ -103,3 +103,17 @@
 "screen_select_recovery_key_enter_title" = "Enter your recovery key";
 "screen_select_recovery_key_enter_message" = "The key has 12 groups of 4 characters. Enter them in order or paste the whole key.";
 "screen_select_recovery_key_invalid" = "This key doesn't match. Check it and try again.";
+"screen_select_recovery_gate_set_up_title" = "Save your recovery key";
+"screen_select_recovery_gate_set_up_message" = "Without the key your messages won't come back on a new phone. This step is required.";
+"screen_select_recovery_gate_create_key" = "Create a key";
+"screen_select_recovery_gate_create_key_subtitle" = "12 groups of characters — keep them safe";
+"screen_select_recovery_gate_confirm_title" = "Confirm your recovery key";
+"screen_select_recovery_gate_confirm_message" = "The key isn't confirmed on this device. Without it your message history stays locked.";
+"screen_select_recovery_gate_enter_key_subtitle" = "The 12 groups you saved";
+"screen_select_recovery_gate_reset" = "Reset with a WhatsApp code";
+"screen_select_security_title" = "Security";
+"screen_select_security_encryption" = "Encryption";
+"screen_select_security_recovery_key_saved" = "Saved";
+"screen_select_security_recovery_key_not_set" = "Not created";
+"screen_select_security_recovery_key_not_confirmed" = "Not confirmed";
+"screen_select_security_recovery_key_footnote" = "You need the key to open your old messages on a new phone. Keep it safe.";

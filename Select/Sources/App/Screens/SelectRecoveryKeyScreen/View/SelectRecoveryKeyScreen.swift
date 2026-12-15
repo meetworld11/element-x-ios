@@ -80,6 +80,7 @@ struct SelectRecoveryKeyScreen: View {
                         Label { Text(SL10n.actionSelectCopy) } icon: { SelectIconView(.copy, size: 20) }
                     }
                     .buttonStyle(.select(.secondary, fillsWidth: true))
+                    .accessibilityIdentifier(SelectA11yIdentifiers.recoveryKeyCopy)
                     
                     ShareLink(item: recoveryKey) {
                         Label { Text(SL10n.actionSelectSave) } icon: { SelectIconView(.downloadSimple, size: 20) }

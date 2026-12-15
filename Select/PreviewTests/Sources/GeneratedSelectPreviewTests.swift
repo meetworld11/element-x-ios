@@ -156,6 +156,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectRecoveryGateView() async throws {
+        for (index, preview) in SelectRecoveryGateView_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectRecoveryKeyScreen() async throws {
         for (index, preview) in SelectRecoveryKeyScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -200,6 +207,13 @@ extension SelectPreviewTests {
     @Test
     func selectSectionHeader() async throws {
         for (index, preview) in SelectSectionHeader_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectSecureBackupScreen() async throws {
+        for (index, preview) in SelectSecureBackupScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

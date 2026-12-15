@@ -23,4 +23,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case registrationResume
     /// An existing account on a new device: confirm the device with the recovery key, then notifications.
     case onboardingAfterLogin
+    /// A new Model registers and can't reach the chats until the mandatory recovery key is created.
+    case registrationModel
 }

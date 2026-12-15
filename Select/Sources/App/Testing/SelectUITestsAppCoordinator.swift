@@ -47,7 +47,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession:
             startRestoreSession()
-        case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin:
+        case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel:
             startAuthentication()
         case .loginBlocked:
             startAuthentication(endingRestoredSession: true)
@@ -64,7 +64,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     }
     
     func handleDeepLink(_ url: URL, isExternalURL: Bool, windowType: SecondaryWindowType?) -> Bool {
-        fatalError("Not implemented.")
+        // Links in the screens (terms, support) open nothing in the UI tests.
+        false
     }
     
     func handleAppRoute(_ appRoute: AppRoute, windowType: SecondaryWindowType?) {
@@ -105,7 +106,9 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     ///
     /// With `endingRestoredSession` the session is restored first and then logged out by the server.
     private func startAuthentication(endingRestoredSession: Bool = false) {
-        let mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
+        var mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
+        // A new account has no recovery key yet.
+        mockFactory.recoveryState = scenario == .registrationModel ? .disabled : .enabled
         let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID, needsOnboarding: scenario == .onboardingAfterLogin)
         
         let callbacks = PassthroughSubject<UserSessionManagerCallback, Never>()
@@ -145,7 +148,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin:
             break
-        case .registrationUnder18:
+        case .registrationUnder18, .registrationModel:
             apiClient.verifyOTPRequestIDCodeReturnValue = .success(SelectContract.response(of: .verifyOTP, example: "newUser"))
         case .loginBlocked:
             apiClient.verifyOTPRequestIDCodeClosure = { _, code in

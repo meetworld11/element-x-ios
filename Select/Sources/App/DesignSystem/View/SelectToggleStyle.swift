@@ -40,6 +40,8 @@ struct SelectCheckboxToggleStyle: ToggleStyle {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // One element even when the label has a link, so the toggle keeps its identifier.
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(configuration.isOn ? [.isSelected] : [])
     }
 }

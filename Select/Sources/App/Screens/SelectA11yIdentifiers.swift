@@ -37,6 +37,11 @@ enum SelectA11yIdentifiers {
     static let recoveryKeyConfirm = "select-recovery-key-confirm"
     static let recoveryKeySaved = "select-recovery-key-saved"
     static let recoveryKeyDone = "select-recovery-key-done"
+    static let recoveryKeyCopy = "select-recovery-key-copy"
+    static let recoveryGateSetUp = "select-recovery-gate-set-up"
+    static let recoveryGateConfirm = "select-recovery-gate-confirm"
+    static let recoveryGateReset = "select-recovery-gate-reset"
+    static let securityRecoveryKey = "select-security-recovery-key"
     
     /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
     static func role(_ role: String) -> String {

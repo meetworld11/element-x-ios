@@ -16,7 +16,9 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
             runtime.endSession()
         case .userSession(let userSession):
             let userID = userSession.clientProxy.userID
-            runtime.startSession(SelectSessionContext(userID: userID, apiClient: apiClientFactory.makeClient(userID)))
+            runtime.startSession(SelectSessionContext(userID: userID,
+                                                      apiClient: apiClientFactory.makeClient(userID),
+                                                      sessionSecurityState: userSession.sessionSecurityStatePublisher))
         }
     }
 }

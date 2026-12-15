@@ -10,6 +10,7 @@ enum SelectReplacedViews {
         RemoteLogoutScreen.self,
         IdentityConfirmationScreen.self,
         SessionVerificationScreen.self,
-        NotificationPermissionsScreen.self
+        NotificationPermissionsScreen.self,
+        SecureBackupScreen.self
     ]
 }

@@ -89,6 +89,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
     }
 
+    func testSelectRecoveryGateView() async throws {
+        try await performAccessibilityAudit(named: "SelectRecoveryGateView_Previews")
+    }
+
     func testSelectRecoveryKeyScreen() async throws {
         try await performAccessibilityAudit(named: "SelectRecoveryKeyScreen_Previews")
     }
@@ -115,6 +119,10 @@ extension AccessibilityTests {
 
     func testSelectSectionHeader() async throws {
         try await performAccessibilityAudit(named: "SelectSectionHeader_Previews")
+    }
+
+    func testSelectSecureBackupScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectSecureBackupScreen_Previews")
     }
 
     func testSelectSessionVerificationScreen() async throws {

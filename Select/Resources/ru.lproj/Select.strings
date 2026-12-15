@@ -103,3 +103,17 @@
 "screen_select_recovery_key_enter_title" = "Введите ключ восстановления";
 "screen_select_recovery_key_enter_message" = "Ключ состоит из 12 групп по 4 символа. Введите их по порядку или вставьте ключ целиком.";
 "screen_select_recovery_key_invalid" = "Ключ не подходит. Проверьте его и введите ещё раз.";
+"screen_select_recovery_gate_set_up_title" = "Сохраните ключ восстановления";
+"screen_select_recovery_gate_set_up_message" = "Без ключа переписка не восстановится на новом телефоне. Это обязательный шаг.";
+"screen_select_recovery_gate_create_key" = "Создать ключ";
+"screen_select_recovery_gate_create_key_subtitle" = "12 групп символов — сохраните их в надёжном месте";
+"screen_select_recovery_gate_confirm_title" = "Подтвердите ключ восстановления";
+"screen_select_recovery_gate_confirm_message" = "Ключ на этом устройстве не подтверждён. Без него не открыть историю переписки.";
+"screen_select_recovery_gate_enter_key_subtitle" = "12 групп символов, которые вы сохранили";
+"screen_select_recovery_gate_reset" = "Сбросить по коду из WhatsApp";
+"screen_select_security_title" = "Безопасность";
+"screen_select_security_encryption" = "Шифрование";
+"screen_select_security_recovery_key_saved" = "Сохранён";
+"screen_select_security_recovery_key_not_set" = "Не создан";
+"screen_select_security_recovery_key_not_confirmed" = "Не подтверждён";
+"screen_select_security_recovery_key_footnote" = "Ключ нужен, чтобы открыть старую переписку на новом телефоне. Храните его в надёжном месте.";
