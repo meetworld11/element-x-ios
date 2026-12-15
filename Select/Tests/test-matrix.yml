@@ -6,7 +6,7 @@
 #   required_replaced_views — the number of replaced views checked by --strict (AC-C6)
 required_replaced_views: 25
 
-closed_phases: [P4.1, P4.2, P4.3, P4.4]
+closed_phases: [P4.1, P4.2, P4.3, P4.4, P4.5]
 
 required_scenarios:
   - name: loginExisting
@@ -150,10 +150,10 @@ screens:
     previews: [SelectReauthCodeScreen]
     ui: [encryptionResetByCode]
 
-  - id: SelectTabPlaceholder
-    unit: "n/a: static tab roots until the groups (P4.3), my groups (P4.4) and management (P4.5) screens"
-    previews: [SelectTabPlaceholder]
-    ui: [tabsByRole]
+  - id: Management
+    unit: [SelectManagementTests]
+    previews: [SelectManagementScreens]
+    ui: [superuserManagement, superuserModeration, tabsByRole]
 
   - id: StartChatScreen
     unit: [SelectStartChatModelTests, SelectContactsServiceTests]

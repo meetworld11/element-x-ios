@@ -57,4 +57,8 @@ enum SelectUITestsScenario: String, CaseIterable {
     case createGroup
     /// The admin opens a group from «Мои группы» and makes a member its moderator.
     case assignModerator
+    /// Only a superuser has «Управление».
+    case superuserManagement
+    /// Every section of «Управление» shows the backend's data; a city is added.
+    case superuserModeration
 }

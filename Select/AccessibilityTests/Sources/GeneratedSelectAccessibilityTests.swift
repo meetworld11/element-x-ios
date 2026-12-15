@@ -81,6 +81,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectListRow_Previews")
     }
 
+    func testSelectManagementScreens() async throws {
+        try await performAccessibilityAudit(named: "SelectManagementScreens_Previews")
+    }
+
     func testSelectMessageBubble() async throws {
         try await performAccessibilityAudit(named: "SelectMessageBubble_Previews")
     }
@@ -179,10 +183,6 @@ extension AccessibilityTests {
 
     func testSelectTabBar() async throws {
         try await performAccessibilityAudit(named: "SelectTabBar_Previews")
-    }
-
-    func testSelectTabPlaceholder() async throws {
-        try await performAccessibilityAudit(named: "SelectTabPlaceholder_Previews")
     }
 
     func testSelectTextField() async throws {

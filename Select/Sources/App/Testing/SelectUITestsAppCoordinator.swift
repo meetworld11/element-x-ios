@@ -56,7 +56,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     func start() {
         switch scenario {
         case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
-             .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator:
+             .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator, .superuserManagement, .superuserModeration:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -220,8 +220,11 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         }
         switch scenario {
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions,
-             .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics:
+             .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
+             .superuserManagement:
             break
+        case .superuserModeration:
+            apiClient.adminCreateCityIdNameVisibleClosure = { id, name, visible in .success(SelectAdminCity(id: id, name: name, groupCount: 0, visible: visible)) }
         case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator:
             SelectGroupFixtures.install(on: apiClient, knocked: groupRequests)
             apiClient.myGroupsReturnValue = .success([SelectGroupFixtures.joinedGroup])

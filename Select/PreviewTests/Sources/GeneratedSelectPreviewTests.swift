@@ -142,6 +142,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectManagementScreens() async throws {
+        for (index, preview) in SelectManagementScreens_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectMessageBubble() async throws {
         for (index, preview) in SelectMessageBubble_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -312,13 +319,6 @@ extension SelectPreviewTests {
     @Test
     func selectTabBar() async throws {
         for (index, preview) in SelectTabBar_Previews._allPreviews.enumerated() {
-            try await assertSnapshots(matching: preview, step: index)
-        }
-    }
-
-    @Test
-    func selectTabPlaceholder() async throws {
-        for (index, preview) in SelectTabPlaceholder_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
