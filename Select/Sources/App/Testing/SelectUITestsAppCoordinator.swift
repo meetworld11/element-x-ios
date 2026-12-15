@@ -45,6 +45,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                                                                serverName: "select.test",
                                                                apiClientFactory: .mock(Self.makeAPIClient(for: scenario)),
                                                                registrationStore: Self.makeRegistrationStore(for: scenario),
+                                                               contactsStore: SelectFixedContactsStore(access: Self.contactsAccess),
                                                                roleCache: roleCache))
         appSettings = appHooks.appSettingsHook.configure(.volatile())
         
@@ -53,7 +54,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession, .tabsByRole, .swipeActions:
+        case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -162,6 +163,13 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions:
             break
+        case .newChatContacts:
+            // Елена from the fixed address book is on Select.
+            let configuration = SelectContract.response(SelectContactsConfiguration.self, of: .contactsConfiguration)
+            let elena = SelectContactsService.hash("+79161112233", pepper: configuration.pepper)
+            apiClient.matchContactsPepperVersionHashesClosure = { _, hashes in
+                .success(hashes.contains(elena) ? [SelectContactMatch(hash: elena, userID: "@elena:select.test")] : [])
+            }
         case .registrationUnder18, .registrationModel:
             apiClient.verifyOTPRequestIDCodeReturnValue = .success(SelectContract.response(of: .verifyOTP, example: "newUser"))
         case .loginBlocked:
@@ -188,6 +196,11 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             }
         }
         return apiClient
+    }
+    
+    /// The address book access of `newChatContacts`, from `SELECT_UI_TESTS_CONTACTS`.
+    private static var contactsAccess: SelectContactsAccess {
+        ProcessInfo.processInfo.environment["SELECT_UI_TESTS_CONTACTS"] == "denied" ? .denied : .notDetermined
     }
     
     /// The unfinished registration a scenario starts with; registration drafts never touch the keychain in UI tests.

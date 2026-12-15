@@ -16,6 +16,8 @@ struct SelectDependencies {
     var registrationStore: SelectRegistrationStoreProtocol = SelectInMemoryRegistrationStore()
     /// The registration photo waiting for a session.
     var pendingAvatar = SelectPendingAvatar(fileURL: .temporaryDirectory.appending(path: "select-pending-avatar"))
+    /// The phone's address book.
+    var contactsStore: SelectContactsStoreProtocol = SelectFixedContactsStore(access: .notDetermined)
     /// The platform roles between launches.
     var roleCache = SelectRoleCache(suiteName: "io.select.tests.roles")
     
@@ -26,6 +28,7 @@ struct SelectDependencies {
                                   apiClientFactory: .live(serverName: serverName),
                                   registrationStore: SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier),
                                   pendingAvatar: .live,
+                                  contactsStore: SelectContactsStore(),
                                   roleCache: .live)
     }
 }
@@ -47,7 +50,9 @@ enum SelectHooks {
                                                                              registrationStore: dependencies.registrationStore,
                                                                              pendingAvatar: dependencies.pendingAvatar,
                                                                              roleCache: dependencies.roleCache))
-        ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime, links: SelectLinks(serverName: dependencies.serverName)),
+        ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime,
+                                                      links: SelectLinks(serverName: dependencies.serverName),
+                                                      contactsStore: dependencies.contactsStore),
                                  expecting: SelectReplacedViews.expectedTypes)
     }
 }

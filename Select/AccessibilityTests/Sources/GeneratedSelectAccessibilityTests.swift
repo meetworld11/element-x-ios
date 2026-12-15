@@ -133,6 +133,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectSessionVerificationScreen_Previews")
     }
 
+    func testSelectStartChatScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectStartChatScreen_Previews")
+    }
+
     func testSelectStatusLayout() async throws {
         try await performAccessibilityAudit(named: "SelectStatusLayout_Previews")
     }

@@ -36,3 +36,4 @@ user-plus
 copy
 download-simple
 check-circle
+address-book

@@ -233,6 +233,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectStartChatScreen() async throws {
+        for (index, preview) in SelectStartChatScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectStatusLayout() async throws {
         for (index, preview) in SelectStatusLayout_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)

@@ -23,6 +23,11 @@ nonisolated struct SelectCountry: Hashable, Identifiable, Sendable {
     
     static let russia = all[0]
     
+    /// The country of the phone's region, Russia when it isn't offered.
+    static var current: SelectCountry {
+        all.first { $0.id == Locale.current.region?.identifier } ?? russia
+    }
+    
     /// The country name in the user's language.
     var name: String {
         Locale.current.localizedString(forRegionCode: id) ?? id

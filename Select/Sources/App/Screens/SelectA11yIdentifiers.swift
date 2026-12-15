@@ -8,6 +8,13 @@
 enum SelectA11yIdentifiers {
     static let homeScreen = "select-home-screen"
     static let homePinnedHeader = "select-home-pinned"
+    static let newChatSearch = "select-new-chat-search"
+    static let newChatAllowContacts = "select-new-chat-allow-contacts"
+    static let newChatContacts = "select-new-chat-contacts"
+    
+    static func newChatWrite(_ userID: String) -> String {
+        "select-new-chat-write-\(userID)"
+    }
     
     static func chatRow(_ name: String) -> String {
         "select-chat-\(name)"

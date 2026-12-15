@@ -13,7 +13,7 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
     /// Replacement factories by `ObjectIdentifier` of the upstream view type.
     let replacements: [ObjectIdentifier: Replacement]
     
-    init(runtime: SelectRuntime, links: SelectLinks) {
+    init(runtime: SelectRuntime, links: SelectLinks, contactsStore: SelectContactsStoreProtocol) {
         replacements = Dictionary(uniqueKeysWithValues: [
             Self.replacement(of: HomeScreen.self) { original in
                 SelectHomeScreen(context: original.context,
@@ -35,6 +35,16 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             },
             Self.replacement(of: SecureBackupScreen.self) { original in
                 SelectSecureBackupScreen(context: original.context)
+            },
+            Self.replacement(of: StartChatScreen.self) { original in
+                if let session = runtime.sessionContext {
+                    AnyView(SelectStartChatScreen(context: original.context,
+                                                  model: SelectStartChatModel(apiClient: session.apiClient,
+                                                                              contactsStore: contactsStore,
+                                                                              defaultCountry: .current)))
+                } else {
+                    AnyView(original)
+                }
             },
             Self.replacement(of: EncryptionResetPasswordScreen.self) { original in
                 if let session = runtime.sessionContext {

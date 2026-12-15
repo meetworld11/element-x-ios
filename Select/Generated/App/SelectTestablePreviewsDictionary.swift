@@ -41,6 +41,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectSectionHeader_Previews": SelectSectionHeader_Previews.self,
         "SelectSecureBackupScreen_Previews": SelectSecureBackupScreen_Previews.self,
         "SelectSessionVerificationScreen_Previews": SelectSessionVerificationScreen_Previews.self,
+        "SelectStartChatScreen_Previews": SelectStartChatScreen_Previews.self,
         "SelectStatusLayout_Previews": SelectStatusLayout_Previews.self,
         "SelectTabBar_Previews": SelectTabBar_Previews.self,
         "SelectTabPlaceholder_Previews": SelectTabPlaceholder_Previews.self,

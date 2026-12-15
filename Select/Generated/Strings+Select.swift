@@ -30,6 +30,8 @@ internal nonisolated enum SL10n {
   internal static var actionJoin: String { return SL10n.tr("Select", "action_join") }
   /// Open
   internal static var actionOpen: String { return SL10n.tr("Select", "action_open") }
+  /// Allow access
+  internal static var actionSelectAllowAccess: String { return SL10n.tr("Select", "action_select_allow_access") }
   /// Cancel
   internal static var actionSelectCancel: String { return SL10n.tr("Select", "action_select_cancel") }
   /// Close
@@ -50,6 +52,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectHide: String { return SL10n.tr("Select", "action_select_hide") }
   /// Ignore
   internal static var actionSelectIgnore: String { return SL10n.tr("Select", "action_select_ignore") }
+  /// Invite
+  internal static var actionSelectInvite: String { return SL10n.tr("Select", "action_select_invite") }
   /// Mark as read
   internal static var actionSelectMarkAsRead: String { return SL10n.tr("Select", "action_select_mark_as_read") }
   /// Mute
@@ -60,6 +64,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectNotNow: String { return SL10n.tr("Select", "action_select_not_now") }
   /// Open groups
   internal static var actionSelectOpenGroups: String { return SL10n.tr("Select", "action_select_open_groups") }
+  /// Open Settings
+  internal static var actionSelectOpenSettings: String { return SL10n.tr("Select", "action_select_open_settings") }
   /// Open WhatsApp
   internal static var actionSelectOpenWhatsapp: String { return SL10n.tr("Select", "action_select_open_whatsapp") }
   /// Pin
@@ -86,6 +92,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectUnmute: String { return SL10n.tr("Select", "action_select_unmute") }
   /// Unpin
   internal static var actionSelectUnpin: String { return SL10n.tr("Select", "action_select_unpin") }
+  /// Message
+  internal static var actionSelectWrite: String { return SL10n.tr("Select", "action_select_write") }
   /// Ask to join
   internal static var actionSendJoinRequest: String { return SL10n.tr("Select", "action_send_join_request") }
   /// Message privately
@@ -174,6 +182,30 @@ internal nonisolated enum SL10n {
   internal static var screenSelectMyGroupsEmptyMessage: String { return SL10n.tr("Select", "screen_select_my_groups_empty_message") }
   /// You have no groups yet
   internal static var screenSelectMyGroupsEmptyTitle: String { return SL10n.tr("Select", "screen_select_my_groups_empty_title") }
+  /// Select finds which of your contacts are already here; numbers aren't stored without your consent.
+  internal static var screenSelectNewChatAccessMessage: String { return SL10n.tr("Select", "screen_select_new_chat_access_message") }
+  /// Find people you know
+  internal static var screenSelectNewChatAccessTitle: String { return SL10n.tr("Select", "screen_select_new_chat_access_title") }
+  /// No access to contacts. Turn it on in iPhone Settings: Select → Contacts
+  internal static var screenSelectNewChatContactsDenied: String { return SL10n.tr("Select", "screen_select_new_chat_contacts_denied") }
+  /// Found by nick
+  internal static var screenSelectNewChatFoundByNick: String { return SL10n.tr("Select", "screen_select_new_chat_found_by_nick") }
+  /// I'm on Select — private groups of our city. Join me!
+  internal static var screenSelectNewChatInviteText: String { return SL10n.tr("Select", "screen_select_new_chat_invite_text") }
+  /// No contacts yet
+  internal static var screenSelectNewChatNoContacts: String { return SL10n.tr("Select", "screen_select_new_chat_no_contacts") }
+  /// Not on Select
+  internal static var screenSelectNewChatNotOnSelect: String { return SL10n.tr("Select", "screen_select_new_chat_not_on_select") }
+  /// Nobody found. Check the whole nick.
+  internal static var screenSelectNewChatNothingFound: String { return SL10n.tr("Select", "screen_select_new_chat_nothing_found") }
+  /// Already on Select
+  internal static var screenSelectNewChatOnSelect: String { return SL10n.tr("Select", "screen_select_new_chat_on_select") }
+  /// This user limits messages
+  internal static var screenSelectNewChatRestricted: String { return SL10n.tr("Select", "screen_select_new_chat_restricted") }
+  /// Exact nick
+  internal static var screenSelectNewChatSearch: String { return SL10n.tr("Select", "screen_select_new_chat_search") }
+  /// Syncing contacts…
+  internal static var screenSelectNewChatSyncing: String { return SL10n.tr("Select", "screen_select_new_chat_syncing") }
   /// Join requests
   internal static var screenSelectNotificationsJoinRequests: String { return SL10n.tr("Select", "screen_select_notifications_join_requests") }
   /// Messages from your groups and direct chats arrive right away, even when the app is closed.

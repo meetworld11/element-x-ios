@@ -28,6 +28,10 @@ views:
     upstream:
       - ElementX/Sources/Screens/SecureBackup/SecureBackupScreen/View
     replacement: Select/Sources/App/Screens/SecureBackupScreen/View/SelectSecureBackupScreen.swift
+  - type: StartChatScreen
+    upstream:
+      - ElementX/Sources/Screens/StartChatScreen/View
+    replacement: Select/Sources/App/Screens/StartChatScreen/View/SelectStartChatScreen.swift
   - type: EncryptionResetPasswordScreen
     upstream:
       - ElementX/Sources/Screens/EncryptionReset/EncryptionResetPasswordScreen/View

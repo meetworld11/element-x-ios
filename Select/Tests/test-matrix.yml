@@ -154,3 +154,8 @@ screens:
     unit: "n/a: static tab roots until the groups (P4.3), my groups (P4.4) and management (P4.5) screens"
     previews: [SelectTabPlaceholder]
     ui: [tabsByRole]
+
+  - id: StartChatScreen
+    unit: [SelectStartChatModelTests, SelectContactsServiceTests]
+    previews: [SelectStartChatScreen]
+    ui: [newChatContacts]

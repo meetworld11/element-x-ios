@@ -31,4 +31,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case tabsByRole
     /// Pin, mute and hide chats by swiping in the chat list.
     case swipeActions
+    /// «⊕» → «Новый чат»: access to contacts given, or refused with `SELECT_UI_TESTS_CONTACTS=denied`.
+    case newChatContacts
 }

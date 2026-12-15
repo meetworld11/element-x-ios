@@ -59,6 +59,6 @@ final class StartChatScreenCoordinator: CoordinatorProtocol {
     // MARK: - Public
     
     func toPresentable() -> AnyView {
-        AnyView(StartChatScreen(context: viewModel.context))
+        StartChatScreen(context: viewModel.context).screenOverridable()
     }
 }

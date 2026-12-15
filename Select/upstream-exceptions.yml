@@ -106,6 +106,12 @@ modified:
       - startSettingsFlow
       - return navigationStackCoordinator
 
+  - path: ElementX/Sources/Screens/StartChatScreen/StartChatScreenCoordinator.swift
+    reason: "Replaces the view with «Новый чат»: contacts and the exact nick search through the Select backend."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.

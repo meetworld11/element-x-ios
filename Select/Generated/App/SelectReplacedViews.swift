@@ -12,6 +12,7 @@ enum SelectReplacedViews {
         SessionVerificationScreen.self,
         NotificationPermissionsScreen.self,
         SecureBackupScreen.self,
+        StartChatScreen.self,
         EncryptionResetPasswordScreen.self
     ]
 }
