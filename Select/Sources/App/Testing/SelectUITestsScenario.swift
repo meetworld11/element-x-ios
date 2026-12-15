@@ -61,4 +61,15 @@ enum SelectUITestsScenario: String, CaseIterable {
     case superuserManagement
     /// Every section of «Управление» shows the backend's data; a city is added.
     case superuserModeration
+    /// A complaint about a message in a direct chat: reason, notice, sent.
+    case reportMessage
+    /// A group member's profile from the timeline: phone, no birth date, blocking, a complaint without text,
+    /// «Пользователь ограничил сообщения».
+    case profileView
+    /// «Кто может писать мне» saves «Только контакты».
+    case whoCanDmMe
+    /// «Удалить аккаунт»: the WhatsApp code, `DELETE /me`, back to signing in.
+    case deleteAccount
+    /// «Выйти» leads back to signing in.
+    case logout
 }

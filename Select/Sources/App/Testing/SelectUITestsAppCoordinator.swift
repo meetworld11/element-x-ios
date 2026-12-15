@@ -56,7 +56,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     func start() {
         switch scenario {
         case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
-             .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator, .superuserManagement, .superuserModeration:
+             .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator, .superuserManagement, .superuserModeration,
+             .reportMessage, .profileView, .whoCanDmMe, .deleteAccount, .logout:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -128,6 +129,19 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                 SelectGroupFixtures.install(on: clientProxy, ownUserID: SelectMockFactory.userID, ownPowerLevel: scenario == .assignModerator ? 100 : 0,
                                             knocked: Self.groupRequests, joined: SelectRoomIDSet())
             }
+        case .reportMessage:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID)
+                clientProxy.roomForIdentifierClosure = { _ in .joined(directChat) }
+            }
+            flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
+        case .profileView:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                let group = SelectTimelineFixtures.group(id: "group", ownUserID: SelectMockFactory.userID)
+                clientProxy.ignoreUserReturnValue = .success(())
+                clientProxy.roomForIdentifierClosure = { _ in .joined(group) }
+            }
+            flowCoordinator.handleAppRoute(.room(roomID: "group", via: []), animated: false)
         case .messagingBasics:
             if let clientProxy = userSession.clientProxy as? ClientProxyMock {
                 let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID)
@@ -221,8 +235,13 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions,
              .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
-             .superuserManagement:
+             .superuserManagement, .reportMessage, .whoCanDmMe, .deleteAccount, .logout:
             break
+        case .profileView:
+            apiClient.profileUserIDClosure = { userID in
+                .success(SelectProfile(userID: userID, phone: "+7 916 555-01-27", nick: "olga_sokol", cityID: "moscow",
+                                       role: .admin, status: .active, canMessage: false))
+            }
         case .superuserModeration:
             apiClient.adminCreateCityIdNameVisibleClosure = { id, name, visible in .success(SelectAdminCity(id: id, name: name, groupCount: 0, visible: visible)) }
         case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator:

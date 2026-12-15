@@ -79,6 +79,11 @@ enum SelectA11yIdentifiers {
     static let groupRequest = "select-group-request"
     static let assignModerator = "select-group-assign-moderator"
     static let addCity = "select-management-add-city"
+    static let reportSend = "select-report-send"
+    static let profilePhone = "select-profile-phone"
+    static let settingsDMPolicy = "select-settings-dm-policy"
+    static let settingsDeleteAccount = "select-settings-delete-account"
+    static let settingsLogout = "select-settings-logout"
     
     /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
     static func role(_ role: String) -> String {

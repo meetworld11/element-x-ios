@@ -6,7 +6,7 @@
 #   required_replaced_views — the number of replaced views checked by --strict (AC-C6)
 required_replaced_views: 25
 
-closed_phases: [P4.1, P4.2, P4.3, P4.4, P4.5]
+closed_phases: [P4.1, P4.2, P4.3, P4.4, P4.5, P4.6]
 
 required_scenarios:
   - name: loginExisting
@@ -150,6 +150,30 @@ screens:
     previews: [SelectReauthCodeScreen]
     ui: [encryptionResetByCode]
 
+  - id: Profile
+    unit: [SelectProfileSettingsTests]
+    previews: [SelectProfileView]
+    ui: [profileView]
+  - id: Report
+    unit: [SelectProfileSettingsTests]
+    previews: [SelectReportSheet]
+    ui: [reportMessage, profileView]
+  - id: RoomMemberDetailsScreen
+    unit: "n/a: the Select profile; see Profile"
+    previews: [SelectProfileView]
+    ui: [profileView]
+  - id: UserProfileScreen
+    unit: "n/a: the Select profile; see Profile"
+    previews: [SelectProfileView]
+    ui: [profileView]
+  - id: SettingsScreen
+    unit: [SelectProfileSettingsTests]
+    previews: [SelectDMPolicyScreen]
+    ui: [whoCanDmMe, deleteAccount, logout]
+  - id: Settings
+    unit: [SelectProfileSettingsTests]
+    previews: [SelectDMPolicyScreen]
+    ui: [whoCanDmMe, deleteAccount, logout]
   - id: Management
     unit: [SelectManagementTests]
     previews: [SelectManagementScreens]

@@ -79,6 +79,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectDMPolicyScreen() async throws {
+        for (index, preview) in SelectDMPolicyScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectEmptyState() async throws {
         for (index, preview) in SelectEmptyState_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -205,6 +212,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectProfileView() async throws {
+        for (index, preview) in SelectProfileView_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectReactionPill() async throws {
         for (index, preview) in SelectReactionPill_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -242,6 +256,13 @@ extension SelectPreviewTests {
     @Test
     func selectRemoteLogoutScreen() async throws {
         for (index, preview) in SelectRemoteLogoutScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func selectReportSheet() async throws {
+        for (index, preview) in SelectReportSheet_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

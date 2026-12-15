@@ -45,6 +45,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectCreateGroupScreen_Previews")
     }
 
+    func testSelectDMPolicyScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectDMPolicyScreen_Previews")
+    }
+
     func testSelectEmptyState() async throws {
         try await performAccessibilityAudit(named: "SelectEmptyState_Previews")
     }
@@ -117,6 +121,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectPhoneLoginScreen_Previews")
     }
 
+    func testSelectProfileView() async throws {
+        try await performAccessibilityAudit(named: "SelectProfileView_Previews")
+    }
+
     func testSelectReactionPill() async throws {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
     }
@@ -139,6 +147,10 @@ extension AccessibilityTests {
 
     func testSelectRemoteLogoutScreen() async throws {
         try await performAccessibilityAudit(named: "SelectRemoteLogoutScreen_Previews")
+    }
+
+    func testSelectReportSheet() async throws {
+        try await performAccessibilityAudit(named: "SelectReportSheet_Previews")
     }
 
     func testSelectRoleBadge() async throws {

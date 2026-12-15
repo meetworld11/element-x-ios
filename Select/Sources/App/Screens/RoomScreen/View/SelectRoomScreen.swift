@@ -46,9 +46,18 @@ struct SelectRoomScreen: View {
                 }
             }
             .alert(item: $context.alertInfo)
+            .sheet(item: reportTarget) { target in
+                if let apiClient = runtime.sessionContext?.apiClient {
+                    SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
+                }
+            }
             .selectRecoveryGate(runtime.sessionContext?.sessionSecurityState) { _ in
                 dismiss()
             }
+    }
+    
+    private var reportTarget: Binding<SelectReportTarget?> {
+        Binding { runtime.reportTarget } set: { runtime.reportTarget = $0 }
     }
     
     private var header: some View {

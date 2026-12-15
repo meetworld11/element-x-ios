@@ -141,6 +141,24 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/Screens/UserProfileScreen/UserProfileScreenCoordinator.swift
+    reason: "Replaces the view: the Select profile with phone and role, no birth date (AC-C12)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/RoomMemberDetailsScreen/RoomMemberDetailsScreenCoordinator.swift
+    reason: "Replaces the view: the Select profile of a room member, blocking and complaints."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/Settings/SettingsScreen/SettingsScreenCoordinator.swift
+    reason: "Replaces the view: Select settings without account deactivation (AC-C20)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
   - path: ElementX/Sources/Screens/Timeline/TimelineViewModel.swift
     reason: "TimelineScreenHook: no deleting or pinning in direct chats (AC-C5)."
     max_changed_lines: 2

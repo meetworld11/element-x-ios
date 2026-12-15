@@ -59,6 +59,6 @@ final class UserProfileScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(UserProfileScreen(context: viewModel.context))
+        AnyView(UserProfileScreen(context: viewModel.context).screenOverridable())
     }
 }

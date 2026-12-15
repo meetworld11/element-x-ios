@@ -23,6 +23,8 @@ final class SelectRuntime {
     @ObservationIgnored var knownGroups: [String: SelectGroupSummary] = [:]
     /// The group room to join once its join screen shows («Вступить» on a catalogue card).
     @ObservationIgnored var pendingJoinRoomID: String?
+    /// The message complaint the open chat shows.
+    var reportTarget: SelectReportTarget?
     
     func startSession(_ context: SelectSessionContext) {
         sessionContext = context

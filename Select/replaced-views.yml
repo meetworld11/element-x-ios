@@ -50,3 +50,15 @@ views:
     upstream:
       - ElementX/Sources/Screens/RoomDetailsScreen/View
     replacement: Select/Sources/App/Screens/RoomDetailsScreen/View/SelectRoomDetailsScreen.swift
+  - type: RoomMemberDetailsScreen
+    upstream:
+      - ElementX/Sources/Screens/RoomMemberDetailsScreen/View
+    replacement: Select/Sources/App/Screens/Profile/View/SelectRoomMemberProfile.swift
+  - type: UserProfileScreen
+    upstream:
+      - ElementX/Sources/Screens/UserProfileScreen/View
+    replacement: Select/Sources/App/Screens/Profile/View/SelectProfileView.swift
+  - type: SettingsScreen
+    upstream:
+      - ElementX/Sources/Screens/Settings/SettingsScreen/View
+    replacement: Select/Sources/App/Screens/Settings/View/SelectSettingsScreen.swift

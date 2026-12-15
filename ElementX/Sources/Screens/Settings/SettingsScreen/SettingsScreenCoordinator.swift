@@ -122,6 +122,6 @@ final class SettingsScreenCoordinator: CoordinatorProtocol {
     // MARK: - Public
     
     func toPresentable() -> AnyView {
-        AnyView(SettingsScreen(context: viewModel.context))
+        AnyView(SettingsScreen(context: viewModel.context).screenOverridable())
     }
 }

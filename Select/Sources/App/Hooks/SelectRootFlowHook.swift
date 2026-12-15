@@ -13,6 +13,8 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
     let apiClientFactory: SelectAPIClientFactory
     var pendingAvatar: SelectPendingAvatar?
     var roleCache = SelectRoleCache.live
+    /// The address book «Только контакты» is matched with.
+    var contactsStore: SelectContactsStoreProtocol?
     
     func configure(for state: RootFlowHookState) {
         switch state {
@@ -32,6 +34,9 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
                                                       groupRooms: SelectGroupRooms(clientProxy: userSession.clientProxy,
                                                                                    userSettings: userSession.userSettings)))
             Task { await refreshRole(userID: userID, apiClient: apiClient, role: role) }
+            if let contactsStore {
+                Task { await SelectDMPolicyModel(apiClient: apiClient, contactsStore: contactsStore, userID: userID).refreshIfNeeded() }
+            }
             if let pendingAvatar, pendingAvatar.isPending {
                 Task { await pendingAvatar.upload(using: userSession) }
             }

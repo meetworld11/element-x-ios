@@ -43,7 +43,8 @@ enum SelectHooks {
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime,
                                                          apiClientFactory: dependencies.apiClientFactory,
                                                          pendingAvatar: dependencies.pendingAvatar,
-                                                         roleCache: dependencies.roleCache))
+                                                         roleCache: dependencies.roleCache,
+                                                         contactsStore: dependencies.contactsStore))
         appHooks.registerUserSessionHook(SelectUserSessionHook(runtime: dependencies.runtime))
         appHooks.registerAuthenticationFlowHook(SelectAuthenticationFlowHook(serverName: dependencies.serverName,
                                                                              apiClientFactory: dependencies.apiClientFactory,

@@ -42,6 +42,10 @@ internal nonisolated enum SL10n {
   internal static var a11ySelectEncrypted: String { return SL10n.tr("Select", "a11y_select_encrypted") }
   /// Message actions
   internal static var a11ySelectMessageMenu: String { return SL10n.tr("Select", "a11y_select_message_menu") }
+  /// Open the profile of %1$@
+  internal static func a11ySelectOpenProfile(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_open_profile", String(describing: p1))
+  }
   /// Send
   internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
   /// Video call
@@ -86,6 +90,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectCreateGroup: String { return SL10n.tr("Select", "action_select_create_group") }
   /// Decline
   internal static var actionSelectDecline: String { return SL10n.tr("Select", "action_select_decline") }
+  /// Delete account
+  internal static var actionSelectDeleteAccount: String { return SL10n.tr("Select", "action_select_delete_account") }
   /// Done
   internal static var actionSelectDone: String { return SL10n.tr("Select", "action_select_done") }
   /// Edit
@@ -138,6 +144,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectRevoke: String { return SL10n.tr("Select", "action_select_revoke") }
   /// Save
   internal static var actionSelectSave: String { return SL10n.tr("Select", "action_select_save") }
+  /// Send complaint
+  internal static var actionSelectSendReport: String { return SL10n.tr("Select", "action_select_send_report") }
   /// Send request
   internal static var actionSelectSendRequest: String { return SL10n.tr("Select", "action_select_send_request") }
   /// Sign in again
@@ -248,6 +256,14 @@ internal nonisolated enum SL10n {
   internal static var screenSelectCreateGroupTitle: String { return SL10n.tr("Select", "screen_select_create_group_title") }
   /// Media and files
   internal static var screenSelectDmDetailsMedia: String { return SL10n.tr("Select", "screen_select_dm_details_media") }
+  /// Contacts only
+  internal static var screenSelectDmPolicyContacts: String { return SL10n.tr("Select", "screen_select_dm_policy_contacts") }
+  /// Everyone
+  internal static var screenSelectDmPolicyEveryone: String { return SL10n.tr("Select", "screen_select_dm_policy_everyone") }
+  /// For «Contacts only» your address book is matched with Select weekly, numbers sent as hashes.
+  internal static var screenSelectDmPolicyFootnote: String { return SL10n.tr("Select", "screen_select_dm_policy_footnote") }
+  /// Shared groups only
+  internal static var screenSelectDmPolicySharedGroups: String { return SL10n.tr("Select", "screen_select_dm_policy_shared_groups") }
   /// Description
   internal static var screenSelectGroupDescription: String { return SL10n.tr("Select", "screen_select_group_description") }
   /// Joining…
@@ -500,6 +516,12 @@ internal nonisolated enum SL10n {
   internal static var screenSelectOtpTitle: String { return SL10n.tr("Select", "screen_select_otp_title") }
   /// Date of birth
   internal static var screenSelectProfileBirthDate: String { return SL10n.tr("Select", "screen_select_profile_birth_date") }
+  /// You won't see their messages.
+  internal static var screenSelectProfileBlockMessage: String { return SL10n.tr("Select", "screen_select_profile_block_message") }
+  /// Block %1$@?
+  internal static func screenSelectProfileBlockTitle(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_profile_block_title", String(describing: p1))
+  }
   /// City
   internal static var screenSelectProfileCity: String { return SL10n.tr("Select", "screen_select_profile_city") }
   /// Your city decides which groups you see. You can change it in settings.
@@ -508,6 +530,8 @@ internal nonisolated enum SL10n {
   internal static var screenSelectProfileErrorNickTaken: String { return SL10n.tr("Select", "screen_select_profile_error_nick_taken") }
   /// You're under 18. You can sign up from 18
   internal static var screenSelectProfileErrorUnderage: String { return SL10n.tr("Select", "screen_select_profile_error_underage") }
+  /// This user limits who can message them
+  internal static var screenSelectProfileMessagesRestricted: String { return SL10n.tr("Select", "screen_select_profile_messages_restricted") }
   /// Name
   internal static var screenSelectProfileName: String { return SL10n.tr("Select", "screen_select_profile_name") }
   /// Nick
@@ -566,6 +590,24 @@ internal nonisolated enum SL10n {
   internal static var screenSelectRecoveryKeyTitle: String { return SL10n.tr("Select", "screen_select_recovery_key_title") }
   /// No one from Select will ask for your key. Don't send it in a chat.
   internal static var screenSelectRecoveryKeyWarning: String { return SL10n.tr("Select", "screen_select_recovery_key_warning") }
+  /// Comment (optional)
+  internal static var screenSelectReportComment: String { return SL10n.tr("Select", "screen_select_report_comment") }
+  /// The moderators see this message and up to 10 before it. Your name isn't shown to the user.
+  internal static var screenSelectReportNoticeMessage: String { return SL10n.tr("Select", "screen_select_report_notice_message") }
+  /// The moderators see the profile. Your name isn't shown to the user.
+  internal static var screenSelectReportNoticeProfile: String { return SL10n.tr("Select", "screen_select_report_notice_profile") }
+  /// Abuse or threats
+  internal static var screenSelectReportReasonAbuse: String { return SL10n.tr("Select", "screen_select_report_reason_abuse") }
+  /// Fraud
+  internal static var screenSelectReportReasonFraud: String { return SL10n.tr("Select", "screen_select_report_reason_fraud") }
+  /// May be under 18
+  internal static var screenSelectReportReasonMinor: String { return SL10n.tr("Select", "screen_select_report_reason_minor") }
+  /// Other
+  internal static var screenSelectReportReasonOther: String { return SL10n.tr("Select", "screen_select_report_reason_other") }
+  /// Spam
+  internal static var screenSelectReportReasonSpam: String { return SL10n.tr("Select", "screen_select_report_reason_spam") }
+  /// Complaint
+  internal static var screenSelectReportTitle: String { return SL10n.tr("Select", "screen_select_report_title") }
   /// You create groups, approve requests and appoint moderators.
   internal static var screenSelectRoleAdminSummary: String { return SL10n.tr("Select", "screen_select_role_admin_summary") }
   /// You offer meetings in groups and talk in private.
@@ -588,6 +630,18 @@ internal nonisolated enum SL10n {
   internal static var screenSelectSecurityRecoveryKeySaved: String { return SL10n.tr("Select", "screen_select_security_recovery_key_saved") }
   /// Security
   internal static var screenSelectSecurityTitle: String { return SL10n.tr("Select", "screen_select_security_title") }
+  /// About
+  internal static var screenSelectSettingsAbout: String { return SL10n.tr("Select", "screen_select_settings_about") }
+  /// Blocked users
+  internal static var screenSelectSettingsBlocked: String { return SL10n.tr("Select", "screen_select_settings_blocked") }
+  /// Who can message me
+  internal static var screenSelectSettingsDmPolicy: String { return SL10n.tr("Select", "screen_select_settings_dm_policy") }
+  /// Edit profile
+  internal static var screenSelectSettingsEditProfile: String { return SL10n.tr("Select", "screen_select_settings_edit_profile") }
+  /// Notifications
+  internal static var screenSelectSettingsNotifications: String { return SL10n.tr("Select", "screen_select_settings_notifications") }
+  /// Security
+  internal static var screenSelectSettingsSecurity: String { return SL10n.tr("Select", "screen_select_settings_security") }
   /// Sign in again with your phone number. If you can't, you'll see why.
   internal static var screenSelectSignedOutMessage: String { return SL10n.tr("Select", "screen_select_signed_out_message") }
   /// Session ended

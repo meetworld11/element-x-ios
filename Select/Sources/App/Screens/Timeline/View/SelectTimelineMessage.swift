@@ -62,7 +62,7 @@ struct SelectTimelineMessage<Content: View>: View {
                     }
                     ForEach(SelectMessageMenu.actions(from: menu, for: item, isDM: isDM)) { action in
                         Button(role: action.isDestructive ? .destructive : nil) {
-                            context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+                            perform(action)
                         } label: {
                             if let title = SelectMessageMenu.title(of: action) {
                                 Label(title.text, systemImage: title.systemImage)
@@ -130,16 +130,33 @@ struct SelectTimelineMessage<Content: View>: View {
     @ViewBuilder
     private var avatar: some View {
         if groupStyle == .last || groupStyle == .single {
-            LoadableAvatarImage(url: item.sender.avatarURL,
-                                name: item.sender.displayName,
-                                contentID: item.sender.id,
-                                avatarSize: .user(on: .timeline),
-                                mediaProvider: context?.mediaProvider)
-                .accessibilityHidden(true)
+            Button {
+                context?.send(viewAction: .tappedOnSenderDetails(sender: item.sender))
+            } label: {
+                LoadableAvatarImage(url: item.sender.avatarURL,
+                                    name: item.sender.displayName,
+                                    contentID: item.sender.id,
+                                    avatarSize: .user(on: .timeline),
+                                    mediaProvider: context?.mediaProvider)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(SL10n.a11ySelectOpenProfile(senderName))
         } else {
             Color.clear
                 .frame(width: Avatars.Size.user(on: .timeline).value, height: 1)
         }
+    }
+    
+    /// A complaint goes to the Select moderators with the messages around it, not to the homeserver.
+    private func perform(_ action: TimelineItemMenuAction) {
+        guard action == .report, let runtime, let viewState = context?.viewState else {
+            context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+            return
+        }
+        runtime.reportTarget = SelectReportTarget(targetUserID: item.sender.id,
+                                                  roomID: viewState.roomID,
+                                                  eventID: item.id.eventID,
+                                                  messages: item.id.eventID.map { SelectReportModel.messages(reporting: $0, in: viewState.timelineState.itemViewStates) } ?? [])
     }
     
     private func writePrivately() {

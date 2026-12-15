@@ -62,6 +62,6 @@ final class RoomMemberDetailsScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(RoomMemberDetailsScreen(context: viewModel.context))
+        AnyView(RoomMemberDetailsScreen(context: viewModel.context).screenOverridable())
     }
 }

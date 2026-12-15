@@ -55,6 +55,21 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                     AnyView(SelectGroupInfoScreen(context: original.context, group: runtime.knownGroups[original.context.viewState.details.id]))
                 }
             },
+            Self.replacement(of: RoomMemberDetailsScreen.self) { original in
+                SelectRoomMemberProfile(context: original.context, runtime: runtime)
+            },
+            Self.replacement(of: UserProfileScreen.self) { original in
+                SelectProfileView(userID: original.context.viewState.userID,
+                                  name: original.context.viewState.userProfile?.displayName ?? original.context.viewState.userID,
+                                  avatarURL: original.context.viewState.userProfile?.avatarURL,
+                                  mediaProvider: original.context.mediaProvider,
+                                  isOwnProfile: original.context.viewState.isOwnUser,
+                                  isBlocked: nil,
+                                  runtime: runtime)
+            },
+            Self.replacement(of: SettingsScreen.self) { original in
+                SelectSettingsScreen(context: original.context, runtime: runtime, contactsStore: contactsStore)
+            },
             Self.replacement(of: StartChatScreen.self) { original in
                 if let session = runtime.sessionContext {
                     AnyView(SelectStartChatScreen(context: original.context,
