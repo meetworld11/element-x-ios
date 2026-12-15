@@ -65,4 +65,19 @@ final class SelectRoomUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Изменить"].exists)
         XCTAssertFalse(app.buttons["Удалить"].exists)
     }
+    
+    func testWritePrivately() async throws {
+        let app = SelectApplication.launch(.writePrivately)
+        
+        // Only the admin's message offers it.
+        let button = app.buttons["Написать лично"]
+        XCTAssertTrue(button.waitForExistence(timeout: 30))
+        XCTAssertEqual(app.buttons.matching(identifier: "Написать лично").count, 1)
+        XCTAssertTrue(app.staticTexts["Админ"].exists)
+        try await app.assertScreenshot(step: 1)
+        
+        button.tap()
+        XCTAssertTrue(app.staticTexts["Да, буду в 19:30"].waitForExistence(timeout: 10), "The direct chat with Ольга is open")
+        XCTAssertFalse(app.buttons["Написать лично"].exists, "The direct chat has no «Написать лично»")
+    }
 }

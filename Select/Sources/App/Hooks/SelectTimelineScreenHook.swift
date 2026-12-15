@@ -4,10 +4,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
-/// Direct chats can't be deleted from or pinned: every menu builder, media preview included, reads these flags
-/// (AC-C5). The server refuses redactions in DMs anyway.
+/// Keeps the members' power levels for the role badges, and takes deleting and pinning from direct chats:
+/// every menu builder, media preview included, reads these flags (AC-C5). The server refuses redactions in DMs anyway.
 struct SelectTimelineScreenHook: TimelineScreenHookProtocol {
-    func update(_ viewState: TimelineViewState) -> TimelineViewState {
+    let runtime: SelectRuntime
+    
+    func update(_ viewState: TimelineViewState, roomInfo: RoomInfoProxyProtocol) -> TimelineViewState {
+        let powerLevels = roomInfo.powerLevels?.userPowerLevels ?? [:]
+        if runtime.roomPowerLevels[roomInfo.id] != powerLevels {
+            runtime.roomPowerLevels[roomInfo.id] = powerLevels
+        }
         guard viewState.isDM else { return viewState }
         var viewState = viewState
         viewState.canCurrentUserRedactSelf = false

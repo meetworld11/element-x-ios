@@ -12,9 +12,24 @@ struct SelectTimelineMessage<Content: View>: View {
     @Environment(\.timelineContext) private var context
     let item: EventBasedTimelineItemProtocol
     let groupStyle: TimelineGroupStyle
+    let runtime: SelectRuntime?
     @ViewBuilder let content: Content
     
     var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            message
+            
+            if showsWritePrivately {
+                // Under the bubble, not beside the avatar.
+                SelectWritePrivatelyButton(action: writePrivately)
+                    .padding(.leading, Avatars.Size.user(on: .timeline).value + Spacing.s8)
+            }
+        }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.top, groupStyle.shouldShowSenderDetails ? Spacing.s8 : Spacing.s4 / 2)
+    }
+    
+    private var message: some View {
         HStack(alignment: .bottom, spacing: Spacing.s8) {
             if item.isOutgoing {
                 Spacer(minLength: Spacing.s32 * 2)
@@ -24,7 +39,7 @@ struct SelectTimelineMessage<Content: View>: View {
             
             VStack(alignment: item.isOutgoing ? .trailing : .leading, spacing: Spacing.s4) {
                 SelectMessageBubble(direction: item.isOutgoing ? .outgoing : .incoming,
-                                    sender: showsSenderName ? .init(name: senderName) : nil,
+                                    sender: showsSenderName ? .init(name: senderName, role: senderRole) : nil,
                                     time: item.timestamp.formattedTime(),
                                     isEdited: item.properties.isEdited,
                                     isRead: item.isOutgoing && !item.properties.orderedReadReceipts.isEmpty) {
@@ -56,8 +71,6 @@ struct SelectTimelineMessage<Content: View>: View {
                 Spacer(minLength: Spacing.s32 * 2)
             }
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.top, groupStyle.shouldShowSenderDetails ? Spacing.s8 : Spacing.s4 / 2)
     }
     
     /// The upstream menu narrowed by `SelectMessageMenu`.
@@ -89,6 +102,17 @@ struct SelectTimelineMessage<Content: View>: View {
         !isDM
     }
     
+    /// Admin and moderator of the group: the power level, not the platform role (only the backend knows that).
+    private var senderRole: SelectRoleBadge.Role? {
+        guard let roomID = context?.viewState.roomID else { return nil }
+        return SelectWritePrivately.role(powerLevel: runtime?.roomPowerLevels[roomID]?[item.sender.id])
+    }
+    
+    /// Under the last message of a run by a group's admin or moderator (AC-C10).
+    private var showsWritePrivately: Bool {
+        !item.isOutgoing && !isDM && (groupStyle == .last || groupStyle == .single) && senderRole != nil
+    }
+    
     private var senderName: String {
         item.sender.displayName ?? item.sender.id
     }
@@ -105,6 +129,16 @@ struct SelectTimelineMessage<Content: View>: View {
         } else {
             Color.clear
                 .frame(width: Avatars.Size.user(on: .timeline).value, height: 1)
+        }
+    }
+    
+    private func writePrivately() {
+        guard let runtime, let directChats = runtime.sessionContext?.directChats else { return }
+        let userID = item.sender.id
+        Task {
+            if let roomID = await directChats.roomID(with: userID) {
+                runtime.openRoute?(.room(roomID: roomID, via: []))
+            }
         }
     }
     

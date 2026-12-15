@@ -57,17 +57,23 @@ struct SelectMessageMenuTests {
         #expect(!menu(for: old, isDM: isDM).contains(.edit))
     }
     
-    @Test("The direct chat hook turns off deleting and pinning, the group state stays")
+    @Test("The timeline hook keeps the power levels and turns off deleting and pinning in a direct chat only")
     func timelineScreenHook() {
+        let runtime = SelectRuntime()
+        let hook = SelectTimelineScreenHook(runtime: runtime)
         var state = TimelineViewModel.mock.context.viewState
         state.canCurrentUserRedactSelf = true
         state.canCurrentUserRedactOthers = true
         state.canCurrentUserPin = true
+        let room = JoinedRoomProxyMock(.init(id: "!group"))
+        (room.infoPublisher.value.powerLevels as? RoomPowerLevelsProxyMock)?.userPowerLevels = ["@olga:select.test": 100]
+        #expect(runtime.roomPowerLevels.isEmpty)
         
-        #expect(SelectTimelineScreenHook().update(state).canCurrentUserRedactSelf)
+        #expect(hook.update(state, roomInfo: room.infoPublisher.value).canCurrentUserRedactSelf)
+        #expect(runtime.roomPowerLevels["!group"] == ["@olga:select.test": 100])
         
         state.isDM = true
-        let dmState = SelectTimelineScreenHook().update(state)
+        let dmState = hook.update(state, roomInfo: room.infoPublisher.value)
         #expect(!dmState.canCurrentUserRedactSelf)
         #expect(!dmState.canCurrentUserRedactOthers)
         #expect(!dmState.canCurrentUserPin)

@@ -13,7 +13,7 @@ nonisolated struct SelectUserSessionHook: UserSessionHookProtocol {
     func makeUserHooks(for clientProxy: ClientProxyProtocol) -> UserHooks {
         UserHooks(recoveryKeyScreenHook: SelectRecoveryKeyScreenHook(),
                   homeTabsHook: SelectHomeTabsHook(runtime: runtime),
-                  timelineScreenHook: SelectTimelineScreenHook())
+                  timelineScreenHook: SelectTimelineScreenHook(runtime: runtime))
     }
     
     func updateRestoredClient(_ client: ClientProtocol) async { }

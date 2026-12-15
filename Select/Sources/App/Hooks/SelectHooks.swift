@@ -50,7 +50,7 @@ enum SelectHooks {
                                                                              registrationStore: dependencies.registrationStore,
                                                                              pendingAvatar: dependencies.pendingAvatar,
                                                                              roleCache: dependencies.roleCache))
-        TimelineItemViewHooks.register(SelectTimelineItemViewHook())
+        TimelineItemViewHooks.register(SelectTimelineItemViewHook(runtime: dependencies.runtime))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime,
                                                       links: SelectLinks(serverName: dependencies.serverName),
                                                       contactsStore: dependencies.contactsStore),

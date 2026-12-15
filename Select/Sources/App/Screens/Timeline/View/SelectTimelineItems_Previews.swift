@@ -12,7 +12,7 @@ import SwiftUI
 /// unsupported, poll and location items (AC-C3).
 struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
     static let viewModel = TimelineViewModel.mock
-    static let hook = SelectTimelineItemViewHook()
+    static let hook = SelectTimelineItemViewHook(runtime: SelectRuntime())
     static let olga = TimelineItemSender(id: "@olga:select.test", displayName: "Ольга Соколова")
     
     static var previews: some View {

@@ -161,9 +161,9 @@ screens:
     ui: [newChatContacts]
 
   - id: Timeline
-    unit: [SelectTimelineItemViewHookTests, SelectMessageMenuTests]
+    unit: [SelectTimelineItemViewHookTests, SelectMessageMenuTests, SelectWritePrivatelyTests]
     previews: [SelectTimelineItems]
-    ui: [dmMessageMenu]
+    ui: [dmMessageMenu, writePrivately]
 
   - id: RoomScreen
     unit: [SelectRoomScreenTests]

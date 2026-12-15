@@ -17,7 +17,8 @@ struct SelectHomeTabsHook: HomeTabsHookProtocol {
     
     func configure(_ tabCoordinator: NavigationTabCoordinator<HomeTab>,
                    defaults: [Tab],
-                   makeSettingsTab: @escaping @MainActor () -> NavigationStackCoordinator?) {
+                   makeSettingsTab: @escaping @MainActor () -> NavigationStackCoordinator?,
+                   openRoute: @escaping @MainActor (AppRoute) -> Void) {
         guard let context = runtime.sessionContext,
               let chats = defaults.first(where: { $0.details.tag == .chats }),
               let settings = makeSettingsTab() else {
@@ -33,6 +34,7 @@ struct SelectHomeTabsHook: HomeTabsHookProtocol {
         runtime.selectTab = { [weak tabCoordinator] kind in
             tabCoordinator?.selectedTab = kind.tag
         }
+        runtime.openRoute = openRoute
     }
 }
 

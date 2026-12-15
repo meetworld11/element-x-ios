@@ -15,6 +15,11 @@ final class SelectRuntime {
     private(set) var sessionContext: SelectSessionContext?
     /// Switches the home tabs, set by the tabs hook for the session.
     @ObservationIgnored var selectTab: ((SelectTabKind) -> Void)?
+    /// Navigates the session like a deep link, set by the tabs hook for the session.
+    @ObservationIgnored var openRoute: ((AppRoute) -> Void)?
+    /// The members' power levels of the rooms whose timeline is open, by room ID: the role badges.
+    var roomPowerLevels: [String: [String: Int64]] = [:]
+    
     func startSession(_ context: SelectSessionContext) {
         sessionContext = context
     }
@@ -22,6 +27,8 @@ final class SelectRuntime {
     func endSession() {
         sessionContext = nil
         selectTab = nil
+        openRoute = nil
+        roomPowerLevels = [:]
     }
 }
 
@@ -36,4 +43,6 @@ struct SelectSessionContext {
     var role = CurrentValueSubject<SelectPlatformRole, Never>(.model)
     /// Muting chats from the chat list.
     var notificationSettings: NotificationSettingsProxyProtocol?
+    /// Finds or creates the direct chat with someone, for «Написать лично».
+    var directChats: SelectDirectChatsProtocol?
 }

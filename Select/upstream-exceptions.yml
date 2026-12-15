@@ -98,11 +98,13 @@ modified:
       - TimelineScreenHook
 
   - path: ElementX/Sources/FlowCoordinators/UserSessionFlowCoordinator.swift
-    reason: "HomeTab.custom and HomeTabsHook: Select tabs Чаты/Группы/Настройки by role; the settings flow can be a tab root (spike P4.2a)."
+    reason: "HomeTab.custom and HomeTabsHook: Select tabs Чаты/Группы/Настройки by role; the settings flow can be a tab root (spike P4.2a); openRoute for «Написать лично»."
     max_changed_lines: 30
     hook_lines:
       - custom(String)
       - homeTabsHook
+      - makeSettingsTab
+      - openRoute
       - inTab
       - settingsTabFlowCoordinator
       - startSettingsFlow

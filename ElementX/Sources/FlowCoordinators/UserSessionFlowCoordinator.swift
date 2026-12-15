@@ -154,7 +154,9 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         configureStateMachine()
         
         setupObservers()
-        userSession.userHooks.homeTabsHook.configure(navigationTabCoordinator, defaults: tabs) { [weak self] in self?.startSettingsFlow(detached: false, inTab: true) }
+        userSession.userHooks.homeTabsHook.configure(navigationTabCoordinator, defaults: tabs,
+                                                     makeSettingsTab: { [weak self] in self?.startSettingsFlow(detached: false, inTab: true) },
+                                                     openRoute: { [weak self] in self?.handleAppRoute($0, animated: true) })
     }
     
     func start(animated: Bool) {

@@ -13,10 +13,10 @@ import MatrixRustSDKMocks
 enum SelectTimelineFixtures {
     /// A direct chat with Анна: her message and the user's own, sent a minute ago (still editable).
     @MainActor
-    static func directChat(id: String, ownUserID: String) -> JoinedRoomProxyMock {
-        let anna = RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: "Анна Смирнова", membership: .join))
+    static func directChat(id: String, ownUserID: String, name: String = "Анна Смирнова") -> JoinedRoomProxyMock {
+        let anna = RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: name, membership: .join))
         let me = RoomMemberProxyMock(with: .init(userID: ownUserID, displayName: "Алиса", membership: .join))
-        let room = JoinedRoomProxyMock(.init(id: id, name: "Анна Смирнова", isDirect: true, members: [anna, me], ownUserID: ownUserID))
+        let room = JoinedRoomProxyMock(.init(id: id, name: name, isDirect: true, members: [anna, me], ownUserID: ownUserID))
         room.timeline = TimelineProxyMock(.init(timelineItemProvider: FixedTimelineItemProvider(items: [
             message("Привет! Ты в пятницу на ужине в центре?", sender: "@anna:select.test", isOwn: false),
             message("Да, буду в 19:30", sender: ownUserID, isOwn: true)
@@ -24,7 +24,24 @@ enum SelectTimelineFixtures {
         return room
     }
     
-    static func message(_ body: String, sender: String, isOwn: Bool, sentAgo: TimeInterval = 60) -> EventTimelineItem {
+    /// A group where Ольга is the admin (power level 100) and Мария a member, each with a message.
+    @MainActor
+    static func group(id: String, ownUserID: String) -> JoinedRoomProxyMock {
+        let olga = RoomMemberProxyMock(with: .init(userID: olgaID, displayName: "Ольга Соколова", membership: .join, powerLevel: .init(value: 100)))
+        let maria = RoomMemberProxyMock(with: .init(userID: "@maria:select.test", displayName: "Мария", membership: .join))
+        let me = RoomMemberProxyMock(with: .init(userID: ownUserID, displayName: "Алиса", membership: .join))
+        let room = JoinedRoomProxyMock(.init(id: id, name: "Ужин в центре", isDirect: false, members: [olga, maria, me], ownUserID: ownUserID))
+        (room.infoPublisher.value.powerLevels as? RoomPowerLevelsProxyMock)?.userPowerLevels = [olgaID: 100]
+        room.timeline = TimelineProxyMock(.init(timelineItemProvider: FixedTimelineItemProvider(items: [
+            message("Кто будет в пятницу?", sender: "@maria:select.test", senderName: "Мария", isOwn: false),
+            message("Сбор в 19:00 у входа", sender: olgaID, senderName: "Ольга Соколова", isOwn: false)
+        ])))
+        return room
+    }
+    
+    static let olgaID = "@olga:select.test"
+    
+    static func message(_ body: String, sender: String, senderName: String? = nil, isOwn: Bool, sentAgo: TimeInterval = 60) -> EventTimelineItem {
         let content = TimelineItemContent.msgLike(content: .init(kind: .message(content: .init(msgType: .text(content: .init(body: body, formatted: nil)),
                                                                                                body: body,
                                                                                                isEdited: false,
@@ -39,7 +56,7 @@ enum SelectTimelineFixtures {
         return EventTimelineItem(isRemote: true,
                                  eventOrTransactionId: .eventId(eventId: "$\(UUID().uuidString)"),
                                  sender: sender,
-                                 senderProfile: .pending,
+                                 senderProfile: senderName.map { .ready(displayName: $0, displayNameAmbiguous: false, avatarUrl: nil, status: nil, call: nil) } ?? .pending,
                                  forwarder: nil,
                                  forwarderProfile: nil,
                                  isOwn: isOwn,

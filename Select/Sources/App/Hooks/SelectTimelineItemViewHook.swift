@@ -12,18 +12,20 @@ import SwiftUI
 /// their notice, and every type Select doesn't draw yet the fallback bubble. Media, voice, calls and
 /// grouped state events keep the upstream views, themed by `SelectTheme`.
 struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
+    let runtime: SelectRuntime
+    
     func view(for viewState: RoomTimelineItemViewState, original: AnyView) -> AnyView {
         switch viewState.type {
         case .text(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle) {
+            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
                 Text(item.content.formattedBody ?? AttributedString(item.body))
             })
         case .notice(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle) {
+            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
                 Text(item.content.formattedBody ?? AttributedString(item.body))
             })
         case .emote(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle) {
+            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
                 Text(item.content.formattedBody ?? AttributedString(item.body)).italic()
             })
         case .state(let item):
@@ -33,7 +35,7 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
         case .encrypted:
             AnyView(SelectTimelineSystemRow(text: SL10n.screenSelectTimelineUndecryptable, icon: .warningCircle))
         case .redacted(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle) {
+            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
                 Text(SL10n.screenSelectTimelineDeleted).italic().foregroundStyle(.select.textSecondary)
             })
         case .unsupported(let item as EventBasedTimelineItemProtocol),
@@ -42,7 +44,7 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
              .liveLocation(let item as EventBasedTimelineItemProtocol),
              .sticker(let item as EventBasedTimelineItemProtocol),
              .gallery(let item as EventBasedTimelineItemProtocol):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle) {
+            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
                 SelectTimelineFallbackContent()
             })
         default:
