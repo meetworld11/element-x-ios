@@ -305,3 +305,6 @@
 "screen_select_dm_policy_contacts" = "Contacts only";
 "screen_select_dm_policy_footnote" = "For «Contacts only» your address book is matched with Select weekly, numbers sent as hashes.";
 "a11y_select_open_profile" = "Open the profile of %1$@";
+"screen_select_room_ongoing_call" = "Call in progress · Join";
+"screen_select_room_ongoing_call_title" = "Call in progress";
+"action_select_join_call" = "Join";

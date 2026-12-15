@@ -108,6 +108,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectInvite: String { return SL10n.tr("Select", "action_select_invite") }
   /// Join
   internal static var actionSelectJoin: String { return SL10n.tr("Select", "action_select_join") }
+  /// Join
+  internal static var actionSelectJoinCall: String { return SL10n.tr("Select", "action_select_join_call") }
   /// Leave
   internal static var actionSelectLeave: String { return SL10n.tr("Select", "action_select_leave") }
   /// Leave group
@@ -618,6 +620,10 @@ internal nonisolated enum SL10n {
   internal static var screenSelectRoleModelSummary: String { return SL10n.tr("Select", "screen_select_role_model_summary") }
   /// Who are you?
   internal static var screenSelectRoleTitle: String { return SL10n.tr("Select", "screen_select_role_title") }
+  /// Call in progress · Join
+  internal static var screenSelectRoomOngoingCall: String { return SL10n.tr("Select", "screen_select_room_ongoing_call") }
+  /// Call in progress
+  internal static var screenSelectRoomOngoingCallTitle: String { return SL10n.tr("Select", "screen_select_room_ongoing_call_title") }
   /// Encryption
   internal static var screenSelectSecurityEncryption: String { return SL10n.tr("Select", "screen_select_security_encryption") }
   /// You need the key to open your old messages on a new phone. Keep it safe.

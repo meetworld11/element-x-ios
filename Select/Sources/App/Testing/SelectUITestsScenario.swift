@@ -72,4 +72,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case deleteAccount
     /// «Выйти» leads back to signing in.
     case logout
+    /// A group with a call in progress: the banner, joining, the call buttons.
+    case callEntry
 }

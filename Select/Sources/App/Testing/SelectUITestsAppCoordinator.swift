@@ -57,7 +57,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
              .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator, .superuserManagement, .superuserModeration,
-             .reportMessage, .profileView, .whoCanDmMe, .deleteAccount, .logout:
+             .reportMessage, .profileView, .whoCanDmMe, .deleteAccount, .logout, .callEntry:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -135,6 +135,12 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                 clientProxy.roomForIdentifierClosure = { _ in .joined(directChat) }
             }
             flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
+        case .callEntry:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                let group = SelectTimelineFixtures.group(id: "group", ownUserID: SelectMockFactory.userID)
+                clientProxy.roomForIdentifierClosure = { _ in .joined(group) }
+            }
+            flowCoordinator.handleAppRoute(.room(roomID: "group", via: []), animated: false)
         case .profileView:
             if let clientProxy = userSession.clientProxy as? ClientProxyMock {
                 let group = SelectTimelineFixtures.group(id: "group", ownUserID: SelectMockFactory.userID)
@@ -235,7 +241,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions,
              .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
-             .superuserManagement, .reportMessage, .whoCanDmMe, .deleteAccount, .logout:
+             .superuserManagement, .reportMessage, .whoCanDmMe, .deleteAccount, .logout, .callEntry:
             break
         case .profileView:
             apiClient.profileUserIDClosure = { userID in

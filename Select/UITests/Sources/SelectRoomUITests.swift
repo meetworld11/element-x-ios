@@ -142,6 +142,19 @@ final class SelectRoomUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 10))
     }
     
+    func testCallEntry() async throws {
+        let app = SelectApplication.launch(.callEntry)
+        let join = app.buttons[SelectA11yIdentifiers.roomJoinCall]
+        XCTAssertTrue(join.waitForExistence(timeout: 30), "The call in progress shows above the timeline")
+        XCTAssertTrue(app.staticTexts["Идёт звонок · Присоединиться"].exists)
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.roomCall].exists)
+        try await app.assertScreenshot(step: 1)
+        
+        join.tap()
+        XCTAssertFalse(app.buttons[SelectA11yIdentifiers.roomJoinCall].waitForExistence(timeout: 5) && app.buttons[SelectA11yIdentifiers.roomJoinCall].isHittable,
+                       "The call screen covers the chat")
+    }
+    
     // MARK: - Helpers
     
     private func send(_ text: String, in app: XCUIApplication, tappingField: Bool = true) {

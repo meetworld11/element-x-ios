@@ -80,6 +80,7 @@ enum SelectA11yIdentifiers {
     static let assignModerator = "select-group-assign-moderator"
     static let addCity = "select-management-add-city"
     static let reportSend = "select-report-send"
+    static let roomJoinCall = "select-room-join-call"
     static let profilePhone = "select-profile-phone"
     static let settingsDMPolicy = "select-settings-dm-policy"
     static let settingsDeleteAccount = "select-settings-delete-account"

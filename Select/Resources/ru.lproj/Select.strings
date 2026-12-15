@@ -305,3 +305,6 @@
 "screen_select_dm_policy_contacts" = "Только контакты";
 "screen_select_dm_policy_footnote" = "Для «Только контакты» адресная книга сверяется с Select: номера уходят хешами, раз в неделю.";
 "a11y_select_open_profile" = "Открыть профиль: %1$@";
+"screen_select_room_ongoing_call" = "Идёт звонок · Присоединиться";
+"screen_select_room_ongoing_call_title" = "Идёт звонок";
+"action_select_join_call" = "Присоединиться";
