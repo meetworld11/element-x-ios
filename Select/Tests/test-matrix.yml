@@ -6,7 +6,7 @@
 #   required_replaced_views — the number of replaced views checked by --strict (AC-C6)
 required_replaced_views: 25
 
-closed_phases: [P4.1, P4.2, P4.3]
+closed_phases: [P4.1, P4.2, P4.3, P4.4]
 
 required_scenarios:
   - name: loginExisting
@@ -177,6 +177,10 @@ screens:
     unit: [SelectGroupsTests]
     previews: [SelectGroupsCatalogScreen, SelectCityPickerSheet, SelectMyRequestsScreen, SelectCreateGroupScreen]
     ui: [citySelection, openGroupJoinLeave, closedGroupKnock, createGroup]
+  - id: GroupManagement
+    unit: [SelectGroupManagementTests]
+    previews: [SelectMyGroupsScreen]
+    ui: [assignModerator]
   - id: JoinRoomScreen
     unit: [SelectJoinRoomAutoActionTests]
     previews: [SelectJoinRoomScreen]

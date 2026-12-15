@@ -93,7 +93,7 @@ struct SelectTabRoots {
     init(chats: Tab, settings: NavigationStackCoordinator, context: SelectSessionContext, runtime: SelectRuntime) {
         tabs = [.chats: chats,
                 .groups: .init(coordinator: SelectGroupsTab.makeRoot(runtime: runtime, context: context), details: SelectTabKind.groups.makeDetails()),
-                .myGroups: .init(coordinator: SelectTabPlaceholder.makeRoot(.myGroups), details: SelectTabKind.myGroups.makeDetails()),
+                .myGroups: .init(coordinator: SelectGroupsTab.makeMyGroupsRoot(runtime: runtime, context: context), details: SelectTabKind.myGroups.makeDetails()),
                 .management: .init(coordinator: SelectTabPlaceholder.makeRoot(.management), details: SelectTabKind.management.makeDetails()),
                 .settings: .init(coordinator: settings, details: SelectTabKind.settings.makeDetails())]
     }

@@ -28,11 +28,13 @@ enum SelectTimelineFixtures {
     
     /// A group where Ольга is the admin (power level 100) and Мария a member, each with a message.
     @MainActor
-    static func group(id: String, ownUserID: String) -> JoinedRoomProxyMock {
+    static func group(id: String, ownUserID: String, ownPowerLevel: Int = 0) -> JoinedRoomProxyMock {
         let olga = RoomMemberProxyMock(with: .init(userID: olgaID, displayName: "Ольга Соколова", membership: .join, powerLevel: .init(value: 100)))
         let maria = RoomMemberProxyMock(with: .init(userID: "@maria:select.test", displayName: "Мария", membership: .join))
-        let me = RoomMemberProxyMock(with: .init(userID: ownUserID, displayName: "Алиса", membership: .join))
-        let room = JoinedRoomProxyMock(.init(id: id, name: "Ужин в центре", isDirect: false, members: [olga, maria, me], ownUserID: ownUserID))
+        let me = RoomMemberProxyMock(with: .init(userID: ownUserID, displayName: "Алиса", membership: .join, powerLevel: .init(value: ownPowerLevel)))
+        let bot = RoomMemberProxyMock(with: .init(userID: SelectBot.userID(onServerOf: ownUserID), displayName: "Модерация Select", membership: .join,
+                                                  powerLevel: .init(value: 100)))
+        let room = JoinedRoomProxyMock(.init(id: id, name: "Ужин в центре", isDirect: false, members: [olga, maria, me, bot], ownUserID: ownUserID))
         (room.infoPublisher.value.powerLevels as? RoomPowerLevelsProxyMock)?.userPowerLevels = [olgaID: 100]
         room.timeline = TimelineProxyMock(.init(timelineItemProvider: FixedTimelineItemProvider(items: [
             message("Кто будет в пятницу?", sender: "@maria:select.test", senderName: "Мария", isOwn: false),

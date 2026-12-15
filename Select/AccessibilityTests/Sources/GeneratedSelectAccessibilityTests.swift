@@ -85,6 +85,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectMessageBubble_Previews")
     }
 
+    func testSelectMyGroupsScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectMyGroupsScreen_Previews")
+    }
+
     func testSelectMyRequestsScreen() async throws {
         try await performAccessibilityAudit(named: "SelectMyRequestsScreen_Previews")
     }

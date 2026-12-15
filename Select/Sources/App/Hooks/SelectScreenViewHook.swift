@@ -46,13 +46,13 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                                      runtime: runtime)
             },
             Self.replacement(of: RoomDetailsScreen.self) { original in
-                // A group's admin keeps the upstream screen until the group tools (P4.4).
+                // Members see the group's info, its admin runs it.
                 if original.context.viewState.isDirect {
                     AnyView(SelectRoomDetailsScreen(context: original.context))
-                } else if !original.context.viewState.canEditBaseInfo {
-                    AnyView(SelectGroupInfoScreen(context: original.context, group: runtime.knownGroups[original.context.viewState.details.id]))
+                } else if original.context.viewState.canEditBaseInfo {
+                    AnyView(SelectGroupManagementLoader(original: original, runtime: runtime))
                 } else {
-                    AnyView(original)
+                    AnyView(SelectGroupInfoScreen(context: original.context, group: runtime.knownGroups[original.context.viewState.details.id]))
                 }
             },
             Self.replacement(of: StartChatScreen.self) { original in

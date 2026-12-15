@@ -42,8 +42,14 @@ internal nonisolated enum SL10n {
   internal static var actionJoin: String { return SL10n.tr("Select", "action_join") }
   /// Open
   internal static var actionOpen: String { return SL10n.tr("Select", "action_open") }
+  /// Accept
+  internal static var actionSelectAccept: String { return SL10n.tr("Select", "action_select_accept") }
   /// Allow access
   internal static var actionSelectAllowAccess: String { return SL10n.tr("Select", "action_select_allow_access") }
+  /// Assign
+  internal static var actionSelectAssign: String { return SL10n.tr("Select", "action_select_assign") }
+  /// Add a moderator
+  internal static var actionSelectAssignModerator: String { return SL10n.tr("Select", "action_select_assign_moderator") }
   /// Block
   internal static var actionSelectBlock: String { return SL10n.tr("Select", "action_select_block") }
   /// Call
@@ -104,6 +110,10 @@ internal nonisolated enum SL10n {
   internal static var actionSelectOpenWhatsapp: String { return SL10n.tr("Select", "action_select_open_whatsapp") }
   /// Pin
   internal static var actionSelectPin: String { return SL10n.tr("Select", "action_select_pin") }
+  /// Remove
+  internal static var actionSelectRemove: String { return SL10n.tr("Select", "action_select_remove") }
+  /// Replace cover
+  internal static var actionSelectReplaceCover: String { return SL10n.tr("Select", "action_select_replace_cover") }
   /// Reply
   internal static var actionSelectReply: String { return SL10n.tr("Select", "action_select_reply") }
   /// Report
@@ -112,6 +122,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectResendCode: String { return SL10n.tr("Select", "action_select_resend_code") }
   /// Retry
   internal static var actionSelectRetry: String { return SL10n.tr("Select", "action_select_retry") }
+  /// Revoke
+  internal static var actionSelectRevoke: String { return SL10n.tr("Select", "action_select_revoke") }
   /// Save
   internal static var actionSelectSave: String { return SL10n.tr("Select", "action_select_save") }
   /// Send request
@@ -154,6 +166,8 @@ internal nonisolated enum SL10n {
   internal static var commonRoleAdmin: String { return SL10n.tr("Select", "common_role_admin") }
   /// Manager
   internal static var commonRoleManager: String { return SL10n.tr("Select", "common_role_manager") }
+  /// Member
+  internal static var commonRoleMember: String { return SL10n.tr("Select", "common_role_member") }
   /// Model
   internal static var commonRoleModel: String { return SL10n.tr("Select", "common_role_model") }
   /// Moderator
@@ -238,6 +252,34 @@ internal nonisolated enum SL10n {
   internal static var screenSelectGroupLeaveMessage: String { return SL10n.tr("Select", "screen_select_group_leave_message") }
   /// Leave the group?
   internal static var screenSelectGroupLeaveTitle: String { return SL10n.tr("Select", "screen_select_group_leave_title") }
+  /// Make a moderator
+  internal static var screenSelectGroupManagementAssignTitle: String { return SL10n.tr("Select", "screen_select_group_management_assign_title") }
+  /// Reason (the user sees it)
+  internal static var screenSelectGroupManagementDeclineReason: String { return SL10n.tr("Select", "screen_select_group_management_decline_reason") }
+  /// Decline the request?
+  internal static var screenSelectGroupManagementDeclineTitle: String { return SL10n.tr("Select", "screen_select_group_management_decline_title") }
+  /// That didn't work. Please try again.
+  internal static var screenSelectGroupManagementFailed: String { return SL10n.tr("Select", "screen_select_group_management_failed") }
+  /// Members
+  internal static var screenSelectGroupManagementMembers: String { return SL10n.tr("Select", "screen_select_group_management_members") }
+  /// Moderators
+  internal static var screenSelectGroupManagementModerators: String { return SL10n.tr("Select", "screen_select_group_management_moderators") }
+  /// They'll stop seeing the group and can come back after a day at the earliest.
+  internal static var screenSelectGroupManagementRemoveMessage: String { return SL10n.tr("Select", "screen_select_group_management_remove_message") }
+  /// Remove %1$@?
+  internal static func screenSelectGroupManagementRemoveTitle(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_group_management_remove_title", String(describing: p1))
+  }
+  /// Join requests
+  internal static var screenSelectGroupManagementRequests: String { return SL10n.tr("Select", "screen_select_group_management_requests") }
+  /// Find a member
+  internal static var screenSelectGroupManagementSearch: String { return SL10n.tr("Select", "screen_select_group_management_search") }
+  /// Search
+  internal static var screenSelectGroupManagementSearchGroups: String { return SL10n.tr("Select", "screen_select_group_management_search_groups") }
+  /// Settings
+  internal static var screenSelectGroupManagementSettings: String { return SL10n.tr("Select", "screen_select_group_management_settings") }
+  /// Group management
+  internal static var screenSelectGroupManagementTitle: String { return SL10n.tr("Select", "screen_select_group_management_title") }
   /// Plural format key: "%#@count@"
   internal static func screenSelectGroupMembers(_ p1: Int) -> String {
     return SL10n.tr("Select", "screen_select_group_members", p1)

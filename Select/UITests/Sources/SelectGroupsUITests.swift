@@ -92,6 +92,28 @@ final class SelectGroupsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 20), "The new group's chat opens")
     }
     
+    func testAssignModerator() async throws {
+        let app = SelectApplication.launch(.assignModerator, environment: ["SELECT_UI_TESTS_ROLE": "admin"])
+        let tab = app.buttons[SelectA11yIdentifiers.tabMyGroups]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30))
+        tab.tap()
+        let group = app.staticTexts["Москва — общий чат"]
+        XCTAssertTrue(group.waitForExistence(timeout: 10))
+        group.tap()
+        
+        // Management: the bot isn't a member.
+        XCTAssertTrue(app.staticTexts["Мария"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.staticTexts["Модерация Select"].exists)
+        try await app.assertScreenshot(step: 1)
+        
+        app.buttons["Модераторы"].tap()
+        app.buttons[SelectA11yIdentifiers.assignModerator].tap()
+        XCTAssertTrue(app.staticTexts["Назначить модератором"].waitForExistence(timeout: 10))
+        app.buttons["Назначить"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Снять"].waitForExistence(timeout: 10), "Мария is a moderator")
+        try await app.assertScreenshot(step: 2)
+    }
+    
     // MARK: - Helpers
     
     private func openGroupsTab(_ app: XCUIApplication) {

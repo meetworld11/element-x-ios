@@ -48,11 +48,11 @@ enum SelectGroupFixtures {
     }
     
     /// The rooms: a group the user is in, joinable and knockable previews, joins and knocks that take effect.
-    static func install(on clientProxy: ClientProxyMock, ownUserID: String, knocked: SelectRoomIDSet, joined: SelectRoomIDSet) {
+    static func install(on clientProxy: ClientProxyMock, ownUserID: String, ownPowerLevel: Int = 0, knocked: SelectRoomIDSet, joined: SelectRoomIDSet) {
         clientProxy.roomForIdentifierClosure = { roomID in
             let isJoined = await joined.contains(roomID)
             if roomID == joinedGroup.roomID || isJoined {
-                let room = SelectTimelineFixtures.group(id: roomID, ownUserID: ownUserID)
+                let room = SelectTimelineFixtures.group(id: roomID, ownUserID: ownUserID, ownPowerLevel: ownPowerLevel)
                 room.leaveRoomReturnValue = .success(())
                 return .joined(room)
             }

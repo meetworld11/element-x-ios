@@ -29,6 +29,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectJoinRoomScreen_Previews": SelectJoinRoomScreen_Previews.self,
         "SelectListRow_Previews": SelectListRow_Previews.self,
         "SelectMessageBubble_Previews": SelectMessageBubble_Previews.self,
+        "SelectMyGroupsScreen_Previews": SelectMyGroupsScreen_Previews.self,
         "SelectMyRequestsScreen_Previews": SelectMyRequestsScreen_Previews.self,
         "SelectNavigationBar_Previews": SelectNavigationBar_Previews.self,
         "SelectNotificationPermissionsScreen_Previews": SelectNotificationPermissionsScreen_Previews.self,

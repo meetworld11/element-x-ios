@@ -55,4 +55,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case closedGroupKnock
     /// An admin creates a closed group and lands in its chat.
     case createGroup
+    /// The admin opens a group from «Мои группы» and makes a member its moderator.
+    case assignModerator
 }

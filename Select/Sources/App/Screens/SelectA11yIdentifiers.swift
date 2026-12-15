@@ -77,6 +77,7 @@ enum SelectA11yIdentifiers {
     static let createGroupSubmit = "select-create-group-submit"
     static let groupJoin = "select-group-join"
     static let groupRequest = "select-group-request"
+    static let assignModerator = "select-group-assign-moderator"
     
     /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
     static func role(_ role: String) -> String {

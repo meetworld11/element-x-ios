@@ -56,7 +56,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     func start() {
         switch scenario {
         case .restoreSession, .tabsByRole, .swipeActions, .newChatContacts, .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics,
-             .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup:
+             .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -123,9 +123,10 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                 clientProxy.roomForIdentifierClosure = { _ in .joined(directChat) }
             }
             flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
-        case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup:
+        case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator:
             if let clientProxy = userSession.clientProxy as? ClientProxyMock {
-                SelectGroupFixtures.install(on: clientProxy, ownUserID: SelectMockFactory.userID, knocked: Self.groupRequests, joined: SelectRoomIDSet())
+                SelectGroupFixtures.install(on: clientProxy, ownUserID: SelectMockFactory.userID, ownPowerLevel: scenario == .assignModerator ? 100 : 0,
+                                            knocked: Self.groupRequests, joined: SelectRoomIDSet())
             }
         case .messagingBasics:
             if let clientProxy = userSession.clientProxy as? ClientProxyMock {
@@ -221,8 +222,9 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions,
              .composerNoPollsLocation, .recoveryGateDeepLink, .dmMessageMenu, .writePrivately, .strangerFirstMessage, .dmNoLeave, .messagingBasics:
             break
-        case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup:
+        case .citySelection, .openGroupJoinLeave, .closedGroupKnock, .createGroup, .assignModerator:
             SelectGroupFixtures.install(on: apiClient, knocked: groupRequests)
+            apiClient.myGroupsReturnValue = .success([SelectGroupFixtures.joinedGroup])
             apiClient.setMyCitiesClosure = { .success($0) }
             apiClient.createGroupClosure = { _ in
                 .success(SelectCreatedGroup(groupID: SelectGroupFixtures.joinedGroup.groupID, roomID: SelectGroupFixtures.joinedGroup.roomID))

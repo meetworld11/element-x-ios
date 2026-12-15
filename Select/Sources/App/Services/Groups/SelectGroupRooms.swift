@@ -15,6 +15,10 @@ protocol SelectGroupRoomsProtocol {
     func join(_ roomID: String) async -> Bool
     /// Uploads a group cover; its `mxc://` URL, `nil` when that fails.
     func uploadCover(_ imageData: Data) async -> URL?
+    /// The group room the user is in, for running it.
+    func room(_ roomID: String) async -> JoinedRoomProxyProtocol?
+    /// A cover ready for `JoinedRoomProxyProtocol.uploadAvatar(media:)`.
+    func coverMedia(_ imageData: Data) async -> MediaInfo?
 }
 
 struct SelectGroupRooms: SelectGroupRoomsProtocol {
@@ -38,7 +42,25 @@ struct SelectGroupRooms: SelectGroupRoomsProtocol {
         }
     }
     
+    func room(_ roomID: String) async -> JoinedRoomProxyProtocol? {
+        if case let .joined(room) = await clientProxy.roomForIdentifier(roomID) {
+            return room
+        }
+        return nil
+    }
+    
     func uploadCover(_ imageData: Data) async -> URL? {
+        guard let media = await coverMedia(imageData) else { return nil }
+        switch await clientProxy.uploadMedia(media) {
+        case .success(let mxcURL):
+            return URL(string: mxcURL)
+        case .failure(let error):
+            MXLog.error("Failed uploading the group cover: \(error)")
+            return nil
+        }
+    }
+    
+    func coverMedia(_ imageData: Data) async -> MediaInfo? {
         guard case let .success(maxUploadSize) = await clientProxy.maxMediaUploadSize else {
             MXLog.error("No upload size for the group cover.")
             return nil
@@ -57,12 +79,6 @@ struct SelectGroupRooms: SelectGroupRoomsProtocol {
             MXLog.error("The group cover isn't a usable image.")
             return nil
         }
-        switch await clientProxy.uploadMedia(media) {
-        case .success(let mxcURL):
-            return URL(string: mxcURL)
-        case .failure(let error):
-            MXLog.error("Failed uploading the group cover: \(error)")
-            return nil
-        }
+        return media
     }
 }

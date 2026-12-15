@@ -23,7 +23,7 @@ struct SelectRoomScreen: View {
             .background(Color.select.bgTimeline.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if context.viewState.canSendMessage {
-                    SelectComposerToolbar(context: composerContext)
+                    SelectComposerToolbar(context: composerContext, ownUserID: runtime.sessionContext?.userID ?? "")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)

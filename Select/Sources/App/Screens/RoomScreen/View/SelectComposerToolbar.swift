@@ -13,6 +13,8 @@ import WysiwygComposer
 /// Typing, replies, edits, mentions and voice messages are the upstream subviews.
 struct SelectComposerToolbar: View {
     @ObservedObject var context: ComposerToolbarViewModel.Context
+    /// The bot isn't offered as a mention.
+    var ownUserID = ""
     @FocusState private var composerFocused: Bool
     
     var body: some View {
@@ -30,7 +32,7 @@ struct SelectComposerToolbar: View {
         .background(Color.select.bgScreen.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
             CompletionSuggestionView(mediaProvider: context.mediaProvider,
-                                     items: context.viewState.suggestions,
+                                     items: SelectBot.filter(context.viewState.suggestions, ownUserID: ownUserID),
                                      showBackgroundShadow: true) { suggestion in
                 context.send(viewAction: .selectedSuggestion(suggestion))
             }

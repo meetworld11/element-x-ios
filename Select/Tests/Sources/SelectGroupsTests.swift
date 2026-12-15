@@ -192,4 +192,12 @@ private final class GroupRoomsMock: SelectGroupRoomsProtocol {
     func uploadCover(_ imageData: Data) async -> URL? {
         nil
     }
+    
+    func room(_ roomID: String) async -> JoinedRoomProxyProtocol? {
+        nil
+    }
+    
+    func coverMedia(_ imageData: Data) async -> MediaInfo? {
+        nil
+    }
 }

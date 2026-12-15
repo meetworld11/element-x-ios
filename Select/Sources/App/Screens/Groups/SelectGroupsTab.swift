@@ -41,6 +41,20 @@ enum SelectGroupsTab {
         }
     }
     
+    /// The admin's «Мои группы» tab: a group opens its management through the room details route.
+    static func makeMyGroupsRoot(runtime: SelectRuntime, context: SelectSessionContext) -> NavigationStackCoordinator {
+        let stack = NavigationStackCoordinator()
+        let screen = SelectMyGroupsScreen(apiClient: context.apiClient) { group in
+            runtime.knownGroups[group.roomID] = group
+            runtime.openRoute?(.roomDetails(roomID: group.roomID))
+        } onCreateGroup: { [weak stack] in
+            guard let stack else { return }
+            presentCreateGroup(on: stack, runtime: runtime, context: context)
+        }
+        stack.setRootCoordinator(SelectHostingCoordinator(view: AnyView(screen)))
+        return stack
+    }
+    
     private static func presentCreateGroup(on stack: NavigationStackCoordinator, runtime: SelectRuntime, context: SelectSessionContext) {
         let sheet = NavigationStackCoordinator()
         let model = SelectCreateGroupModel(apiClient: context.apiClient, groupRooms: context.groupRooms)

@@ -149,6 +149,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectMyGroupsScreen() async throws {
+        for (index, preview) in SelectMyGroupsScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectMyRequestsScreen() async throws {
         for (index, preview) in SelectMyRequestsScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
