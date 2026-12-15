@@ -16,7 +16,10 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
     init(runtime: SelectRuntime, links: SelectLinks) {
         replacements = Dictionary(uniqueKeysWithValues: [
             Self.replacement(of: HomeScreen.self) { original in
-                SelectHomeScreen(original: AnyView(original), context: original.context, runtime: runtime)
+                SelectHomeScreen(context: original.context,
+                                 runtime: runtime,
+                                 listModel: SelectChatListModel(userID: runtime.sessionContext?.userID ?? "",
+                                                                notificationSettings: runtime.sessionContext?.notificationSettings))
             },
             Self.replacement(of: RemoteLogoutScreen.self) { original in
                 SelectRemoteLogoutScreen(context: original.context, termsURL: links.terms)

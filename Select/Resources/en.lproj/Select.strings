@@ -131,3 +131,15 @@
 "screen_select_groups_empty_message" = "When groups appear in your cities, they'll be here.";
 "screen_select_my_groups_empty_title" = "You have no groups yet";
 "screen_select_my_groups_empty_message" = "Create your first group and it will show here.";
+"common_select_search" = "Search";
+"action_select_new_chat" = "New chat";
+"action_select_open_groups" = "Open groups";
+"action_select_pin" = "Pin";
+"action_select_unpin" = "Unpin";
+"action_select_mute" = "Mute";
+"action_select_unmute" = "Unmute";
+"action_select_hide" = "Hide";
+"action_select_mark_as_read" = "Mark as read";
+"screen_select_chats_pinned" = "Pinned";
+"screen_select_chats_empty_title" = "No chats yet";
+"screen_select_chats_empty_message" = "Open a group in your city or message someone directly";

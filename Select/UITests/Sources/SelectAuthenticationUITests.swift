@@ -14,9 +14,7 @@ final class SelectAuthenticationUITests: XCTestCase {
         requestCode(app, number: "9161234567")
         enterCode(app, "000000")
         
-        let badge = app.staticTexts[SelectA11yIdentifiers.homeSessionBadge]
-        XCTAssertTrue(badge.waitForExistence(timeout: 30))
-        XCTAssertTrue(badge.label.contains("@alice:select.test"))
+        XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForExistence(timeout: 30))
         
         try await app.assertScreenshot()
     }
@@ -133,7 +131,7 @@ final class SelectAuthenticationUITests: XCTestCase {
         XCTAssertTrue(notNow.waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 3)
         notNow.tap()
-        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.homeSessionBadge].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForExistence(timeout: 10))
     }
     
     func testRegistrationModel() async throws {
@@ -189,7 +187,7 @@ final class SelectAuthenticationUITests: XCTestCase {
         done.tap()
         
         // The key is set up: the gate opens.
-        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.homeSessionBadge].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(setUp.exists)
         try await app.assertScreenshot(step: 2)
     }

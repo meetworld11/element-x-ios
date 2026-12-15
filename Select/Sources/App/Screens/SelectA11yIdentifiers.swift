@@ -6,7 +6,12 @@
 
 /// Accessibility identifiers of Select views, shared by the views and the Select UI tests.
 enum SelectA11yIdentifiers {
-    static let homeSessionBadge = "select-home-session-badge"
+    static let homeScreen = "select-home-screen"
+    static let homePinnedHeader = "select-home-pinned"
+    
+    static func chatRow(_ name: String) -> String {
+        "select-chat-\(name)"
+    }
     
     static let loginCountryButton = "select-login-country"
     static let loginPhoneField = "select-login-phone"

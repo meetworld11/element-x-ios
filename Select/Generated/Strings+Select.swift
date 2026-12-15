@@ -46,12 +46,24 @@ internal nonisolated enum SL10n {
   internal static var actionSelectDone: String { return SL10n.tr("Select", "action_select_done") }
   /// Get code
   internal static var actionSelectGetCode: String { return SL10n.tr("Select", "action_select_get_code") }
+  /// Hide
+  internal static var actionSelectHide: String { return SL10n.tr("Select", "action_select_hide") }
   /// Ignore
   internal static var actionSelectIgnore: String { return SL10n.tr("Select", "action_select_ignore") }
+  /// Mark as read
+  internal static var actionSelectMarkAsRead: String { return SL10n.tr("Select", "action_select_mark_as_read") }
+  /// Mute
+  internal static var actionSelectMute: String { return SL10n.tr("Select", "action_select_mute") }
+  /// New chat
+  internal static var actionSelectNewChat: String { return SL10n.tr("Select", "action_select_new_chat") }
   /// Not now
   internal static var actionSelectNotNow: String { return SL10n.tr("Select", "action_select_not_now") }
+  /// Open groups
+  internal static var actionSelectOpenGroups: String { return SL10n.tr("Select", "action_select_open_groups") }
   /// Open WhatsApp
   internal static var actionSelectOpenWhatsapp: String { return SL10n.tr("Select", "action_select_open_whatsapp") }
+  /// Pin
+  internal static var actionSelectPin: String { return SL10n.tr("Select", "action_select_pin") }
   /// Send the code again
   internal static var actionSelectResendCode: String { return SL10n.tr("Select", "action_select_resend_code") }
   /// Retry
@@ -70,6 +82,10 @@ internal nonisolated enum SL10n {
   internal static var actionSelectTheyDontMatch: String { return SL10n.tr("Select", "action_select_they_dont_match") }
   /// They match
   internal static var actionSelectTheyMatch: String { return SL10n.tr("Select", "action_select_they_match") }
+  /// Unmute
+  internal static var actionSelectUnmute: String { return SL10n.tr("Select", "action_select_unmute") }
+  /// Unpin
+  internal static var actionSelectUnpin: String { return SL10n.tr("Select", "action_select_unpin") }
   /// Ask to join
   internal static var actionSendJoinRequest: String { return SL10n.tr("Select", "action_send_join_request") }
   /// Message privately
@@ -94,10 +110,18 @@ internal nonisolated enum SL10n {
   internal static var commonSelectErrorServerUnavailable: String { return SL10n.tr("Select", "common_select_error_server_unavailable") }
   /// Error
   internal static var commonSelectErrorTitle: String { return SL10n.tr("Select", "common_select_error_title") }
+  /// Search
+  internal static var commonSelectSearch: String { return SL10n.tr("Select", "common_select_search") }
   /// Access to Select is closed because the terms of service were broken.
   internal static var screenSelectAccountBlockedMessage: String { return SL10n.tr("Select", "screen_select_account_blocked_message") }
   /// Account blocked
   internal static var screenSelectAccountBlockedTitle: String { return SL10n.tr("Select", "screen_select_account_blocked_title") }
+  /// Open a group in your city or message someone directly
+  internal static var screenSelectChatsEmptyMessage: String { return SL10n.tr("Select", "screen_select_chats_empty_message") }
+  /// No chats yet
+  internal static var screenSelectChatsEmptyTitle: String { return SL10n.tr("Select", "screen_select_chats_empty_title") }
+  /// Pinned
+  internal static var screenSelectChatsPinned: String { return SL10n.tr("Select", "screen_select_chats_pinned") }
   /// When groups appear in your cities, they'll be here.
   internal static var screenSelectGroupsEmptyMessage: String { return SL10n.tr("Select", "screen_select_groups_empty_message") }
   /// No groups yet

@@ -11,9 +11,7 @@ final class SelectRootFlowTests: XCTestCase {
     func testRestoreSession() async throws {
         let app = SelectApplication.launch(.restoreSession)
         
-        let badge = app.staticTexts[SelectA11yIdentifiers.homeSessionBadge]
-        XCTAssertTrue(badge.waitForExistence(timeout: 30))
-        XCTAssertTrue(badge.label.contains("@alice:select.test"))
+        XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForExistence(timeout: 30))
         
         try await app.assertScreenshot()
     }

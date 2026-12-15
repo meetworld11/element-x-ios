@@ -37,7 +37,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         // The test host never calls setUp(), so the root applies the theme itself.
         SelectTheme.apply()
         
-        // Every scenario starts without cached roles; the session's role goes in before it starts.
+        // Every scenario starts without Select state from an earlier run; the session's role goes in before it starts.
+        UserDefaults.standard.removePersistentDomain(forName: SelectChatListModel.suiteName)
         roleCache.removeAll()
         roleCache.setRole(role, for: SelectMockFactory.userID)
         SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime,
@@ -52,7 +53,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     
     func start() {
         switch scenario {
-        case .restoreSession, .tabsByRole:
+        case .restoreSession, .tabsByRole, .swipeActions:
             startRestoreSession()
         case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
@@ -159,7 +160,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                                                                         canMessage: profile.canMessage))
         }
         switch scenario {
-        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole:
+        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode, .tabsByRole, .swipeActions:
             break
         case .registrationUnder18, .registrationModel:
             apiClient.verifyOTPRequestIDCodeReturnValue = .success(SelectContract.response(of: .verifyOTP, example: "newUser"))

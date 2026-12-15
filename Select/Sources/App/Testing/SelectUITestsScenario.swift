@@ -29,4 +29,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case encryptionResetByCode
     /// The tabs of the role in `SELECT_UI_TESTS_ROLE`.
     case tabsByRole
+    /// Pin, mute and hide chats by swiping in the chat list.
+    case swipeActions
 }

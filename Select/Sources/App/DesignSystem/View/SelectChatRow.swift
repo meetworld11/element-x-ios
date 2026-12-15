@@ -9,18 +9,20 @@ import SwiftUI
 /// A chat list row (Figma `Chat row`, 2015:44): 76 pt high with a 48 pt avatar.
 ///
 /// Unread rows show the time in the accent and a counter; pinned rows a pin; muted rows a crossed bell.
-struct SelectChatRow: View {
+struct SelectChatRow<Avatar: View>: View {
     let name: String
-    var avatar: Image?
     let lastMessage: String
     let time: String
     var unreadCount = 0
     var isPinned = false
     var isMuted = false
+    @ViewBuilder var avatar: Avatar
     
     var body: some View {
         HStack(spacing: Spacing.s12) {
-            SelectAvatar(name: name, image: avatar, size: .chatList)
+            avatar
+                .frame(width: SelectAvatar.Size.chatList.rawValue, height: SelectAvatar.Size.chatList.rawValue)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.avatar, style: .continuous))
             
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 HStack(spacing: Spacing.s8) {
@@ -59,6 +61,15 @@ struct SelectChatRow: View {
         .frame(minHeight: 76)
         .background(Color.select.bgScreen)
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension SelectChatRow where Avatar == SelectAvatar {
+    /// A row with the Select avatar: the image or the initials.
+    init(name: String, avatar: Image? = nil, lastMessage: String, time: String, unreadCount: Int = 0, isPinned: Bool = false, isMuted: Bool = false) {
+        self.init(name: name, lastMessage: lastMessage, time: time, unreadCount: unreadCount, isPinned: isPinned, isMuted: isMuted) {
+            SelectAvatar(name: name, image: avatar, size: .chatList)
+        }
     }
 }
 

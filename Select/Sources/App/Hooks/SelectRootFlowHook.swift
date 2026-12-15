@@ -25,7 +25,8 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
             runtime.startSession(SelectSessionContext(userID: userID,
                                                       apiClient: apiClient,
                                                       sessionSecurityState: userSession.sessionSecurityStatePublisher,
-                                                      role: role))
+                                                      role: role,
+                                                      notificationSettings: userSession.clientProxy.notificationSettings))
             Task { await refreshRole(userID: userID, apiClient: apiClient, role: role) }
             if let pendingAvatar, pendingAvatar.isPending {
                 Task { await pendingAvatar.upload(using: userSession) }

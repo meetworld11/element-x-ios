@@ -76,9 +76,9 @@ required_scenarios:
 
 screens:
   - id: HomeScreen
-    unit: [SelectHooksTests, ScreenViewHooksTests, SelectRecoveryGateTests, SelectHomeTabsTests]
+    unit: [SelectHooksTests, ScreenViewHooksTests, SelectRecoveryGateTests, SelectHomeTabsTests, SelectChatListModelTests]
     previews: [SelectHomeScreen]
-    ui: [restoreSession, tabsByRole]
+    ui: [restoreSession, tabsByRole, swipeActions]
 
   - id: SelectPhoneLoginScreen
     unit: [SelectPhoneLoginScreenViewModelTests]

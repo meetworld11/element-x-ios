@@ -30,6 +30,9 @@ struct SelectHomeTabsHook: HomeTabsHookProtocol {
         // change shows at the next session start (the role cache is updated right away).
         let roots = SelectTabRoots(chats: chats, settings: settings, context: context)
         tabCoordinator.setTabs(roots.tabs(for: context.role.value), animated: false)
+        runtime.selectTab = { [weak tabCoordinator] kind in
+            tabCoordinator?.selectedTab = kind.tag
+        }
     }
 }
 

@@ -13,12 +13,15 @@ import Observation
 final class SelectRuntime {
     /// The signed-in session, `nil` while the app is in authentication.
     private(set) var sessionContext: SelectSessionContext?
+    /// Switches the home tabs, set by the tabs hook for the session.
+    @ObservationIgnored var selectTab: ((SelectTabKind) -> Void)?
     func startSession(_ context: SelectSessionContext) {
         sessionContext = context
     }
     
     func endSession() {
         sessionContext = nil
+        selectTab = nil
     }
 }
 
@@ -31,4 +34,6 @@ struct SelectSessionContext {
     var sessionSecurityState = CurrentValuePublisher<SessionSecurityState, Never>(.init(verificationState: .verified, recoveryState: .enabled))
     /// The platform role: the cached value first, then the backend's.
     var role = CurrentValueSubject<SelectPlatformRole, Never>(.model)
+    /// Muting chats from the chat list.
+    var notificationSettings: NotificationSettingsProxyProtocol?
 }

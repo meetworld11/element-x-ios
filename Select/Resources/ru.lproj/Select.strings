@@ -131,3 +131,15 @@
 "screen_select_groups_empty_message" = "Когда в ваших городах появятся группы, они будут здесь.";
 "screen_select_my_groups_empty_title" = "У вас пока нет групп";
 "screen_select_my_groups_empty_message" = "Создайте первую группу — она появится здесь.";
+"common_select_search" = "Поиск";
+"action_select_new_chat" = "Новый чат";
+"action_select_open_groups" = "Открыть группы";
+"action_select_pin" = "Закрепить";
+"action_select_unpin" = "Открепить";
+"action_select_mute" = "Без звука";
+"action_select_unmute" = "Со звуком";
+"action_select_hide" = "Скрыть";
+"action_select_mark_as_read" = "Отметить как прочитанное";
+"screen_select_chats_pinned" = "Закреплённые";
+"screen_select_chats_empty_title" = "Чатов пока нет";
+"screen_select_chats_empty_message" = "Откройте группу своего города или напишите кому-нибудь лично";
