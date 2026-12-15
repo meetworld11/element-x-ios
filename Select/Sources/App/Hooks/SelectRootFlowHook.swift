@@ -9,6 +9,7 @@
 struct SelectRootFlowHook: RootFlowHookProtocol {
     let runtime: SelectRuntime
     let apiClientFactory: SelectAPIClientFactory
+    var pendingAvatar: SelectPendingAvatar?
     
     func configure(for state: RootFlowHookState) {
         switch state {
@@ -19,6 +20,9 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
             runtime.startSession(SelectSessionContext(userID: userID,
                                                       apiClient: apiClientFactory.makeClient(userID),
                                                       sessionSecurityState: userSession.sessionSecurityStatePublisher))
+            if let pendingAvatar, pendingAvatar.isPending {
+                Task { await pendingAvatar.upload(using: userSession) }
+            }
         }
     }
 }

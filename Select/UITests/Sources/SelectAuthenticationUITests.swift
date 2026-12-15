@@ -194,6 +194,37 @@ final class SelectAuthenticationUITests: XCTestCase {
         try await app.assertScreenshot(step: 2)
     }
     
+    func testEncryptionResetByCode() async throws {
+        let app = SelectApplication.launch(.encryptionResetByCode)
+        
+        requestCode(app, number: "9161234567")
+        enterCode(app, "000000")
+        
+        // No other device and no key: reset.
+        let reset = app.buttons[SelectA11yIdentifiers.identityReset]
+        XCTAssertTrue(reset.waitForExistence(timeout: 30))
+        reset.tap()
+        let continueReset = app.buttons["encryption_reset-continue_reset"]
+        XCTAssertTrue(continueReset.waitForExistence(timeout: 10))
+        continueReset.tap()
+        let alert = app.alerts.firstMatch
+        if alert.waitForExistence(timeout: 2) {
+            alert.buttons.allElementsBoundByIndex.first { !$0.label.contains("Отмена") }?.tap()
+        }
+        
+        // A WhatsApp code instead of the password.
+        let codeField = app.textFields[SelectA11yIdentifiers.reauthCodeField]
+        XCTAssertTrue(codeField.waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 1, delay: .seconds(1))
+        codeField.typeText("000000")
+        
+        // Then notifications, then the new mandatory key.
+        let notNow = app.buttons[SelectA11yIdentifiers.notificationsNotNow]
+        XCTAssertTrue(notNow.waitForExistence(timeout: 10))
+        notNow.tap()
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.recoveryGateSetUp].waitForExistence(timeout: 10))
+    }
+    
     // MARK: - Helpers
     
     private func requestCode(_ app: XCUIApplication, number: String) {

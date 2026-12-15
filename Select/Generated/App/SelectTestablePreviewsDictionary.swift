@@ -30,6 +30,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectOptionCard_Previews": SelectOptionCard_Previews.self,
         "SelectPhoneLoginScreen_Previews": SelectPhoneLoginScreen_Previews.self,
         "SelectReactionPill_Previews": SelectReactionPill_Previews.self,
+        "SelectReauthCodeScreen_Previews": SelectReauthCodeScreen_Previews.self,
         "SelectRecoveryGateView_Previews": SelectRecoveryGateView_Previews.self,
         "SelectRecoveryKeyScreen_Previews": SelectRecoveryKeyScreen_Previews.self,
         "SelectRegistrationProfileScreen_Previews": SelectRegistrationProfileScreen_Previews.self,

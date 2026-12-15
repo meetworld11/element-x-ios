@@ -42,6 +42,7 @@ struct SelectIdentityConfirmationScreen: View {
                 context.send(viewAction: .reset)
             }
             .buttonStyle(.select(.text, fillsWidth: true))
+            .accessibilityIdentifier(SelectA11yIdentifiers.identityReset)
         }
         .navigationBarBackButtonHidden()
         .interactiveDismissDisabled()

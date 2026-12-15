@@ -6,11 +6,9 @@
 #   required_replaced_views — the number of replaced views checked by --strict (AC-C6)
 required_replaced_views: 25
 
-closed_phases: []
+closed_phases: [P4.1]
 
 required_scenarios:
-  - name: restoreSession
-    phase: P4.2
   - name: loginExisting
     phase: P4.1
   - name: otpErrors
@@ -25,6 +23,56 @@ required_scenarios:
     phase: P4.1
   - name: registrationModel
     phase: P4.1
+  - name: encryptionResetByCode
+    phase: P4.1
+  - name: restoreSession
+    phase: P4.2
+  - name: tabsByRole
+    phase: P4.2
+  - name: dmMessageMenu
+    phase: P4.2
+  - name: dmNoLeave
+    phase: P4.2
+  - name: strangerFirstMessage
+    phase: P4.2
+  - name: swipeActions
+    phase: P4.2
+  - name: newChatContacts
+    phase: P4.2
+  - name: writePrivately
+    phase: P4.2
+  - name: composerNoPollsLocation
+    phase: P4.2
+  - name: messagingBasics
+    phase: P4.2
+  - name: logout
+    phase: P4.2
+  - name: recoveryGateDeepLink
+    phase: P4.2
+  - name: citySelection
+    phase: P4.3
+  - name: openGroupJoinLeave
+    phase: P4.3
+  - name: closedGroupKnock
+    phase: P4.3
+  - name: createGroup
+    phase: P4.3
+  - name: assignModerator
+    phase: P4.4
+  - name: superuserManagement
+    phase: P4.5
+  - name: superuserModeration
+    phase: P4.5
+  - name: reportMessage
+    phase: P4.6
+  - name: profileView
+    phase: P4.6
+  - name: whoCanDmMe
+    phase: P4.6
+  - name: deleteAccount
+    phase: P4.6
+  - name: callEntry
+    phase: P4.7
 
 screens:
   - id: HomeScreen
@@ -91,3 +139,13 @@ screens:
     unit: "n/a: view only, the upstream view model is unchanged; the replacement is checked by ScreenViewHooksTests"
     previews: [SelectSecureBackupScreen]
     ui: "n/a: settings screen, reached from the settings tab (P4.6)"
+
+  - id: EncryptionResetPasswordScreen
+    unit: [SelectEncryptionResetPasswordScreenTests]
+    previews: "n/a: shows SelectReauthCodeScreen, whose previews cover it"
+    ui: [encryptionResetByCode]
+
+  - id: SelectReauthCodeScreen
+    unit: [SelectReauthCodeScreenViewModelTests]
+    previews: [SelectReauthCodeScreen]
+    ui: [encryptionResetByCode]

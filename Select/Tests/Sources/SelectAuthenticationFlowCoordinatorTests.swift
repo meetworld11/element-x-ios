@@ -13,7 +13,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
     private var navigationStackCoordinator: NavigationStackCoordinator!
     private var flowCoordinator: SelectAuthenticationFlowCoordinator!
     private var registrationStore: SelectInMemoryRegistrationStore!
-    private var runtime: SelectRuntime!
+    private var pendingAvatar: SelectPendingAvatar!
     private var client: ClientSDKMock!
     
     @Test("A known number goes from the phone screen to the code and signs in")
@@ -97,7 +97,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
         
         #expect(client.customLoginWithJwtJwtInitialDeviceNameDeviceIdCalled)
         #expect(registrationStore.draft == nil)
-        #expect(runtime.pendingAvatar == Data([1]))
+        #expect(pendingAvatar.isPending)
     }
     
     @Test("After a restart an unfinished registration opens at «Кто вы?» with its role")
@@ -158,13 +158,13 @@ struct SelectAuthenticationFlowCoordinatorTests {
                                                           targetContext: .mock)
         navigationStackCoordinator = NavigationStackCoordinator()
         registrationStore = SelectInMemoryRegistrationStore(draft: draft)
-        runtime = SelectRuntime()
+        pendingAvatar = SelectPendingAvatar(fileURL: .temporaryDirectory.appending(path: UUID().uuidString))
         flowCoordinator = SelectAuthenticationFlowCoordinator(navigationStackCoordinator: navigationStackCoordinator,
                                                               apiClient: apiClient,
                                                               sessionLoginService: SelectSessionLoginService(authenticationService: authenticationService,
                                                                                                              serverName: "select.test"),
                                                               registrationStore: registrationStore,
-                                                              runtime: runtime,
+                                                              pendingAvatar: pendingAvatar,
                                                               links: SelectLinks(serverName: "select.test"))
     }
 }

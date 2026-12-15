@@ -89,6 +89,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
     }
 
+    func testSelectReauthCodeScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectReauthCodeScreen_Previews")
+    }
+
     func testSelectRecoveryGateView() async throws {
         try await performAccessibilityAudit(named: "SelectRecoveryGateView_Previews")
     }

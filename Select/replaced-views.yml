@@ -28,3 +28,7 @@ views:
     upstream:
       - ElementX/Sources/Screens/SecureBackup/SecureBackupScreen/View
     replacement: Select/Sources/App/Screens/SecureBackupScreen/View/SelectSecureBackupScreen.swift
+  - type: EncryptionResetPasswordScreen
+    upstream:
+      - ElementX/Sources/Screens/EncryptionReset/EncryptionResetPasswordScreen/View
+    replacement: Select/Sources/App/Screens/EncryptionResetPasswordScreen/View/SelectEncryptionResetPasswordScreen.swift

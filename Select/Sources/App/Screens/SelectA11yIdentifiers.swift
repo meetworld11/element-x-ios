@@ -30,6 +30,7 @@ enum SelectA11yIdentifiers {
     static let profilePersonalData = "select-profile-personal-data"
     static let identityOtherDevice = "select-identity-other-device"
     static let identityRecoveryKey = "select-identity-recovery-key"
+    static let identityReset = "select-identity-reset"
     static let notificationsEnable = "select-notifications-enable"
     static let notificationsNotNow = "select-notifications-not-now"
     static let recoveryKeyGroups = "select-recovery-key-groups"
@@ -42,6 +43,8 @@ enum SelectA11yIdentifiers {
     static let recoveryGateConfirm = "select-recovery-gate-confirm"
     static let recoveryGateReset = "select-recovery-gate-reset"
     static let securityRecoveryKey = "select-security-recovery-key"
+    static let reauthCodeField = "select-reauth-code"
+    static let reauthError = "select-reauth-error"
     
     /// A role card of «Кто вы?», by the role's raw value (`model`, `manager`, `admin`).
     static func role(_ role: String) -> String {

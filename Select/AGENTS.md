@@ -77,6 +77,10 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Свои экраны: `Sources/App/Screens/Select<Name>Screen/` — `Models`, `ViewModel` (`StateStoreViewModelV2`), `Coordinator`, `View/`; файла `ViewModelProtocol` нет. `viewModel` координатора не `private`: флоу-тесты ведут экран через него. Флоу — `Sources/App/Flows/`.
 - Вход: `AuthenticationFlowHook` (upstream-style, §3.1 плана) → `SelectAuthenticationFlowCoordinator`: номер → код из WhatsApp → JWT (`AuthenticationService.login(customLogin:homeserver:)`) или регистрация. Ссылки на правила и поддержку — `SelectLinks(serverName:)`.
 - Кнопки экранов на всю ширину — `.buttonStyle(.select(fillsWidth: true))`.
+- Регистрация: «Кто вы?» → профиль → `registration/complete` → JWT. Черновик (токен, роль) — `SelectRegistrationStoreProtocol` (keychain, в тестах — в памяти); фото ждёт сессии в файле `SelectPendingAvatar` и загружается из `SelectRootFlowHook`.
+- Замена upstream-View с логикой: логика — в Select-VM вне `View/` (покрытие), View-замена только связывает её с upstream-контекстом (пример: `EncryptionResetPasswordScreen` → `SelectReauthCodeScreen`, reauth-код уходит в upstream `password`).
+- Гейт обязательного ключа — `selectRecoveryGate(_:perform:)` на заменённых экранах; таб-бар прячется через `setTabBarHidden` у контроллера вкладок (спайк `Docs/spikes/p4.1c.md`).
+- Ключ восстановления — существующий upstream `RecoveryKeyScreenHook` через наш `SelectUserSessionHook` (upstream-VM, наш View).
 
 ## Контракт сервера
 

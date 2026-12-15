@@ -88,27 +88,13 @@ struct SelectOTPScreen: View {
     
     private var codeField: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            ZStack {
-                // The real input: invisible, so the boxes show the digits and the keyboard fills it.
-                TextField("", text: $context.code)
-                    .keyboardType(.numberPad)
-                    .textContentType(.oneTimeCode)
-                    .focused($isCodeFocused)
-                    .opacity(0.02)
-                    .accessibilityLabel(SL10n.screenSelectOtpCodeA11y)
-                    .accessibilityIdentifier(SelectA11yIdentifiers.otpCodeField)
-                    .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
-                
-                HStack(spacing: Spacing.s8) {
-                    ForEach(Array(context.viewState.digits.enumerated()), id: \.offset) { index, digit in
-                        digitBox(digit, isCurrent: isCodeFocused && index == context.code.count)
-                    }
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-            .onTapGesture { isCodeFocused = true }
-            .disabled(context.viewState.isVerifying)
+            SelectCodeField(code: $context.code,
+                            hasError: context.viewState.error != nil,
+                            isFocused: $isCodeFocused,
+                            accessibilityLabel: SL10n.screenSelectOtpCodeA11y,
+                            accessibilityIdentifier: SelectA11yIdentifiers.otpCodeField)
+                .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
+                .disabled(context.viewState.isVerifying)
             
             if let error = context.viewState.error {
                 Text(error.message)
@@ -117,26 +103,6 @@ struct SelectOTPScreen: View {
                     .accessibilityIdentifier(SelectA11yIdentifiers.otpError)
             }
         }
-    }
-    
-    private func digitBox(_ digit: Character?, isCurrent: Bool) -> some View {
-        let border: Color = if context.viewState.error != nil {
-            .select.danger
-        } else if isCurrent {
-            .select.accent
-        } else {
-            .select.borderDivider
-        }
-        return Text(digit.map(String.init) ?? "")
-            .font(.select.titleSection)
-            .foregroundStyle(.select.textPrimary)
-            .frame(width: 44, height: 44)
-            .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.input, style: .continuous)
-                    .strokeBorder(border, lineWidth: 1.5)
-            }
-            .frame(maxWidth: .infinity)
     }
     
     @ViewBuilder

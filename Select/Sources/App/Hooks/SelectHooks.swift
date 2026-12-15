@@ -12,13 +12,16 @@ struct SelectDependencies {
     let apiClientFactory: SelectAPIClientFactory
     /// Where an unfinished registration waits between launches.
     var registrationStore: SelectRegistrationStoreProtocol = SelectInMemoryRegistrationStore()
+    /// The registration photo waiting for a session.
+    var pendingAvatar = SelectPendingAvatar(fileURL: .temporaryDirectory.appending(path: "select-pending-avatar"))
     
     static func live() -> SelectDependencies {
         let serverName = InfoPlistReader.main.selectServerName
         return SelectDependencies(runtime: SelectRuntime(),
                                   serverName: serverName,
                                   apiClientFactory: .live(serverName: serverName),
-                                  registrationStore: SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier))
+                                  registrationStore: SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier),
+                                  pendingAvatar: .live)
     }
 }
 
@@ -29,12 +32,14 @@ struct SelectDependencies {
 enum SelectHooks {
     static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
         appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
-        appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime, apiClientFactory: dependencies.apiClientFactory))
+        appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime,
+                                                         apiClientFactory: dependencies.apiClientFactory,
+                                                         pendingAvatar: dependencies.pendingAvatar))
         appHooks.registerUserSessionHook(SelectUserSessionHook())
         appHooks.registerAuthenticationFlowHook(SelectAuthenticationFlowHook(serverName: dependencies.serverName,
                                                                              apiClientFactory: dependencies.apiClientFactory,
                                                                              registrationStore: dependencies.registrationStore,
-                                                                             runtime: dependencies.runtime))
+                                                                             pendingAvatar: dependencies.pendingAvatar))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime, links: SelectLinks(serverName: dependencies.serverName)),
                                  expecting: SelectReplacedViews.expectedTypes)
     }

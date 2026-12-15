@@ -25,4 +25,6 @@ enum SelectUITestsScenario: String, CaseIterable {
     case onboardingAfterLogin
     /// A new Model registers and can't reach the chats until the mandatory recovery key is created.
     case registrationModel
+    /// A new device without the recovery key resets the keys with a WhatsApp code and sets up a new key.
+    case encryptionResetByCode
 }

@@ -156,6 +156,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectReauthCodeScreen() async throws {
+        for (index, preview) in SelectReauthCodeScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func selectRecoveryGateView() async throws {
         for (index, preview) in SelectRecoveryGateView_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)

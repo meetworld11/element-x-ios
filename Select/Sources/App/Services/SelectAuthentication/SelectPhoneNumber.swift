@@ -52,6 +52,16 @@ nonisolated struct SelectPhoneNumber: Equatable, Sendable {
         self.nationalNumber = nationalNumber.filter(\.isNumber)
     }
     
+    /// A number from the backend (`+79161234567`); `nil` for a calling code Select doesn't offer.
+    init?(e164: String) {
+        guard e164.hasPrefix("+") else { return nil }
+        let digits = String(e164.dropFirst())
+        guard let country = SelectCountry.all.filter({ digits.hasPrefix($0.dialCode) }).max(by: { $0.dialCode.count < $1.dialCode.count }) else {
+            return nil
+        }
+        self.init(country: country, nationalNumber: String(digits.dropFirst(country.dialCode.count)))
+    }
+    
     /// Whether the national part has a valid length for the country.
     var isValid: Bool {
         let validLengths = country.dialCode == "7" ? 10...10 : 6...12

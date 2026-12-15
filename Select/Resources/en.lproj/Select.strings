@@ -117,3 +117,8 @@
 "screen_select_security_recovery_key_not_set" = "Not created";
 "screen_select_security_recovery_key_not_confirmed" = "Not confirmed";
 "screen_select_security_recovery_key_footnote" = "You need the key to open your old messages on a new phone. Keep it safe.";
+"screen_select_reauth_reset_keys_title" = "Reset keys";
+"screen_select_reauth_reset_keys_message" = "The code was sent to WhatsApp on %1$@. Your old messages will become unavailable.";
+"screen_select_reauth_delete_account_title" = "Delete account";
+"screen_select_reauth_delete_account_message" = "The code was sent to WhatsApp on %1$@. The account will be deleted for good.";
+"screen_select_reauth_your_number" = "your number";

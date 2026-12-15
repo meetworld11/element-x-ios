@@ -12,8 +12,6 @@ import Observation
 final class SelectRuntime {
     /// The signed-in session, `nil` while the app is in authentication.
     private(set) var sessionContext: SelectSessionContext?
-    /// The photo picked at registration, uploaded once the new session runs.
-    var pendingAvatar: Data?
     
     func startSession(_ context: SelectSessionContext) {
         sessionContext = context

@@ -58,6 +58,12 @@ struct SelectMockFactory {
                 return .success(())
             }
         }
+        // Resetting the identity verifies the device and leaves it without a key, which then has to be set up.
+        let identityResetHandle = IdentityResetHandleSDKMock(.init())
+        identityResetHandle.resetAuthClosure = { _ in
+            securityStateSubject.send(SessionSecurityState(verificationState: .verified, recoveryState: .disabled))
+        }
+        clientProxy.resetIdentityReturnValue = .success(identityResetHandle)
         return userSession
     }
     

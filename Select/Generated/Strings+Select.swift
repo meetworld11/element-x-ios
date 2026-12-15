@@ -198,6 +198,20 @@ internal nonisolated enum SL10n {
   internal static var screenSelectProfileTermsLink: String { return SL10n.tr("Select", "screen_select_profile_terms_link") }
   /// Your profile
   internal static var screenSelectProfileTitle: String { return SL10n.tr("Select", "screen_select_profile_title") }
+  /// The code was sent to WhatsApp on %1$@. The account will be deleted for good.
+  internal static func screenSelectReauthDeleteAccountMessage(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_reauth_delete_account_message", String(describing: p1))
+  }
+  /// Delete account
+  internal static var screenSelectReauthDeleteAccountTitle: String { return SL10n.tr("Select", "screen_select_reauth_delete_account_title") }
+  /// The code was sent to WhatsApp on %1$@. Your old messages will become unavailable.
+  internal static func screenSelectReauthResetKeysMessage(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_reauth_reset_keys_message", String(describing: p1))
+  }
+  /// Reset keys
+  internal static var screenSelectReauthResetKeysTitle: String { return SL10n.tr("Select", "screen_select_reauth_reset_keys_title") }
+  /// your number
+  internal static var screenSelectReauthYourNumber: String { return SL10n.tr("Select", "screen_select_reauth_your_number") }
   /// The key isn't confirmed on this device. Without it your message history stays locked.
   internal static var screenSelectRecoveryGateConfirmMessage: String { return SL10n.tr("Select", "screen_select_recovery_gate_confirm_message") }
   /// Confirm your recovery key

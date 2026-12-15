@@ -45,6 +45,6 @@ final class EncryptionResetPasswordScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(EncryptionResetPasswordScreen(context: viewModel.context))
+        EncryptionResetPasswordScreen(context: viewModel.context).screenOverridable()
     }
 }

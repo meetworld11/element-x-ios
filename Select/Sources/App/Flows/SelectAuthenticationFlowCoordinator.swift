@@ -15,7 +15,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     private let apiClient: SelectAPIClientProtocol
     private let sessionLoginService: SelectSessionLoginServiceProtocol
     private let registrationStore: SelectRegistrationStoreProtocol
-    private let runtime: SelectRuntime
+    private let pendingAvatar: SelectPendingAvatar
     private let links: SelectLinks
     private var cancellables = Set<AnyCancellable>()
     
@@ -28,13 +28,13 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
          apiClient: SelectAPIClientProtocol,
          sessionLoginService: SelectSessionLoginServiceProtocol,
          registrationStore: SelectRegistrationStoreProtocol,
-         runtime: SelectRuntime,
+         pendingAvatar: SelectPendingAvatar,
          links: SelectLinks) {
         self.navigationStackCoordinator = navigationStackCoordinator
         self.apiClient = apiClient
         self.sessionLoginService = sessionLoginService
         self.registrationStore = registrationStore
-        self.runtime = runtime
+        self.pendingAvatar = pendingAvatar
         self.links = links
     }
     
@@ -127,7 +127,9 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
             switch action {
             case .signedIn(let userSession, let avatar):
                 registrationStore.draft = nil
-                runtime.pendingAvatar = avatar
+                if let avatar {
+                    pendingAvatar.save(avatar)
+                }
                 actionsSubject.send(.signInComplete(userSession: userSession))
             case .registrationExpired:
                 registrationStore.draft = nil

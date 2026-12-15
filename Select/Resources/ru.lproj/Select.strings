@@ -117,3 +117,8 @@
 "screen_select_security_recovery_key_not_set" = "Не создан";
 "screen_select_security_recovery_key_not_confirmed" = "Не подтверждён";
 "screen_select_security_recovery_key_footnote" = "Ключ нужен, чтобы открыть старую переписку на новом телефоне. Храните его в надёжном месте.";
+"screen_select_reauth_reset_keys_title" = "Сброс ключей";
+"screen_select_reauth_reset_keys_message" = "Код отправлен в WhatsApp на %1$@. Старая переписка станет недоступна.";
+"screen_select_reauth_delete_account_title" = "Удаление аккаунта";
+"screen_select_reauth_delete_account_message" = "Код отправлен в WhatsApp на %1$@. Аккаунт удалится без возможности восстановления.";
+"screen_select_reauth_your_number" = "ваш номер";

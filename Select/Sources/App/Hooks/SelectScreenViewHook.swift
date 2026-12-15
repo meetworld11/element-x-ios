@@ -32,6 +32,14 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             },
             Self.replacement(of: SecureBackupScreen.self) { original in
                 SelectSecureBackupScreen(context: original.context)
+            },
+            Self.replacement(of: EncryptionResetPasswordScreen.self) { original in
+                if let session = runtime.sessionContext {
+                    AnyView(SelectEncryptionResetPasswordScreen(context: original.context,
+                                                                reauthViewModel: .init(purpose: .resetKeys, apiClient: session.apiClient, userID: session.userID)))
+                } else {
+                    AnyView(original)
+                }
             }
         ])
     }

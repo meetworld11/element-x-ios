@@ -82,6 +82,12 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/Screens/EncryptionReset/EncryptionResetPasswordScreen/EncryptionResetPasswordScreenCoordinator.swift
+    reason: Replaces the password with a WhatsApp code (Select accounts have no password, F9 of the server plan).
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift
     reason: Generic screen view replacement hook (D2, option C′); upstream PR candidate.

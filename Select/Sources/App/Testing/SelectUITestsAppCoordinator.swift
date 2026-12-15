@@ -47,7 +47,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         switch scenario {
         case .restoreSession:
             startRestoreSession()
-        case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel:
+        case .loginExisting, .otpErrors, .registrationUnder18, .registrationResume, .onboardingAfterLogin, .registrationModel, .encryptionResetByCode:
             startAuthentication()
         case .loginBlocked:
             startAuthentication(endingRestoredSession: true)
@@ -109,7 +109,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         var mockFactory = SelectMockFactory(appHooks: appHooks, appSettings: appSettings)
         // A new account has no recovery key yet.
         mockFactory.recoveryState = scenario == .registrationModel ? .disabled : .enabled
-        let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID, needsOnboarding: scenario == .onboardingAfterLogin)
+        let userSession = mockFactory.makeUserSession(userID: SelectMockFactory.userID, needsOnboarding: [.onboardingAfterLogin, .encryptionResetByCode].contains(scenario))
         
         let callbacks = PassthroughSubject<UserSessionManagerCallback, Never>()
         let userSessionManager = UserSessionManagerMock(.init(callbacksPublisher: callbacks.eraseToAnyPublisher()))
@@ -146,7 +146,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     private static func makeAPIClient(for scenario: SelectUITestsScenario) -> SelectAPIClientMock {
         let apiClient = SelectAPIClientMock(.existingUser)
         switch scenario {
-        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin:
+        case .restoreSession, .loginExisting, .registrationResume, .onboardingAfterLogin, .encryptionResetByCode:
             break
         case .registrationUnder18, .registrationModel:
             apiClient.verifyOTPRequestIDCodeReturnValue = .success(SelectContract.response(of: .verifyOTP, example: "newUser"))

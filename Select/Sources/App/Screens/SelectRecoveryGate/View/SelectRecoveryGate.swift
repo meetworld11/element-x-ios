@@ -24,31 +24,30 @@ private struct SelectRecoveryGateModifier: ViewModifier {
     @State private var state = SelectRecoveryGateState.hidden
     
     func body(content: Content) -> some View {
-        ZStack {
-            content
-                .accessibilityHidden(state != .hidden)
-            if state != .hidden {
-                SelectRecoveryGateView(state: state, perform: perform)
-                    .transition(.opacity)
+        content
+            .overlay {
+                if state != .hidden {
+                    SelectRecoveryGateView(state: state, perform: perform)
+                        .accessibilityAddTraits(.isModal)
+                }
             }
-        }
-        .toolbar(state == .hidden ? .automatic : .hidden, for: .navigationBar)
-        // The tab root sets the tab bar's visibility and wins over `.toolbar(_:for: .tabBar)` from here,
-        // so the gate hides it on the tab bar controller itself (spike P4.1c).
-        .introspect(.tabView, on: .supportedVersions, scope: .ancestor) { tabBarController in
-            let isGated = state != .hidden
-            if tabBarController.isTabBarHidden != isGated {
-                tabBarController.setTabBarHidden(isGated, animated: false)
+            .toolbar(state == .hidden ? .automatic : .hidden, for: .navigationBar)
+            // The tab root sets the tab bar's visibility and wins over `.toolbar(_:for: .tabBar)` from here,
+            // so the gate hides it on the tab bar controller itself (spike P4.1c).
+            .introspect(.tabView, on: .supportedVersions, scope: .ancestor) { tabBarController in
+                let isGated = state != .hidden
+                if tabBarController.isTabBarHidden != isGated {
+                    tabBarController.setTabBarHidden(isGated, animated: false)
+                }
             }
-        }
-        .onReceive(securityState?.receive(on: DispatchQueue.main).eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { newValue in
-            state = SelectRecoveryGateState(newValue)
-        }
-        .onAppear {
-            if let securityState {
-                state = SelectRecoveryGateState(securityState.value)
+            .onReceive(securityState?.receive(on: DispatchQueue.main).eraseToAnyPublisher() ?? Empty().eraseToAnyPublisher()) { newValue in
+                state = SelectRecoveryGateState(newValue)
             }
-        }
+            .onAppear {
+                if let securityState {
+                    state = SelectRecoveryGateState(securityState.value)
+                }
+            }
     }
 }
 
