@@ -31,17 +31,21 @@ final class SelectManagementUITests: XCTestCase {
         
         open("Жалобы", in: app)
         XCTAssertTrue(app.staticTexts["Пример текста сообщения"].waitForExistence(timeout: 10))
+        try await app.assertScreenshot(step: 3)
         back(app)
         
         open("Журнал действий", in: app)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "user.block")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Пользователь заблокирован")).firstMatch.waitForExistence(timeout: 10))
         back(app)
         
         open("Настройки платформы", in: app)
         XCTAssertTrue(app.staticTexts["Москва"].waitForExistence(timeout: 10))
         app.buttons[SelectA11yIdentifiers.addCity].tap()
-        app.typeText("Казань")
-        app.alerts.buttons["Добавить"].tap()
+        let cityName = app.textFields[SelectA11yIdentifiers.cityName]
+        XCTAssertTrue(cityName.waitForExistence(timeout: 10))
+        cityName.tap()
+        cityName.typeText("Казань")
+        app.buttons[SelectA11yIdentifiers.citySave].tap()
         XCTAssertTrue(app.staticTexts["Казань"].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 2)
     }
