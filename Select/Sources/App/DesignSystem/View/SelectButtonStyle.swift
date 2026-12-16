@@ -8,8 +8,11 @@ import SwiftUI
 
 extension ButtonStyle where Self == SelectButtonStyle {
     /// The Select button (Figma `Button`, 2011:42); `fillsWidth` stretches it across the screen, as the main actions of screens.
-    static func select(_ kind: SelectButtonStyle.Kind = .primary, isLoading: Bool = false, fillsWidth: Bool = false) -> SelectButtonStyle {
-        SelectButtonStyle(kind: kind, isLoading: isLoading, fillsWidth: fillsWidth)
+    static func select(_ kind: SelectButtonStyle.Kind = .primary,
+                       size: SelectButtonStyle.Size = .regular,
+                       isLoading: Bool = false,
+                       fillsWidth: Bool = false) -> SelectButtonStyle {
+        SelectButtonStyle(kind: kind, size: size, isLoading: isLoading, fillsWidth: fillsWidth)
     }
 }
 
@@ -26,12 +29,22 @@ struct SelectButtonStyle: ButtonStyle {
         case text
     }
     
+    enum Size: CaseIterable {
+        /// 52 pt: the buttons of a screen or a sheet.
+        case regular
+        /// 44 pt: the actions inside a card (Figma «Каталог групп», «Управление группой»).
+        case compact
+        /// A 36 pt capsule: joining the call above the timeline (Figma «Группа: идёт звонок»).
+        case capsule
+    }
+    
     let kind: Kind
+    var size = Size.regular
     var isLoading = false
     var fillsWidth = false
     
     func makeBody(configuration: Configuration) -> some View {
-        SelectButtonBody(label: configuration.label, kind: kind, isPressed: configuration.isPressed, isLoading: isLoading, fillsWidth: fillsWidth)
+        SelectButtonBody(label: configuration.label, kind: kind, size: size, isPressed: configuration.isPressed, isLoading: isLoading, fillsWidth: fillsWidth)
     }
 }
 
@@ -41,6 +54,7 @@ struct SelectButtonBody<Label: View>: View {
     
     let label: Label
     let kind: SelectButtonStyle.Kind
+    var size = SelectButtonStyle.Size.regular
     let isPressed: Bool
     let isLoading: Bool
     var fillsWidth = false
@@ -57,14 +71,35 @@ struct SelectButtonBody<Label: View>: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .font(.select.button)
+        .font(size == .regular ? .select.button : .select.bodySecondaryEmphasis)
         .foregroundStyle(foreground)
-        .padding(.horizontal, fillsWidth ? Spacing.s12 : Spacing.s24)
-        .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 52)
-        .background(background, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
+        .padding(.horizontal, horizontalPadding)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: minHeight)
+        .background(background, in: shape)
+        .contentShape(shape)
         .opacity(opacity)
         .allowsHitTesting(!isLoading)
+    }
+    
+    private var shape: AnyShape {
+        size == .capsule ? AnyShape(Capsule(style: .circular)) : AnyShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
+    }
+    
+    private var minHeight: CGFloat {
+        switch size {
+        case .regular: 52
+        case .compact: 44
+        case .capsule: 36
+        }
+    }
+    
+    private var horizontalPadding: CGFloat {
+        switch size {
+        case _ where fillsWidth: Spacing.s12
+        case .regular: Spacing.s24
+        case .compact: Spacing.s20
+        case .capsule: Spacing.s16
+        }
     }
     
     private var opacity: Double {
@@ -92,6 +127,17 @@ struct SelectButtonBody<Label: View>: View {
         case .danger: .select.danger
         case .text: .clear
         }
+    }
+}
+
+/// Buttons side by side, one under another at the accessibility text sizes.
+struct SelectButtonRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let content: Content
+    
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
+        layout { content }
     }
 }
 
@@ -135,5 +181,20 @@ struct SelectButtonStyle_Previews: PreviewProvider, TestablePreview {
         .background(Color.select.bgScreen)
         .previewLayout(.sizeThatFits)
         .previewDisplayName("Buttons")
+        
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            ForEach(SelectButtonStyle.Size.allCases, id: \.self) { size in
+                HStack(spacing: Spacing.s8) {
+                    Button("Отклонить") { }
+                        .buttonStyle(.select(.secondary, size: size))
+                    Button("Принять") { }
+                        .buttonStyle(.select(size: size))
+                }
+            }
+        }
+        .padding(Spacing.s16)
+        .background(Color.select.bgScreen)
+        .previewLayout(.sizeThatFits)
+        .previewDisplayName("Sizes")
     }
 }

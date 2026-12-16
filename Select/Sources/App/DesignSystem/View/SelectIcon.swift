@@ -25,24 +25,42 @@ enum SelectIcon: String, CaseIterable {
     case check
     case checkCircle = "check-circle"
     case checks
+    case clock
+    case clockCounterClockwise = "clock-counter-clockwise"
     case copy
     case deviceMobile = "device-mobile"
     case downloadSimple = "download-simple"
+    case eye
+    case eyeSlash = "eye-slash"
+    case fileText = "file-text"
+    case flag
+    case globe
+    case handPalm = "hand-palm"
     case house
     case houseLine = "house-line"
+    case info
     case key
     case lock
     case lockKey = "lock-key"
+    case lockSimpleOpen = "lock-simple-open"
     case magnifyingGlass = "magnifying-glass"
     case microphone
+    case minus
     case paperclip
+    case pencilSimple = "pencil-simple"
+    case photo = "image"
+    case plus
     case plusCircle = "plus-circle"
+    case prohibit
     case pushPin = "push-pin"
     case question
     case shieldCheck = "shield-check"
+    case signOut = "sign-out"
+    case slidersHorizontal = "sliders-horizontal"
     case squaresFour = "squares-four"
     case sun
     case userPlus = "user-plus"
+    case usersThree = "users-three"
     case videoCamera = "video-camera"
     case warningCircle = "warning-circle"
     case whatsappLogo = "whatsapp-logo"

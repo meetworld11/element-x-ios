@@ -6,9 +6,11 @@
 
 import SwiftUI
 
-/// A group in the catalogue (Figma `Group card`, 2015:85): cover, title, description, type with the member count
-/// and the button for the user's status.
+/// A group in the catalogue (Figma «Каталог групп», 1:932): cover, title, description, type with the member count
+/// and below them, on the right, the button for the user's status.
 struct SelectGroupCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     enum Status: CaseIterable {
         /// An open group the user can join.
         case join
@@ -26,37 +28,49 @@ struct SelectGroupCard: View {
     let description: String
     /// The group type and member count, e.g. «Открытая · 402 участника».
     let details: String
-    var cover: Image?
+    var coverURL: URL?
+    var mediaProvider: MediaProviderProtocol?
     let status: Status
     var action: () -> Void = { }
     
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.s16) {
-            SelectAvatar(name: title, image: cover, size: .settings)
-            
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                Text(title)
-                    .font(.select.bodyEmphasis)
-                    .foregroundStyle(.select.textPrimary)
-                Text(description)
-                    .font(.select.bodySecondary)
-                    .foregroundStyle(.select.textSecondary)
-                Text(details)
-                    .font(.select.caption)
-                    .foregroundStyle(status == .rejected ? .select.danger : .select.textSecondary)
+        VStack(alignment: .trailing, spacing: Spacing.s12) {
+            HStack(spacing: Spacing.s12) {
+                SelectRemoteImage(url: coverURL, name: title, mediaProvider: mediaProvider, width: 88, height: 104, cornerRadius: Radius.card)
                 
-                Button(buttonTitle, action: action)
-                    .buttonStyle(.select(isProminent ? .primary : .secondary))
-                    .disabled(status == .rejected)
-                    .padding(.top, Spacing.s4)
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    Text(title)
+                        .font(.select.bodyEmphasis)
+                        .foregroundStyle(.select.textPrimary)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    if !description.isEmpty {
+                        Text(description)
+                            .font(.select.bodySecondary)
+                            .foregroundStyle(.select.textSecondary)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    }
+                    Text(details)
+                        .font(.select.caption)
+                        .foregroundStyle(.select.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            
+            statusButton
         }
-        .padding(Spacing.s16)
-        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(.select.borderDivider, lineWidth: 1)
+        .padding(Spacing.s12)
+        .selectCard()
+    }
+    
+    @ViewBuilder
+    private var statusButton: some View {
+        if status == .rejected {
+            // Not a button: asking again is for the group's screen, which says when that is possible.
+            SelectButtonBody(label: Text(buttonTitle).foregroundStyle(.select.danger), kind: .secondary, size: .compact, isPressed: false, isLoading: false)
+                .allowsHitTesting(false)
+        } else {
+            Button(buttonTitle, action: action)
+                .buttonStyle(.select(isProminent ? .primary : .secondary, size: .compact))
         }
     }
     

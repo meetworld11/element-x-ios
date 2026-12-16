@@ -35,7 +35,7 @@ struct SelectAvatar: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                Text(initials)
+                Text(Self.initials(of: name))
                     .font(initialsFont)
                     .foregroundStyle(.select.textSecondary)
                     .lineLimit(1)
@@ -53,7 +53,8 @@ struct SelectAvatar: View {
         size.rawValue * Radius.avatar / Size.list.rawValue
     }
     
-    private var initials: String {
+    /// The first letters of the first two words: «Анна Петрова» → «АП».
+    static func initials(of name: String) -> String {
         String(name.split(separator: " ").compactMap(\.first).filter(\.isLetter).prefix(2)).uppercased()
     }
     

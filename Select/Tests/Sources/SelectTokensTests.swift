@@ -38,6 +38,7 @@ struct SelectTokensTests {
     func textStylesScaleWithDynamicType() {
         #expect(Font.select.body == Font.system(.body, weight: .regular))
         #expect(Font.select.titleLarge == Font.system(.largeTitle, weight: .bold))
+        #expect(Font.select.titleScreen == Font.system(.title, weight: .bold))
         #expect(Font.select.button == Font.system(.body, weight: .semibold))
     }
     

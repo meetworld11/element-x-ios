@@ -46,6 +46,8 @@ struct SelectStatusLayout<Details: View, Buttons: View>: View {
                     details
                         .padding(.top, Spacing.s16)
                 }
+                // Without buttons nothing else stretches the screen.
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, Spacing.s16)
                 .padding(.top, Spacing.s32 * 2)
             }

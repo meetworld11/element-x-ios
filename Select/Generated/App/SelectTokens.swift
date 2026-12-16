@@ -72,6 +72,8 @@ extension Font {
 struct SelectFonts {
     /// Title/Large: 34 pt bold, scales with `.largeTitle`.
     let titleLarge = Font.system(.largeTitle, weight: .bold)
+    /// Title/Screen: 28 pt bold, scales with `.title`.
+    let titleScreen = Font.system(.title, weight: .bold)
     /// Title/Section: 22 pt semibold, scales with `.title2`.
     let titleSection = Font.system(.title2, weight: .semibold)
     /// Body: 17 pt regular, scales with `.body`.
@@ -138,6 +140,11 @@ struct SelectShadowLayer {
 
 /// The Select effect styles (Figma `Shadow/*`); SwiftUI has no spread, so it is dropped.
 enum SelectShadow {
+    /// Shadow/Small.
+    static let small = [
+        SelectShadowLayer(color: Color(.sRGB, red: 0.000, green: 0.000, blue: 0.000, opacity: 0.1), radius: 1, x: 0, y: 1),
+        SelectShadowLayer(color: Color(.sRGB, red: 0.000, green: 0.000, blue: 0.000, opacity: 0.1), radius: 1.5, x: 0, y: 1)
+    ]
     /// Shadow/Menu.
     static let menu = [
         SelectShadowLayer(color: Color(.sRGB, red: 0.000, green: 0.000, blue: 0.000, opacity: 0.1), radius: 7.5, x: 0, y: 10),

@@ -10,7 +10,7 @@ import SwiftUI
 struct SelectEmptyState: View {
     let icon: SelectIcon
     let title: String
-    let message: String
+    var message: String?
     
     var body: some View {
         VStack(spacing: Spacing.s12) {
@@ -23,14 +23,24 @@ struct SelectEmptyState: View {
                 .font(.select.bodyEmphasis)
                 .foregroundStyle(.select.textPrimary)
             
-            Text(message)
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.textSecondary)
+            if let message {
+                Text(message)
+                    .font(.select.bodySecondary)
+                    .foregroundStyle(.select.textSecondary)
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 320)
         .padding(.vertical, Spacing.s32)
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension View {
+    /// Centres an empty state in the free part of a scrolling screen, under its title and search.
+    func selectCenteredInScreen() -> some View {
+        frame(maxWidth: .infinity)
+            .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
     }
 }
 

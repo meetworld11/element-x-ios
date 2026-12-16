@@ -50,10 +50,18 @@ struct SelectListRow: View {
     
     private var content: some View {
         HStack(spacing: Spacing.s12) {
-            titleView
-                .frame(maxWidth: .infinity, alignment: .leading)
-            accessoryView
-                .layoutPriority(1)
+            if case .detail = accessory {
+                // The title matters more than the value.
+                titleView
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
+                accessoryView
+            } else {
+                titleView
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                accessoryView
+                    .layoutPriority(1)
+            }
         }
         .modifier(RowChrome(icon: icon, iconColor: iconColor))
     }
@@ -77,6 +85,7 @@ struct SelectListRow: View {
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 chevron
             }
         case .radio(let isSelected):

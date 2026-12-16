@@ -17,6 +17,8 @@ struct SelectRoleBadge: View {
     }
     
     let role: Role
+    /// Without the role's own colour, as in the profile and the user's card (Figma 1:841, 1:3872).
+    var isNeutral = false
     
     var body: some View {
         Text(title)
@@ -28,7 +30,7 @@ struct SelectRoleBadge: View {
             .padding(.vertical, Spacing.s4)
             .background(background, in: Capsule(style: .circular))
             .overlay {
-                if role == .moderator {
+                if role == .moderator, !isNeutral {
                     Capsule(style: .circular).strokeBorder(Color.select.badgeModerator, lineWidth: 1.5)
                 }
             }
@@ -46,6 +48,7 @@ struct SelectRoleBadge: View {
     
     private var foreground: Color {
         switch role {
+        case _ where isNeutral: .select.textPrimary
         case .admin: .select.textOnBadge
         case .moderator: .select.badgeModerator
         case .manager: .select.textPrimary
@@ -55,6 +58,7 @@ struct SelectRoleBadge: View {
     
     private var background: Color {
         switch role {
+        case _ where isNeutral: .select.bgSecondary
         case .admin: .select.badgeAdmin
         case .moderator: .clear
         case .manager, .model: .select.bgSecondary
@@ -66,9 +70,13 @@ struct SelectRoleBadge: View {
 
 struct SelectRoleBadge_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
-        HStack(spacing: Spacing.s12) {
-            ForEach(SelectRoleBadge.Role.allCases, id: \.self) { role in
-                SelectRoleBadge(role: role)
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            ForEach([false, true], id: \.self) { isNeutral in
+                HStack(spacing: Spacing.s12) {
+                    ForEach(SelectRoleBadge.Role.allCases, id: \.self) { role in
+                        SelectRoleBadge(role: role, isNeutral: isNeutral)
+                    }
+                }
             }
         }
         .padding(Spacing.s16)
