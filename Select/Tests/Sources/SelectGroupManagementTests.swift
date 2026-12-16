@@ -7,6 +7,7 @@
 import Combine
 @testable import ElementX
 import Foundation
+import MatrixRustSDK
 import Testing
 
 struct SelectGroupManagementTests {
@@ -72,6 +73,7 @@ struct SelectGroupManagementTests {
         room.knockRequestsStatePublisher = CurrentValueSubject(.loaded([anna, igor])).asCurrentValuePublisher()
         let model = makeModel(room: room)
         #expect(model.requests.map(\.id) == ["@anna:select.test", "@igor:select.test"])
+        #expect(model.requests.map(\.name) == ["Анна", "Игорь"])
         
         try await model.accept(#require(model.requests.first))
         #expect(anna.acceptCallsCount == 1)
@@ -96,6 +98,74 @@ struct SelectGroupManagementTests {
         try await model.remove(#require(model.members.first { $0.id == "@maria:select.test" }), reason: nil)
         #expect(model.hasFailed)
         #expect(model.members.contains { $0.id == "@maria:select.test" })
+    }
+    
+    @Test("An accepted person joins the members; a new request after a refusal shows again")
+    func answeredRequests() async throws {
+        let room = makeRoom()
+        let members = CurrentValueSubject<[RoomMemberProxyProtocol], Never>(room.membersPublisher.value)
+        room.membersPublisher = members.asCurrentValuePublisher()
+        let anna = KnockRequestProxyMock(.init(eventID: "$knock1", userID: "@anna:select.test", displayName: "Анна"))
+        let igor = KnockRequestProxyMock(.init(eventID: "$knock2", userID: "@igor:select.test", displayName: "Игорь"))
+        let requests = CurrentValueSubject<KnockRequestsState, Never>(.loaded([anna, igor]))
+        room.knockRequestsStatePublisher = requests.asCurrentValuePublisher()
+        let model = makeModel(room: room)
+        
+        try await model.accept(#require(model.requests.first))
+        try await model.decline(#require(model.requests.first), reason: "")
+        #expect(model.requests.isEmpty)
+        
+        members.send(members.value + [RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: "Анна", membership: .join))])
+        requests.send(.loaded([igor, KnockRequestProxyMock(.init(eventID: "$knock3", userID: "@igor:select.test", displayName: "Игорь"))]))
+        
+        let isUpdated = { model.members.contains { $0.id == "@anna:select.test" } && model.requests.map(\.proxy.eventID) == ["$knock3"] }
+        for _ in 0..<100 where !isUpdated() {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(isUpdated())
+        #expect(model.memberCount == 4)
+    }
+    
+    @Test("A saved cover isn't uploaded again; one that can't be read stays, and the alert dismisses the failure")
+    func savedCover() async {
+        let room = makeRoom()
+        room.uploadAvatarMediaReturnValue = .success(())
+        let rooms = GroupRoomsMock(joinedRoomIDs: [])
+        let model = SelectGroupManagementModel(roomProxy: room, ownUserID: Self.ownUserID, apiClient: nil, group: nil, groupRooms: rooms)
+        model.coverData = Data([1])
+        
+        await model.saveSettings()
+        #expect(model.hasFailed)
+        #expect(model.coverData == Data([1]))
+        model.dismissFailure()
+        #expect(!model.hasFailed)
+        
+        rooms.media = .file(fileURL: .temporaryDirectory, fileInfo: .init(mimetype: nil, size: nil, thumbnailInfo: nil, thumbnailSource: nil))
+        await model.saveSettings()
+        await model.saveSettings()
+        #expect(room.uploadAvatarMediaCallsCount == 1)
+        #expect(model.coverData == nil)
+        #expect(!model.hasFailed)
+    }
+    
+    @Test("The reason a declined user reads: the picked one, the comment or both")
+    func declineReason() {
+        #expect(SelectDeclineReason.text(.city, comment: "") == "Не подходит город")
+        #expect(SelectDeclineReason.text(.profile, comment: " Добавьте фото ") == "Нет заполненного профиля. Добавьте фото")
+        #expect(SelectDeclineReason.text(.other, comment: "Группа заполнена") == "Группа заполнена")
+        #expect(SelectDeclineReason.text(.other, comment: " ").isEmpty)
+        #expect(SelectDeclineReason.text(nil, comment: "").isEmpty)
+        #expect(SelectDeclineReason.allCases.allSatisfy { !$0.title.isEmpty })
+    }
+    
+    @Test("The header counts the members without the bot and shows the room's cover, else the backend's")
+    func header() {
+        let group = SelectGroupSummary(groupID: "g", roomID: "!group:select.test", kind: .open, name: "Ужин в центре", cityID: "moscow",
+                                       cover: URL(string: "mxc://select.test/cover"), memberCount: 4, myStatus: .joined)
+        let model = SelectGroupManagementModel(roomProxy: makeRoom(), ownUserID: Self.ownUserID, apiClient: nil, group: group, groupRooms: nil)
+        
+        #expect(model.memberCount == 3)
+        #expect(model.coverURL == group.cover)
     }
     
     @Test("Saving a new city goes to the backend for a group it knows")

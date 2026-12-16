@@ -8,6 +8,27 @@ import Combine
 import Foundation
 import Observation
 
+/// Why an admin declines a join request (Figma «Управление группой: отклонить с причиной» 1:4220).
+enum SelectDeclineReason: CaseIterable {
+    case city
+    case profile
+    case other
+    
+    var title: String {
+        switch self {
+        case .city: SL10n.screenSelectGroupManagementDeclineReasonCity
+        case .profile: SL10n.screenSelectGroupManagementDeclineReasonProfile
+        case .other: SL10n.screenSelectGroupManagementDeclineReasonOther
+        }
+    }
+    
+    /// What the user reads: the picked reason and the comment; «Другая причина» says nothing by itself.
+    static func text(_ reason: SelectDeclineReason?, comment: String) -> String {
+        let comment = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [reason == .other ? nil : reason?.title, comment.isEmpty ? nil : comment].compactMap(\.self).joined(separator: ". ")
+    }
+}
+
 /// Running a group as its admin (Figma «Управление группой», «Модераторы группы», «Настройки группы»): join
 /// requests, members, moderators and the group's details. Matrix does the work: knocks, kicks, power levels.
 @MainActor @Observable
@@ -30,8 +51,13 @@ final class SelectGroupManagementModel {
     
     struct Request: Identifiable {
         let proxy: KnockRequestProxyProtocol
+        
         var id: String {
             proxy.userID
+        }
+        
+        var name: String {
+            proxy.displayName ?? proxy.userID
         }
     }
     
@@ -56,6 +82,8 @@ final class SelectGroupManagementModel {
     /// Power levels this screen changed: the room's members update later.
     @ObservationIgnored private var powerLevelChanges: [String: Int64] = [:]
     @ObservationIgnored private var removedUserIDs: Set<String> = []
+    /// The requests answered here, by event: the room drops them later, and the person may ask again.
+    @ObservationIgnored private var answeredRequestIDs: Set<String> = []
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     
     init(roomProxy: JoinedRoomProxyProtocol,
@@ -86,10 +114,19 @@ final class SelectGroupManagementModel {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] state in
                 if case .loaded(let requests) = state {
-                    self?.requests = requests.filter { !(self?.removedUserIDs.contains($0.userID) ?? false) }.map(Request.init)
+                    self?.requests = requests.filter { !(self?.answeredRequestIDs.contains($0.eventID) ?? false) }.map(Request.init)
                 }
             }
             .store(in: &cancellables)
+    }
+    
+    /// The cover now in the room, until a new one is saved.
+    var coverURL: URL? {
+        roomProxy.infoPublisher.value.avatarURL ?? group?.cover
+    }
+    
+    var memberCount: Int {
+        members.count
     }
     
     var moderators: [Member] {
@@ -145,14 +182,26 @@ final class SelectGroupManagementModel {
             if topic != (info.topic ?? "") {
                 isSuccess = await self.roomProxy.setTopic(self.topic).isSuccess && isSuccess
             }
-            if let coverData, let media = await groupRooms?.coverMedia(coverData) {
-                isSuccess = await self.roomProxy.uploadAvatar(media: media).isSuccess && isSuccess
+            if let coverData {
+                if let media = await groupRooms?.coverMedia(coverData) {
+                    isSuccess = await self.roomProxy.uploadAvatar(media: media).isSuccess && isSuccess
+                } else {
+                    isSuccess = false
+                }
             }
             if let group, let cityID, cityID != group.cityID, let apiClient {
                 isSuccess = await apiClient.updateGroup(id: group.groupID, cityID: cityID).isSuccess && isSuccess
             }
             return isSuccess
-        } then: { }
+        } then: {
+            // The next save doesn't upload it again.
+            self.coverData = nil
+        }
+    }
+    
+    /// After the alert.
+    func dismissFailure() {
+        hasFailed = false
     }
     
     private func setPowerLevel(_ powerLevel: Int64, of member: Member) async {
@@ -163,7 +212,7 @@ final class SelectGroupManagementModel {
     }
     
     private func dropRequest(_ request: Request) {
-        removedUserIDs.insert(request.proxy.userID)
+        answeredRequestIDs.insert(request.proxy.eventID)
         requests.removeAll { $0.id == request.id }
     }
     
