@@ -6,8 +6,9 @@
 
 import SwiftUI
 
-/// Someone's profile (Figma «Профиль пользователя»): photo, name, nick, phone and platform role from the
-/// backend, then «Написать», «Пожаловаться», «Заблокировать». The birth date is never shown (AC-C12).
+/// Someone's profile (Figma «Профиль пользователя» 1:824, 2041:248, 1:3720): photo, name, nick, phone and platform
+/// role from the backend, then «Написать», «Пожаловаться», «Заблокировать». The birth date is never shown (AC-C12),
+/// the shared groups aren't in the backend's answer.
 struct SelectProfileView: View {
     let userID: String
     let name: String
@@ -28,7 +29,10 @@ struct SelectProfileView: View {
     
     var body: some View {
         ScrollView {
-            VStack(spacing: Spacing.s16) {
+            VStack(spacing: Spacing.s24) {
+                if isBlocked == true {
+                    blockedBanner
+                }
                 header
                 if !isOwnProfile {
                     actions
@@ -44,10 +48,13 @@ struct SelectProfileView: View {
                 SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
             }
         }
-        .confirmationDialog(SL10n.screenSelectProfileBlockTitle(name), isPresented: $isConfirmingBlock, titleVisibility: .visible) {
-            Button(SL10n.actionSelectBlock, role: .destructive, action: onBlock)
-        } message: {
-            Text(SL10n.screenSelectProfileBlockMessage)
+        .selectBottomSheet(isPresented: $isConfirmingBlock) {
+            SelectBlockProfileSheet {
+                isConfirmingBlock = false
+                onBlock()
+            } onCancel: {
+                isConfirmingBlock = false
+            }
         }
     }
     
@@ -55,71 +62,58 @@ struct SelectProfileView: View {
         loadedProfile ?? initialProfile
     }
     
+    private var blockedBanner: some View {
+        HStack(spacing: Spacing.s12) {
+            SelectIconView(.prohibit, size: 20, relativeTo: .subheadline)
+            Text(SL10n.screenSelectProfileBlockedBanner)
+                .font(.select.bodySecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(.select.danger)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s12)
+        .background(Color.select.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+    
     private var header: some View {
-        VStack(spacing: Spacing.s8) {
-            LoadableAvatarImage(url: avatarURL, name: name, contentID: userID, avatarSize: .user(on: .memberDetails), mediaProvider: mediaProvider)
-                .accessibilityHidden(true)
-                .padding(.bottom, Spacing.s8)
-            Text(name)
-                .font(.select.titleLarge)
-                .foregroundStyle(.select.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
+        SelectPersonHeader(avatarURL: avatarURL, name: name, mediaProvider: mediaProvider) {
             if let profile {
                 Text("@\(profile.nick)")
-                    .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
                 Text(profile.phone)
-                    .font(.select.body)
                     .foregroundStyle(.select.textPrimary)
                     .accessibilityIdentifier(SelectA11yIdentifiers.profilePhone)
-                SelectRoleBadge(role: profile.role.badge)
+                SelectRoleBadge(role: profile.role.badge, isNeutral: true)
+                    .padding(.top, Spacing.s8)
             }
         }
-        .frame(maxWidth: .infinity)
     }
     
     private var actions: some View {
-        VStack(spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s8) {
-                if profile?.canMessage != false {
-                    tile(SL10n.actionSelectWrite, systemImage: "message.fill", isProminent: true) { writePrivately() }
-                }
-                tile(SL10n.actionSelectReport, systemImage: "flag") {
+        VStack(alignment: .leading, spacing: Spacing.s24) {
+            SelectButtonRow {
+                SelectActionTile(title: SL10n.actionSelectWrite, icon: .chatCircleText, kind: .prominent) { writePrivately() }
+                    .disabled(profile?.canMessage == false || isBlocked == true)
+                SelectActionTile(title: SL10n.actionSelectReport, icon: .flag) {
                     reportTarget = SelectReportTarget(targetUserID: userID)
                 }
                 if let isBlocked {
                     if isBlocked {
-                        tile(SL10n.actionSelectUnblock, systemImage: "nosign", action: onUnblock)
+                        SelectActionTile(title: SL10n.actionSelectUnblock, icon: .lockSimpleOpen, kind: .accent, action: onUnblock)
                     } else {
-                        tile(SL10n.actionSelectBlock, systemImage: "nosign", isDanger: true) { isConfirmingBlock = true }
+                        SelectActionTile(title: SL10n.actionSelectBlock, icon: .prohibit, kind: .danger) { isConfirmingBlock = true }
                     }
                 }
             }
             if profile?.canMessage == false {
                 Text(SL10n.screenSelectProfileMessagesRestricted)
-                    .font(.select.bodySecondary)
+                    .font(.select.caption)
                     .foregroundStyle(.select.textSecondary)
-                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, Spacing.s4)
             }
         }
-    }
-    
-    private func tile(_ title: String, systemImage: String, isProminent: Bool = false, isDanger: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: Spacing.s4) {
-                Image(systemName: systemImage)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.select.captionEmphasis)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(isProminent ? Color.select.textOnAccent : isDanger ? Color.select.danger : Color.select.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 64)
-            .background(isProminent ? Color.select.accent : Color.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private func loadProfile() async {
@@ -139,21 +133,69 @@ struct SelectProfileView: View {
     }
 }
 
+/// The photo, the name and the details below, centred: a profile and a direct chat's details.
+struct SelectPersonHeader<Details: View>: View {
+    let avatarURL: URL?
+    let name: String
+    let mediaProvider: MediaProviderProtocol?
+    @ViewBuilder let details: Details
+    
+    var body: some View {
+        VStack(spacing: Spacing.s4) {
+            SelectRemoteImage(url: avatarURL, name: name, mediaProvider: mediaProvider, width: 128, height: 128)
+                .padding(.bottom, Spacing.s12)
+            SelectScreenTitle(title: name)
+            details
+                .font(.select.bodySecondary)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Confirms blocking someone (Figma «Профиль: подтверждение блокировки» 1:3781).
+struct SelectBlockProfileSheet: View {
+    let onBlock: () -> Void
+    let onCancel: () -> Void
+    
+    var body: some View {
+        SelectBottomSheet(title: SL10n.screenSelectProfileBlockTitle, message: SL10n.screenSelectProfileBlockMessage) {
+            VStack(spacing: Spacing.s8) {
+                Button(SL10n.actionSelectBlock, action: onBlock)
+                    .buttonStyle(.select(.danger, fillsWidth: true))
+                    .accessibilityIdentifier(SelectA11yIdentifiers.profileBlockConfirm)
+                Button(SL10n.actionSelectCancel, action: onCancel)
+                    .buttonStyle(.select(.secondary, fillsWidth: true))
+            }
+        }
+    }
+}
+
 // MARK: - Previews
 
 struct SelectProfileView_Previews: PreviewProvider, TestablePreview {
-    static let runtime: SelectRuntime = {
-        let runtime = SelectRuntime()
-        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)))
-        return runtime
-    }()
-    
     static var previews: some View {
-        NavigationStack {
-            SelectProfileView(userID: "@olga:select.test", name: "Ольга Соколова", avatarURL: nil, mediaProvider: nil,
-                              isOwnProfile: false, isBlocked: false, runtime: runtime,
-                              initialProfile: SelectProfile(userID: "@olga:select.test", phone: "+7 916 555-01-27", nick: "olga_sokol", cityID: "moscow",
-                                                            role: .admin, status: .active, canMessage: true))
+        screen(canMessage: true)
+            .previewDisplayName("Profile")
+        screen(canMessage: false)
+            .previewDisplayName("Messages restricted")
+        screen(canMessage: true, isBlocked: true)
+            .previewDisplayName("Blocked")
+        SelectBlockProfileSheet(onBlock: { }, onCancel: { })
+            .previewLayout(.sizeThatFits)
+            .previewDisplayName("Block")
+    }
+    
+    static func screen(canMessage: Bool, isBlocked: Bool = false) -> some View {
+        let profile = SelectProfile(userID: "@olga:select.test", phone: "+7 916 555-01-27", nick: "olga_sokol", cityID: "moscow",
+                                    role: .admin, status: .active, canMessage: canMessage)
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.profileUserIDReturnValue = .success(profile)
+        let runtime = SelectRuntime()
+        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: apiClient))
+        return NavigationStack {
+            SelectProfileView(userID: profile.userID, name: "Ольга Соколова", avatarURL: .mockMXCUserAvatar, mediaProvider: MediaProviderMock(.init()),
+                              isOwnProfile: false, isBlocked: isBlocked, runtime: runtime, initialProfile: profile)
         }
     }
 }

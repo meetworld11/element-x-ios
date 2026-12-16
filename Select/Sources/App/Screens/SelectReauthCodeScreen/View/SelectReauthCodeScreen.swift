@@ -19,7 +19,7 @@ struct SelectReauthCodeScreen: View {
                 Button {
                     openURL("whatsapp://")
                 } label: {
-                    Label { Text(SL10n.actionSelectOpenWhatsapp) } icon: { SelectIconView(.whatsappLogo, size: 20) }
+                    Label { Text(SL10n.actionSelectOpenWhatsapp) } icon: { SelectIconView(.whatsappLogo, size: 20).foregroundStyle(.select.accent) }
                 }
                 .buttonStyle(.select(.secondary, fillsWidth: true))
                 

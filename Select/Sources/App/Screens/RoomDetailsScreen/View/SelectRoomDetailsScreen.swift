@@ -22,7 +22,7 @@ struct SelectRoomDetailsScreen: View {
                 list
             }
             .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s24)
+            .padding(.vertical, Spacing.s16)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
@@ -47,47 +47,36 @@ struct SelectRoomDetailsScreen: View {
     }
     
     private var header: some View {
-        VStack(spacing: Spacing.s8) {
-            LoadableAvatarImage(url: recipient?.avatarURL,
-                                name: name,
-                                contentID: recipient?.id ?? context.viewState.details.id,
-                                avatarSize: .user(on: .memberDetails),
-                                mediaProvider: context.mediaProvider)
-                .accessibilityHidden(true)
-                .padding(.bottom, Spacing.s8)
-            Text(name)
-                .font(.select.titleLarge)
-                .foregroundStyle(.select.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
+        SelectPersonHeader(avatarURL: recipient?.avatarURL, name: name, mediaProvider: context.mediaProvider) {
             if context.viewState.isEncrypted {
-                Label(SL10n.a11ySelectEncrypted, systemImage: "lock.fill")
-                    .font(.select.caption)
-                    .foregroundStyle(.select.textSecondary)
+                HStack(spacing: Spacing.s4) {
+                    SelectIconView(.lock, size: 16, relativeTo: .subheadline)
+                    Text(SL10n.a11ySelectEncrypted)
+                }
+                .foregroundStyle(.select.textSecondary)
             }
         }
-        .frame(maxWidth: .infinity)
     }
     
     private var actions: some View {
-        HStack(spacing: Spacing.s8) {
+        SelectButtonRow {
             if context.viewState.canJoinCall {
-                ActionTile(title: SL10n.actionSelectCall, image: SelectIconView(.videoCamera, size: 24)) {
+                SelectActionTile(title: SL10n.actionSelectCall, icon: .videoCamera, kind: .prominent) {
                     context.send(viewAction: .processTapCall(isVoiceCall: false))
                 }
             }
-            ActionTile(title: context.viewState.areNotificationsMuted ? SL10n.actionSelectUnmute : SL10n.actionSelectMute,
-                       image: SelectIconView(context.viewState.areNotificationsMuted ? .bell : .bellSlash, size: 24)) {
+            SelectActionTile(title: context.viewState.areNotificationsMuted ? SL10n.actionSelectUnmute : SL10n.actionSelectMute,
+                             icon: context.viewState.areNotificationsMuted ? .bell : .bellSlash) {
                 context.send(viewAction: .processToggleMuteNotifications)
             }
             .disabled(context.viewState.isProcessingMuteToggleAction)
             if let recipient {
                 if recipient.isIgnored {
-                    ActionTile(title: SL10n.actionSelectUnblock, image: Image(systemName: "nosign")) {
+                    SelectActionTile(title: SL10n.actionSelectUnblock, icon: .lockSimpleOpen, kind: .accent) {
                         context.send(viewAction: .processTapUnignore)
                     }
                 } else {
-                    ActionTile(title: SL10n.actionSelectBlock, image: Image(systemName: "nosign"), isDanger: true) {
+                    SelectActionTile(title: SL10n.actionSelectBlock, icon: .prohibit, kind: .danger) {
                         context.send(viewAction: .processTapIgnore)
                     }
                 }
@@ -98,42 +87,16 @@ struct SelectRoomDetailsScreen: View {
     
     private var list: some View {
         VStack(spacing: 0) {
-            SelectListRow(title: SL10n.screenSelectDmDetailsMedia, accessory: .chevron) {
+            SelectListRow(title: SL10n.screenSelectDmDetailsMedia, icon: .photo, accessory: .chevron) {
                 context.send(viewAction: .processTapMediaEvents)
             }
             if context.viewState.reportRoomEnabled {
-                SelectListRow(title: SL10n.actionSelectReport, style: .danger) {
+                SelectListRow(title: SL10n.actionSelectReport, icon: .flag, style: .danger) {
                     context.send(viewAction: .processTapReport)
                 }
             }
         }
-        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-    }
-}
-
-/// An action under the profile header (Figma: «Написать», «Пожаловаться», «Заблокировать»).
-private struct ActionTile<Icon: View>: View {
-    let title: String
-    let image: Icon
-    var isDanger = false
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: Spacing.s4) {
-                image
-                    .frame(height: 24)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.select.captionEmphasis)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(isDanger ? Color.select.danger : Color.select.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 64)
-            .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        .selectCard()
     }
 }
 

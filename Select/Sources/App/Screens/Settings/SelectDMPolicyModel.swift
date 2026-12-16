@@ -14,6 +14,7 @@ final class SelectDMPolicyModel {
     static let suiteName = "io.select.contacts"
     static let matchInterval: TimeInterval = 7 * 24 * 3600
     
+    /// `nil` until it loads.
     private(set) var policy: SelectDMPolicy?
     private(set) var hasFailed = false
     
@@ -27,7 +28,9 @@ final class SelectDMPolicyModel {
          contactsStore: SelectContactsStoreProtocol,
          userID: String,
          userDefaults: UserDefaults = UserDefaults(suiteName: SelectDMPolicyModel.suiteName) ?? .standard,
+         policy: SelectDMPolicy? = nil,
          now: @escaping () -> Date = { .now }) {
+        self.policy = policy
         self.apiClient = apiClient
         self.contactsStore = contactsStore
         self.userDefaults = userDefaults

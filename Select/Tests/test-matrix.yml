@@ -168,15 +168,15 @@ screens:
     ui: [profileView]
   - id: SettingsScreen
     unit: [SelectProfileSettingsTests]
-    previews: [SelectDMPolicyScreen]
+    previews: [SelectSettingsScreen, SelectDMPolicyScreen]
     ui: [whoCanDmMe, deleteAccount, logout]
   - id: Settings
     unit: [SelectProfileSettingsTests]
-    previews: [SelectDMPolicyScreen]
+    previews: [SelectSettingsScreen, SelectDMPolicyScreen]
     ui: [whoCanDmMe, deleteAccount, logout]
   - id: Management
     unit: [SelectManagementTests]
-    previews: [SelectManagementScreens]
+    previews: [SelectManagementScreens, SelectManagementUsersScreen, SelectManagementComplaintsScreen, SelectManagementSettingsScreen]
     ui: [superuserManagement, superuserModeration, tabsByRole]
 
   - id: StartChatScreen
@@ -203,7 +203,7 @@ screens:
     ui: [citySelection, openGroupJoinLeave, closedGroupKnock, createGroup]
   - id: GroupManagement
     unit: [SelectGroupManagementTests]
-    previews: [SelectMyGroupsScreen]
+    previews: [SelectMyGroupsScreen, SelectGroupManagementScreen, SelectGroupManagementSheets]
     ui: [assignModerator]
   - id: JoinRoomScreen
     unit: [SelectJoinRoomAutoActionTests]

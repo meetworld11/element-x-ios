@@ -15,11 +15,11 @@ final class SelectProfileUITests: XCTestCase {
         message.press(forDuration: 1.2)
         app.buttons["Пожаловаться"].tap()
         
-        XCTAssertTrue(app.staticTexts["Жалоба"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Пожаловаться на пользователя"].waitForExistence(timeout: 10))
         app.buttons["Спам"].tap()
         try await app.assertScreenshot(step: 1)
         app.buttons[SelectA11yIdentifiers.reportSend].tap()
-        XCTAssertFalse(app.staticTexts["Жалоба"].waitForExistence(timeout: 3), "The complaint went out and the sheet closed")
+        XCTAssertFalse(app.staticTexts["Пожаловаться на пользователя"].waitForExistence(timeout: 3), "The complaint went out and the sheet closed")
     }
     
     func testProfileView() async throws {
@@ -37,15 +37,17 @@ final class SelectProfileUITests: XCTestCase {
         XCTAssertTrue(phone.waitForExistence(timeout: 10))
         XCTAssertEqual(phone.label, "+7 916 555-01-27")
         XCTAssertTrue(app.staticTexts["Пользователь ограничил сообщения"].exists)
-        XCTAssertFalse(app.buttons["Написать"].exists)
+        XCTAssertFalse(app.buttons["Написать"].isEnabled)
         try await app.assertScreenshot(step: 1)
         
         app.buttons["Пожаловаться"].tap()
-        XCTAssertTrue(app.staticTexts["Модераторы увидят профиль. Ваше имя пользователю не покажут."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["К жалобе приложится профиль пользователя"].waitForExistence(timeout: 10))
         app.buttons["Отмена"].tap()
         
         app.buttons["Заблокировать"].tap()
-        app.sheets.buttons["Заблокировать"].firstMatch.tap()
+        let confirm = app.buttons[SelectA11yIdentifiers.profileBlockConfirm]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
     }
     
     func testWhoCanDmMe() async throws {

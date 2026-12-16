@@ -36,6 +36,7 @@ struct SelectRoomScreen: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -70,20 +71,22 @@ struct SelectRoomScreen: View {
         HStack(spacing: Spacing.s12) {
             Text(SL10n.screenSelectRoomOngoingCallTitle)
                 .font(.select.bodySecondary)
-                .foregroundStyle(.select.textPrimary)
-            Spacer(minLength: Spacing.s8)
+                .foregroundStyle(.select.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if context.viewState.canJoinCall {
                 Button(SL10n.actionSelectJoinCall) {
                     context.send(viewAction: .displayCall(isVoiceCall: false))
                 }
-                .buttonStyle(.select(.primary))
+                .buttonStyle(.select(size: .capsule))
                 .accessibilityIdentifier(SelectA11yIdentifiers.roomJoinCall)
             }
         }
-        .padding(Spacing.s12)
-        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .padding(.horizontal, Spacing.s12)
-        .padding(.top, Spacing.s8)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s12)
+        .selectCard()
+        .selectShadow(SelectShadow.small)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s8)
     }
     
     private var reportTarget: Binding<SelectReportTarget?> {
@@ -95,8 +98,8 @@ struct SelectRoomScreen: View {
             context.send(viewAction: .displayRoomDetails)
         } label: {
             HStack(spacing: Spacing.s8) {
-                RoomAvatarImage(avatar: context.viewState.roomAvatar, avatarSize: .room(on: .timeline), mediaProvider: context.mediaProvider)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.avatar / 2, style: .continuous))
+                SelectRemoteImage(url: context.viewState.roomAvatar.selectURL, name: context.viewState.roomTitle, mediaProvider: context.mediaProvider,
+                                  width: 40, height: 40, cornerRadius: Radius.button)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(context.viewState.roomTitle)
                         .font(.select.bodyEmphasis)
@@ -108,6 +111,7 @@ struct SelectRoomScreen: View {
                             .font(.select.caption)
                             .foregroundStyle(.select.accent)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
                 if context.viewState.isDM {

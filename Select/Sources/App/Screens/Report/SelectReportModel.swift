@@ -26,8 +26,8 @@ final class SelectReportModel {
     enum Reason: String, CaseIterable {
         case spam
         case abuse
-        case minor
         case fraud
+        case minor
         case other
         
         var title: String {
@@ -83,6 +83,13 @@ final class SelectReportModel {
         case .failure(let error):
             MXLog.error("Failed sending a complaint: \(error)")
             state = .failed
+        }
+    }
+    
+    /// Back to the form after the alert.
+    func dismissFailure() {
+        if state == .failed {
+            state = .editing
         }
     }
     

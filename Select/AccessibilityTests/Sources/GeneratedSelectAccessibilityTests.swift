@@ -9,6 +9,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectAccountBlockedScreen_Previews")
     }
 
+    func testSelectActionTile() async throws {
+        try await performAccessibilityAudit(named: "SelectActionTile_Previews")
+    }
+
     func testSelectAlert() async throws {
         try await performAccessibilityAudit(named: "SelectAlert_Previews")
     }
@@ -23,6 +27,10 @@ extension AccessibilityTests {
 
     func testSelectButtonStyle() async throws {
         try await performAccessibilityAudit(named: "SelectButtonStyle_Previews")
+    }
+
+    func testSelectCard() async throws {
+        try await performAccessibilityAudit(named: "SelectCard_Previews")
     }
 
     func testSelectChatRow() async throws {
@@ -65,6 +73,14 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectGroupInfoScreen_Previews")
     }
 
+    func testSelectGroupManagementScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectGroupManagementScreen_Previews")
+    }
+
+    func testSelectGroupManagementSheets() async throws {
+        try await performAccessibilityAudit(named: "SelectGroupManagementSheets_Previews")
+    }
+
     func testSelectGroupsCatalogScreen() async throws {
         try await performAccessibilityAudit(named: "SelectGroupsCatalogScreen_Previews")
     }
@@ -85,8 +101,20 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectListRow_Previews")
     }
 
+    func testSelectManagementComplaintsScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectManagementComplaintsScreen_Previews")
+    }
+
     func testSelectManagementScreens() async throws {
         try await performAccessibilityAudit(named: "SelectManagementScreens_Previews")
+    }
+
+    func testSelectManagementSettingsScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectManagementSettingsScreen_Previews")
+    }
+
+    func testSelectManagementUsersScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectManagementUsersScreen_Previews")
     }
 
     func testSelectMessageBubble() async throws {
@@ -103,6 +131,10 @@ extension AccessibilityTests {
 
     func testSelectNavigationBar() async throws {
         try await performAccessibilityAudit(named: "SelectNavigationBar_Previews")
+    }
+
+    func testSelectNestedScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectNestedScreen_Previews")
     }
 
     func testSelectNotificationPermissionsScreen() async throws {
@@ -145,6 +177,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectRegistrationProfileScreen_Previews")
     }
 
+    func testSelectRemoteImage() async throws {
+        try await performAccessibilityAudit(named: "SelectRemoteImage_Previews")
+    }
+
     func testSelectRemoteLogoutScreen() async throws {
         try await performAccessibilityAudit(named: "SelectRemoteLogoutScreen_Previews")
     }
@@ -181,8 +217,16 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectSecureBackupScreen_Previews")
     }
 
+    func testSelectSegmentedControl() async throws {
+        try await performAccessibilityAudit(named: "SelectSegmentedControl_Previews")
+    }
+
     func testSelectSessionVerificationScreen() async throws {
         try await performAccessibilityAudit(named: "SelectSessionVerificationScreen_Previews")
+    }
+
+    func testSelectSettingsScreen() async throws {
+        try await performAccessibilityAudit(named: "SelectSettingsScreen_Previews")
     }
 
     func testSelectStartChatScreen() async throws {
@@ -195,6 +239,10 @@ extension AccessibilityTests {
 
     func testSelectTabBar() async throws {
         try await performAccessibilityAudit(named: "SelectTabBar_Previews")
+    }
+
+    func testSelectTextArea() async throws {
+        try await performAccessibilityAudit(named: "SelectTextArea_Previews")
     }
 
     func testSelectTextField() async throws {
