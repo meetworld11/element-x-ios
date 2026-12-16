@@ -21,6 +21,8 @@ final class SelectRuntime {
     var roomPowerLevels: [String: [String: Int64]] = [:]
     /// The Select groups the user opened from our lists, by room ID: the join screen shows their backend details.
     @ObservationIgnored var knownGroups: [String: SelectGroupSummary] = [:]
+    /// The city names by ID, once a screen with cities loaded them: the groups carry only the ID.
+    var cityNames: [String: String] = [:]
     /// The group room to join once its join screen shows («Вступить» on a catalogue card).
     @ObservationIgnored var pendingJoinRoomID: String?
     /// The message complaint the open chat shows.
@@ -45,6 +47,8 @@ struct SelectSessionContext {
     let userID: String
     /// The backend client authorised as this user.
     let apiClient: SelectAPIClientProtocol
+    /// Loads the group covers of the backend's lists.
+    var mediaProvider: MediaProviderProtocol?
     /// The verification and recovery key state, for the mandatory recovery key gate.
     var sessionSecurityState = CurrentValuePublisher<SessionSecurityState, Never>(.init(verificationState: .verified, recoveryState: .enabled))
     /// The platform role: the cached value first, then the backend's.

@@ -16,7 +16,13 @@ final class SelectGroupsUITests: XCTestCase {
         app.buttons[SelectA11yIdentifiers.cityChip].tap()
         XCTAssertTrue(app.staticTexts["Мои города"].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 1)
+        
+        // «Изменить» takes a city out with its own button.
+        app.buttons["Изменить"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Добавить город"].waitForExistence(timeout: 5))
+        try await app.assertScreenshot(step: 3)
         app.buttons["Убрать Дубай из моих городов"].firstMatch.tap()
+        app.buttons["Добавить город"].tap()
         XCTAssertTrue(app.buttons["Добавить Дубай в мои города"].firstMatch.waitForExistence(timeout: 5))
         app.staticTexts["Дубай"].firstMatch.tap()
         
@@ -62,7 +68,7 @@ final class SelectGroupsUITests: XCTestCase {
         openGroupsTab(app)
         app.buttons[SelectA11yIdentifiers.myRequests].tap()
         XCTAssertTrue(app.staticTexts["Ужины в центре"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Запрос отправлен, ждём ответа админа"].exists)
+        XCTAssertTrue(app.staticTexts["Ждёт ответа"].exists)
         try await app.assertScreenshot(step: 2)
         app.goBack()
         

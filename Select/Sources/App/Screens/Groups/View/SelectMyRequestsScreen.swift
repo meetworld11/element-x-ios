@@ -6,71 +6,109 @@
 
 import SwiftUI
 
-/// The user's requests to join closed groups («Мои запросы», `GET /me/requests`): waiting, approved or
-/// rejected with the reason and when asking again is possible.
+/// The user's requests to join closed groups (Figma «Мои запросы» 2004:208, `GET /me/requests`): the ones waiting
+/// for an answer, then the answered ones with the reason and when asking again is possible.
 struct SelectMyRequestsScreen: View {
     let apiClient: SelectAPIClientProtocol
+    var mediaProvider: MediaProviderProtocol?
     var now = Date.now
+    /// The requests before they load, for previews.
+    var initialRequests: [SelectJoinRequest]?
     var onOpen: (SelectGroupSummary) -> Void
     
-    @State private var requests: [SelectJoinRequest]?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var loadedRequests: [SelectJoinRequest]?
     @State private var hasFailed = false
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: Spacing.s12) {
-                if let requests {
-                    if requests.isEmpty {
-                        SelectEmptyState(icon: .userPlus, title: SL10n.screenSelectMyRequestsEmptyTitle, message: SL10n.screenSelectMyRequestsEmptyMessage)
-                    } else {
-                        ForEach(requests, id: \.group.groupID, content: row)
-                    }
-                } else if hasFailed {
-                    SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage)
+        SelectNestedScreen(title: SL10n.screenSelectMyRequestsTitle) {
+            if let requests {
+                if requests.isEmpty {
+                    SelectEmptyState(icon: .userPlus, title: SL10n.screenSelectMyRequestsEmptyTitle, message: SL10n.screenSelectMyRequestsEmptyMessage)
+                        .selectCenteredInScreen()
                 } else {
-                    ProgressView()
-                        .padding(.top, Spacing.s32)
+                    section(SL10n.screenSelectMyRequestsWaitingSection, requests: requests.filter(\.isWaiting))
+                    section(SL10n.screenSelectMyRequestsResolvedSection, requests: requests.filter { !$0.isWaiting })
                 }
+            } else if hasFailed {
+                SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage)
+                    .selectCenteredInScreen()
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Spacing.s32)
             }
-            .padding(Spacing.s16)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
-        .navigationTitle(SL10n.screenSelectMyRequestsTitle)
-        .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
     }
     
+    private var requests: [SelectJoinRequest]? {
+        loadedRequests ?? initialRequests
+    }
+    
+    @ViewBuilder
+    private func section(_ title: String, requests: [SelectJoinRequest]) -> some View {
+        if !requests.isEmpty {
+            SelectSectionHeader(title: title)
+                .padding(.top, Spacing.s4)
+            SelectCardRows(data: requests, id: \.group.groupID, row: row)
+        }
+    }
+    
     private func row(_ request: SelectJoinRequest) -> some View {
-        Button { onOpen(request.group) } label: {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                Text(request.group.name)
-                    .font(.select.bodyEmphasis)
-                    .foregroundStyle(.select.textPrimary)
-                Text(SelectGroupRejoin.statusText(request, now: now))
-                    .font(.select.bodySecondary)
-                    .foregroundStyle(request.status == .rejected ? .select.danger : .select.textSecondary)
-                if let reason = request.reason, request.status == .rejected {
-                    Text(SL10n.screenSelectGroupReason(reason))
-                        .font(.select.caption)
-                        .foregroundStyle(.select.textSecondary)
+        // The status goes under the name at the accessibility sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        return Button { onOpen(request.group) } label: {
+            layout {
+                SelectRemoteImage(url: request.group.cover, name: request.group.name, mediaProvider: mediaProvider, width: 44, height: 44)
+                VStack(alignment: .leading, spacing: Spacing.s4) {
+                    Text(request.group.name)
+                        .font(.select.body)
+                        .foregroundStyle(.select.textPrimary)
+                    if let reason = request.reason, request.status == .rejected {
+                        Text(SL10n.screenSelectGroupReason(reason))
+                            .font(.select.caption)
+                            .foregroundStyle(.select.textSecondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(SelectGroupRejoin.statusText(request, now: now))
+                    .font(.select.bodySecondaryEmphasis)
+                    .foregroundStyle(statusColor(request.status))
+                    .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+                    .layoutPriority(1)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.s16)
-            .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+    
+    private func statusColor(_ status: SelectJoinRequest.Status) -> Color {
+        switch status {
+        case .knocked, .withdrawn: .select.textSecondary
+        case .invited, .joined: .select.accent
+        case .rejected: .select.danger
+        }
     }
     
     private func load() async {
         switch await apiClient.myRequests() {
         case .success(let requests):
-            self.requests = requests
+            loadedRequests = requests
         case .failure(let error):
             MXLog.error("Failed loading my requests: \(error)")
             hasFailed = true
         }
+    }
+}
+
+private extension SelectJoinRequest {
+    var isWaiting: Bool {
+        status == .knocked || status == .invited
     }
 }
 
@@ -83,31 +121,53 @@ enum SelectGroupRejoin {
     
     /// «Снова можно после 15 дек., 13:00».
     static func againText(_ rejoinAllowedAt: Date) -> String {
-        SL10n.screenSelectGroupRejoinAfter(rejoinAllowedAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
+        SL10n.screenSelectGroupRejoinAfter(formatted(rejoinAllowedAt))
     }
     
+    /// The status at the end of a request's row: «Ждёт ответа», «Отклонён до 15 дек., 13:00».
     static func statusText(_ request: SelectJoinRequest, now: Date) -> String {
         switch request.status {
-        case .knocked: SL10n.screenSelectGroupRequestWaiting
+        case .knocked: SL10n.screenSelectMyRequestsStatusWaiting
         case .invited: SL10n.screenSelectGroupJoining
-        case .joined: SL10n.screenSelectGroupRequestApproved
-        case .withdrawn: SL10n.screenSelectGroupRequestWithdrawn
+        case .joined: SL10n.screenSelectMyRequestsStatusJoined
+        case .withdrawn: SL10n.screenSelectMyRequestsStatusWithdrawn
         case .rejected:
             if let rejoinAllowedAt = request.rejoinAllowedAt, isBlocked(until: rejoinAllowedAt, now: now) {
-                "\(SL10n.screenSelectGroupRequestRejected) · \(againText(rejoinAllowedAt))"
+                SL10n.screenSelectMyRequestsStatusRejectedUntil(formatted(rejoinAllowedAt))
             } else {
-                SL10n.screenSelectGroupRequestRejected
+                SL10n.commonJoinRequestRejected
             }
         }
+    }
+    
+    private static func formatted(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
     }
 }
 
 // MARK: - Previews
 
 struct SelectMyRequestsScreen_Previews: PreviewProvider, TestablePreview {
+    static let now = Date(timeIntervalSince1970: 1_800_000_000)
+    
     static var previews: some View {
-        NavigationStack {
-            SelectMyRequestsScreen(apiClient: SelectAPIClientMock(.existingUser), now: .init(timeIntervalSince1970: 1_800_000_000)) { _ in }
+        screen(requests: [request(1, .knocked), request(3, .knocked),
+                          request(2, .rejected, reason: "Нет заполненного профиля", rejoinAllowedAt: now.addingTimeInterval(3600)),
+                          request(4, .joined)])
+            .previewDisplayName("Requests")
+        screen(requests: [])
+            .previewDisplayName("Empty")
+    }
+    
+    static func screen(requests: [SelectJoinRequest]) -> some View {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.myRequestsReturnValue = .success(requests)
+        return NavigationStack {
+            SelectMyRequestsScreen(apiClient: apiClient, mediaProvider: MediaProviderMock(.init()), now: now, initialRequests: requests) { _ in }
         }
+    }
+    
+    static func request(_ group: Int, _ status: SelectJoinRequest.Status, reason: String? = nil, rejoinAllowedAt: Date? = nil) -> SelectJoinRequest {
+        SelectJoinRequest(group: SelectGroupFixtures.figmaCatalogue[group], status: status, reason: reason, updatedAt: now, rejoinAllowedAt: rejoinAllowedAt)
     }
 }

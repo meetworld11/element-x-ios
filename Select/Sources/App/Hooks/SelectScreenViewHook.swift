@@ -52,7 +52,7 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                 } else if original.context.viewState.canEditBaseInfo {
                     AnyView(SelectGroupManagementLoader(original: original, runtime: runtime))
                 } else {
-                    AnyView(SelectGroupInfoScreen(context: original.context, group: runtime.knownGroups[original.context.viewState.details.id]))
+                    Self.groupInfoScreen(context: original.context, runtime: runtime)
                 }
             },
             Self.replacement(of: RoomMemberDetailsScreen.self) { original in
@@ -89,6 +89,11 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                 }
             }
         ])
+    }
+    
+    @MainActor private static func groupInfoScreen(context: RoomDetailsScreenViewModel.Context, runtime: SelectRuntime) -> AnyView {
+        let group = runtime.knownGroups[context.viewState.details.id]
+        return AnyView(SelectGroupInfoScreen(context: context, group: group, cityName: group.flatMap { runtime.cityNames[$0.cityID] }))
     }
     
     /// The Select room screen on the upstream view models, read from the upstream view.

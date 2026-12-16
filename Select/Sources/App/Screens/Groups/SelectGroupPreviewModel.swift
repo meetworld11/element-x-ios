@@ -16,13 +16,22 @@ final class SelectGroupPreviewModel {
     
     private(set) var group: SelectGroup?
     private(set) var summary: SelectGroupSummary
+    /// The nick of the group's admin, once their profile loads.
+    private(set) var adminNick: String?
     
     @ObservationIgnored private let apiClient: SelectAPIClientProtocol
     @ObservationIgnored private let now: () -> Date
     
-    init(summary: SelectGroupSummary, apiClient: SelectAPIClientProtocol, now: @escaping () -> Date = { .now }) {
+    /// `group` and `adminNick` are what shows before `load()`, for previews.
+    init(summary: SelectGroupSummary,
+         apiClient: SelectAPIClientProtocol,
+         group: SelectGroup? = nil,
+         adminNick: String? = nil,
+         now: @escaping () -> Date = { .now }) {
         self.summary = summary
         self.apiClient = apiClient
+        self.group = group
+        self.adminNick = adminNick
         self.now = now
     }
     
@@ -32,6 +41,14 @@ final class SelectGroupPreviewModel {
     
     var description: String? {
         group?.description ?? summary.description
+    }
+    
+    var cover: URL? {
+        group?.cover ?? summary.cover
+    }
+    
+    var cityID: String {
+        group?.cityID ?? summary.cityID
     }
     
     var kind: SelectGroupKind {
@@ -65,9 +82,17 @@ final class SelectGroupPreviewModel {
         switch await apiClient.group(id: summary.groupID) {
         case .success(let group):
             self.group = group
+            await loadAdmin(of: group)
         case .failure(let error):
             MXLog.error("Failed loading the group \(summary.groupID): \(error)")
         }
+    }
+    
+    /// The group shows without its admin's nick until this answers, and when it can't.
+    private func loadAdmin(of group: SelectGroup) async {
+        guard adminNick == nil, let adminUserID = group.adminUserID,
+              case let .success(profile) = await apiClient.profile(userID: adminUserID) else { return }
+        adminNick = profile.nick
     }
     
     /// Asks the backend again when a join or request didn't get anywhere: the upstream view model drops the

@@ -22,9 +22,9 @@ final class SelectCitiesModel {
     
     static let suiteName = "io.select.city"
     
-    private(set) var cities: [SelectCity] = []
+    private(set) var cities: [SelectCity]
     /// In the user's order.
-    private(set) var myCityIDs: [String] = []
+    private(set) var myCityIDs: [String]
     /// `nil` for all cities.
     private(set) var selectedCityID: String?
     private(set) var hasFailed = false
@@ -34,11 +34,16 @@ final class SelectCitiesModel {
     /// `nil` when the selection is only for one form, e.g. the city of a new group.
     @ObservationIgnored private let selectionKey: String?
     
+    /// `cities` and `myCityIDs` are what shows before `load()`, for previews.
     init(apiClient: SelectAPIClientProtocol,
          userID: String,
          persistsSelection: Bool = true,
-         userDefaults: UserDefaults = UserDefaults(suiteName: SelectCitiesModel.suiteName) ?? .standard) {
+         userDefaults: UserDefaults = UserDefaults(suiteName: SelectCitiesModel.suiteName) ?? .standard,
+         cities: [SelectCity] = [],
+         myCityIDs: [String] = []) {
         self.apiClient = apiClient
+        self.cities = cities
+        self.myCityIDs = myCityIDs
         self.userDefaults = userDefaults
         selectionKey = persistsSelection ? "selectedCity.\(userID)" : nil
         selectedCityID = selectionKey.flatMap(userDefaults.string)
@@ -54,6 +59,11 @@ final class SelectCitiesModel {
     
     var myCities: [SelectCity] {
         myCityIDs.compactMap { id in cities.first { $0.id == id } }
+    }
+    
+    /// The names by ID, for the lists that only know a group's `cityID`.
+    var names: [String: String] {
+        Dictionary(cities.map { ($0.id, $0.name) }) { first, _ in first }
     }
     
     func city(_ id: String) -> String? {

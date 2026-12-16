@@ -18,6 +18,42 @@ enum SelectGroupFixtures {
     
     static let catalogue = [joinedGroup, openGroup, closedGroup, rejectedGroup, dubaiGroup]
     
+    /// The catalogue of the Figma frame, with covers, for previews.
+    static let figmaCatalogue = [
+        summary("joined", name: "Москва — общий чат", kind: .open, status: .joined, description: "Открытый чат для тех, кто живёт в Москве", cover: .mockMXCImage, memberCount: 1548),
+        summary("closed", name: "Ужины в центре", kind: .closed, status: .knocked, description: "Ужины и встречи в центре Москвы, бронируем вместе", cover: .mockMXCAvatar, memberCount: 214),
+        summary("rejected", name: "Санкт-Петербург — выходные", kind: .closed, status: .rejected, description: "Прогулки, концерты и ужины по выходным", cityID: "spb", memberCount: 327),
+        summary("walks", name: "Москва — утренние прогулки", kind: .closed, status: .none, description: "Прогулки в парках по выходным, кофе после", memberCount: 88),
+        summary("open", name: "Москва — книжный клуб", kind: .open, status: .none, description: "Обсуждаем книги и встречаемся раз в месяц", memberCount: 402)
+    ]
+    
+    /// The cities of the Figma frame «Выбор города».
+    static let figmaCities = [("moscow", "Москва", 12), ("spb", "Санкт-Петербург", 7), ("london", "Лондон", 5), ("frankfurt", "Франкфурт", 1),
+                              ("abu-dhabi", "Абу-Даби", 3), ("dubai", "Дубай", 4)].map { SelectCity(id: $0.0, name: $0.1, groupCount: $0.2) }
+    
+    /// The room of the Figma frame «Управление группой», run by `@alice:select.test`.
+    static func managedRoom(hasRequests: Bool) -> JoinedRoomProxyMock {
+        let members = [("alice", "Алиса Орлова", 100), ("sergey", "Сергей Ковалёв", 50), ("dmitry", "Дмитрий Орлов", 50), ("elena", "Елена Крылова", 0), ("maria", "Мария Волкова", 0)].map {
+            RoomMemberProxyMock(with: .init(userID: "@\($0.0):select.test", displayName: $0.1, membership: .join, powerLevel: .init(value: $0.2)))
+        }
+        let requests = [KnockRequestProxyMock(.init(eventID: "$1", userID: "@anna:select.test", displayName: "Анна Беляева", timestamp: "10 мин назад",
+                                                    reason: "Живу в центре, по пятницам ищу компанию для ужинов")),
+                        KnockRequestProxyMock(.init(eventID: "$2", userID: "@igor:select.test", displayName: "Игорь Смирнов", timestamp: "1 ч назад",
+                                                    reason: "Переехал в Москву в сентябре, знакомлюсь с людьми"))]
+        return JoinedRoomProxyMock(.init(id: closedGroup.roomID, name: "Ужины в центре", avatarURL: .mockMXCAvatar, members: members,
+                                         knockRequestsState: .loaded(hasRequests ? requests : []), ownUserID: "@alice:select.test"))
+    }
+    
+    /// Loaded cities for previews; `selectedCityID` isn't stored.
+    static func citiesModel(apiClient: SelectAPIClientMock, selectedCityID: String? = nil) -> SelectCitiesModel {
+        let myCityIDs = ["moscow", "spb", "london"]
+        apiClient.citiesReturnValue = .success(figmaCities)
+        apiClient.myCitiesReturnValue = .success(myCityIDs)
+        let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false, cities: figmaCities, myCityIDs: myCityIDs)
+        model.select(selectedCityID)
+        return model
+    }
+    
     /// Answers the catalogue, the groups and my requests; `knocked` holds the groups asked for in the scenario.
     static func install(on apiClient: SelectAPIClientMock, knocked: SelectRoomIDSet) {
         apiClient.groupsCityIDQueryCursorLimitClosure = { cityID, query, _, _ in
@@ -89,9 +125,9 @@ enum SelectGroupFixtures {
     }
     
     private static func summary(_ id: String, name: String, kind: SelectGroupKind, status: SelectMyGroupStatus,
-                                description: String, cityID: String = "moscow") -> SelectGroupSummary {
+                                description: String, cityID: String = "moscow", cover: URL? = nil, memberCount: Int = 128) -> SelectGroupSummary {
         SelectGroupSummary(groupID: id, roomID: "!\(id):select.test", kind: kind, name: name, cityID: cityID,
-                           description: description, memberCount: 128, myStatus: status)
+                           description: description, cover: cover, memberCount: memberCount, myStatus: status)
     }
 }
 

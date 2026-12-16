@@ -26,6 +26,7 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
             let role = CurrentValueSubject<SelectPlatformRole, Never>(roleCache.role(for: userID) ?? .model)
             runtime.startSession(SelectSessionContext(userID: userID,
                                                       apiClient: apiClient,
+                                                      mediaProvider: userSession.mediaProvider,
                                                       sessionSecurityState: userSession.sessionSecurityStatePublisher,
                                                       role: role,
                                                       notificationSettings: userSession.clientProxy.notificationSettings,

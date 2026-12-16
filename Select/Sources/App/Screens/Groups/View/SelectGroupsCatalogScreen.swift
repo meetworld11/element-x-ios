@@ -43,7 +43,12 @@ struct SelectGroupsCatalogScreen: View {
             }
             await catalog.reload(cityID: cities.selectedCityID)
         }
-        .task { await cities.load() }
+        .task {
+            await cities.load()
+            if !cities.names.isEmpty {
+                runtime.cityNames = cities.names
+            }
+        }
     }
     
     private struct TaskID: Equatable {
@@ -69,16 +74,16 @@ struct SelectGroupsCatalogScreen: View {
     }
     
     private var filters: some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
             Button { isPickingCity = true } label: {
                 HStack(spacing: Spacing.s4) {
                     Text(cities.selectedCityName)
-                        .font(.select.captionEmphasis)
-                    SelectIconView(.caretDown, size: 14)
+                        .font(.select.bodySecondaryEmphasis)
+                    SelectIconView(.caretDown, size: 16)
                 }
                 .foregroundStyle(.select.textPrimary)
                 .padding(.horizontal, Spacing.s12)
-                .frame(minHeight: 32)
+                .frame(minHeight: 40)
                 .background(.select.bgSecondary, in: Capsule(style: .circular))
             }
             .buttonStyle(.plain)
@@ -97,18 +102,18 @@ struct SelectGroupsCatalogScreen: View {
                 .padding(.top, Spacing.s32)
         case .failed:
             SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage)
+                .selectCenteredInScreen()
         default:
             if catalog.groups.isEmpty {
-                if catalog.query.isEmpty {
-                    SelectEmptyState(icon: .houseLine, title: SL10n.screenSelectGroupsEmptyTitle, message: SL10n.screenSelectGroupsEmptyMessage)
-                } else {
-                    SelectEmptyState(icon: .magnifyingGlass, title: SL10n.screenSelectGroupsNotFoundTitle, message: SL10n.screenSelectGroupsNotFoundMessage)
-                }
+                emptyState
+                    .selectCenteredInScreen()
             } else {
                 ForEach(catalog.groups, id: \.groupID) { group in
                     SelectGroupCard(title: group.name,
                                     description: group.description ?? "",
                                     details: group.cardDetails,
+                                    coverURL: group.cover,
+                                    mediaProvider: runtime.sessionContext?.mediaProvider,
                                     status: group.cardStatus) {
                         open(group, joining: group.cardStatus == .join)
                     }
@@ -117,6 +122,17 @@ struct SelectGroupsCatalogScreen: View {
                     .task { await catalog.loadMore(after: group, cityID: cities.selectedCityID) }
                 }
             }
+        }
+    }
+    
+    @ViewBuilder
+    private var emptyState: some View {
+        if !catalog.query.isEmpty {
+            SelectEmptyState(icon: .magnifyingGlass, title: SL10n.screenSelectGroupsNotFoundTitle, message: SL10n.screenSelectGroupsNotFoundMessage)
+        } else if cities.selectedCityID != nil {
+            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyCityTitle)
+        } else {
+            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyTitle, message: SL10n.screenSelectGroupsEmptyMessage)
         }
     }
     
@@ -132,14 +148,24 @@ struct SelectGroupsCatalogScreen: View {
 // MARK: - Previews
 
 struct SelectGroupsCatalogScreen_Previews: PreviewProvider, TestablePreview {
-    static let apiClient = SelectAPIClientMock(.existingUser)
-    
     static var previews: some View {
-        NavigationStack {
-            SelectGroupsCatalogScreen(runtime: SelectRuntime(),
-                                      catalog: SelectGroupsCatalogModel(apiClient: apiClient),
-                                      cities: SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test",
-                                                                userDefaults: UserDefaults(suiteName: "previews") ?? .standard),
+        screen(groups: SelectGroupFixtures.figmaCatalogue)
+            .previewDisplayName("Groups")
+        screen(groups: [])
+            .previewDisplayName("Empty city")
+        screen(groups: [], query: "йога")
+            .previewDisplayName("Not found")
+    }
+    
+    static func screen(groups: [SelectGroupSummary], query: String = "") -> some View {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: groups))
+        let runtime = SelectRuntime()
+        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: apiClient, mediaProvider: MediaProviderMock(.init())))
+        return NavigationStack {
+            SelectGroupsCatalogScreen(runtime: runtime,
+                                      catalog: SelectGroupsCatalogModel(apiClient: apiClient, page: .init(cityID: "moscow", query: query, groups: groups)),
+                                      cities: SelectGroupFixtures.citiesModel(apiClient: apiClient, selectedCityID: "moscow"),
                                       onCreateGroup: { },
                                       onMyRequests: { })
         }

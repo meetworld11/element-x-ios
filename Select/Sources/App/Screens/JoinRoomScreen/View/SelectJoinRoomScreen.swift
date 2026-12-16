@@ -30,7 +30,7 @@ struct SelectJoinRoomScreen: View {
             if mode == .loading || isAutomatic {
                 joining
             } else if let group {
-                SelectGroupPreview(context: context, model: group)
+                SelectGroupPreview(context: context, model: group, runtime: runtime)
             } else {
                 original
             }
@@ -130,85 +130,89 @@ struct SelectJoinRoomScreen: View {
     }
 }
 
-/// A Select group before joining (Figma «Группа до вступления»).
+/// A Select group before joining (Figma «Группа до вступления» 1:3183, 2041:150): the cover, the details, then the
+/// status and the actions below the line.
 private struct SelectGroupPreview: View {
     @ObservedObject var context: JoinRoomScreenViewModel.Context
     let model: SelectGroupPreviewModel
+    let runtime: SelectRuntime
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                SelectAvatar(name: model.name, size: .profile)
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, Spacing.s8)
-                Text(model.name)
-                    .font(.select.titleLarge)
-                    .foregroundStyle(.select.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(model.kind == .open ? SL10n.screenSelectGroupKindOpenFull : SL10n.screenSelectGroupKindClosedFull)
-                    .font(.select.bodySecondary)
-                    .foregroundStyle(.select.textSecondary)
+            VStack(alignment: .leading, spacing: Spacing.s16) {
+                SelectRemoteImage(url: model.cover, name: model.name, mediaProvider: runtime.sessionContext?.mediaProvider,
+                                  width: nil, height: 200, cornerRadius: Radius.card)
+                VStack(alignment: .leading, spacing: Spacing.s4) {
+                    SelectScreenTitle(title: model.name)
+                    Text([runtime.cityNames[model.cityID], model.kind == .open ? SL10n.screenSelectGroupKindOpen : SL10n.screenSelectGroupKindClosedTitle]
+                        .compactMap(\.self).joined(separator: " · "))
+                        .font(.select.bodySecondary)
+                        .foregroundStyle(.select.textSecondary)
+                }
                 if let description = model.description {
                     Text(description)
                         .font(.select.body)
                         .foregroundStyle(.select.textPrimary)
+                }
+                if let adminNick = model.adminNick {
+                    HStack(spacing: Spacing.s12) {
+                        SelectAvatar(name: adminNick, size: .reply)
+                        Text(SL10n.screenSelectGroupAdmin("@\(adminNick)"))
+                            .font(.select.bodySecondary)
+                            .foregroundStyle(.select.textPrimary)
+                    }
                 }
                 Text(SL10n.screenSelectGroupMembers(model.memberCount))
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.s16)
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s8)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) {
-            actions
-                .padding(Spacing.s16)
-                .background(Color.select.bgScreen)
-        }
+        .selectBottomBar { actions }
         .alert(item: $context.alertInfo)
         .navigationBarTitleDisplayMode(.inline)
     }
     
+    @ViewBuilder
     private var actions: some View {
-        VStack(spacing: Spacing.s8) {
-            if let rejoinText = model.rejoinText {
-                banner(icon: .warningCircle, text: [SL10n.screenSelectGroupRequestRejected, model.reason.map(SL10n.screenSelectGroupReason), rejoinText]
-                    .compactMap(\.self).joined(separator: "\n"))
-                Button(model.kind == .open ? SL10n.actionSelectJoin : SL10n.actionSelectSendRequest) { }
-                    .buttonStyle(.select(fillsWidth: true))
-                    .disabled(true)
-            } else if context.viewState.mode == .knocked || model.myStatus == .knocked {
-                banner(icon: .question, text: SL10n.screenSelectGroupRequestWaiting)
-                Button(SL10n.actionSelectWithdrawRequest) {
-                    context.send(viewAction: .cancelKnock)
-                }
-                .buttonStyle(.select(.secondary, fillsWidth: true))
-            } else if model.kind == .open {
-                Button(SL10n.actionSelectJoin) { send(.join) }
-                    .buttonStyle(.select(fillsWidth: true))
-                    .accessibilityIdentifier(SelectA11yIdentifiers.groupJoin)
-            } else {
-                Button(SL10n.actionSelectSendRequest) { send(.knock) }
-                    .buttonStyle(.select(fillsWidth: true))
-                    .accessibilityIdentifier(SelectA11yIdentifiers.groupRequest)
-                TextField(SL10n.screenSelectGroupRequestMessage, text: $context.knockMessage, axis: .vertical)
-                    .lineLimit(1...3)
-                    .padding(Spacing.s12)
-                    .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        if let rejoinText = model.rejoinText {
+            banner([SL10n.screenSelectGroupRequestRejected, model.reason.map(SL10n.screenSelectGroupReason), rejoinText].compactMap(\.self).joined(separator: "\n"))
+            Button(model.kind == .open ? SL10n.actionSelectJoin : SL10n.actionSelectSendRequest) { }
+                .buttonStyle(.select(fillsWidth: true))
+                .disabled(true)
+        } else if context.viewState.mode == .knocked || model.myStatus == .knocked {
+            banner(SL10n.screenSelectGroupRequestWaiting)
+            Button(SL10n.actionSelectWithdrawRequest) {
+                context.send(viewAction: .cancelKnock)
             }
+            .buttonStyle(.select(.secondary, fillsWidth: true))
+        } else if model.kind == .open {
+            Button(SL10n.actionSelectJoin) { send(.join) }
+                .buttonStyle(.select(fillsWidth: true))
+                .accessibilityIdentifier(SelectA11yIdentifiers.groupJoin)
+        } else {
+            Button(SL10n.actionSelectSendRequest) { send(.knock) }
+                .buttonStyle(.select(fillsWidth: true))
+                .accessibilityIdentifier(SelectA11yIdentifiers.groupRequest)
+            SelectTextArea(placeholder: SL10n.screenSelectGroupRequestMessage, text: $context.knockMessage, lineLimit: 1...3)
         }
     }
     
-    private func banner(icon: SelectIcon, text: String) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s8) {
-            SelectIconView(icon, size: 20)
+    /// The state of the user's request, with the clock of waiting.
+    private func banner(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
+            SelectIconView(.clock, size: 20, relativeTo: .subheadline)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.s4 }
             Text(text)
                 .font(.select.bodySecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(.select.textPrimary)
-        .padding(Spacing.s12)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s12)
         .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
@@ -226,6 +230,12 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
     static let directChat = JoinRoomScreenPreviewWrapper(mode: .invited(isDM: true))
     static let group = JoinRoomScreenPreviewWrapper(mode: .joinable)
     static let runtime = SelectRuntime()
+    static let groupRuntime: SelectRuntime = {
+        let runtime = SelectRuntime()
+        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser), mediaProvider: MediaProviderMock(.init())))
+        runtime.cityNames = ["moscow": "Москва"]
+        return runtime
+    }()
     
     static var previews: some View {
         NavigationStack {
@@ -235,7 +245,8 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
                                  runtime: runtime)
         }
         .previewDisplayName("Direct chat")
-        .snapshotPreferences(expect: directChat.viewModel.context.$viewState.map { $0.roomDetails != nil })
+        // The inviter, whose name is the title, comes after the room's details.
+        .snapshotPreferences(expect: directChat.viewModel.context.$viewState.map { $0.roomDetails?.inviter != nil })
         
         NavigationStack {
             SelectJoinRoomScreen(context: group.viewModel.context,
@@ -245,5 +256,25 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
         }
         .previewDisplayName("Not a Select group")
         .snapshotPreferences(expect: group.viewModel.context.$viewState.map { $0.roomDetails != nil })
+        
+        preview(.none, adminNick: "ekaterina")
+            .previewDisplayName("Group")
+        preview(.knocked, adminNick: "ekaterina")
+            .previewDisplayName("Group requested")
+        preview(.rejected, adminNick: "ekaterina")
+            .previewDisplayName("Group rejected")
+    }
+    
+    static func preview(_ status: SelectMyGroupStatus, adminNick: String) -> some View {
+        let summary = SelectGroupFixtures.figmaCatalogue[1]
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let details = SelectGroup(groupID: summary.groupID, roomID: summary.roomID, kind: .closed, name: summary.name, cityID: summary.cityID,
+                                  description: summary.description, cover: summary.cover, memberCount: summary.memberCount, myStatus: status,
+                                  reason: status == .rejected ? "Нет заполненного профиля" : nil,
+                                  rejoinAllowedAt: status == .rejected ? now.addingTimeInterval(3600) : nil)
+        let model = SelectGroupPreviewModel(summary: summary, apiClient: SelectAPIClientMock(.existingUser), group: details, adminNick: adminNick) { now }
+        return NavigationStack {
+            SelectGroupPreview(context: group.viewModel.context, model: model, runtime: groupRuntime)
+        }
     }
 }

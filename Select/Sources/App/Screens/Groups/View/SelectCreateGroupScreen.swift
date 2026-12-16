@@ -7,7 +7,7 @@
 import PhotosUI
 import SwiftUI
 
-/// A new group (Figma «Создание группы»): cover, name, city, description and type.
+/// A new group (Figma «Создание группы» 1:1079): cover, name, city, description and type. «Кто может писать» isn't in v1.
 struct SelectCreateGroupScreen: View {
     @Bindable var model: SelectCreateGroupModel
     let cities: SelectCitiesModel
@@ -27,7 +27,7 @@ struct SelectCreateGroupScreen: View {
             .padding(Spacing.s16)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) {
+        .selectBottomBar {
             Button(SL10n.actionSelectCreate) {
                 Task {
                     if let roomID = await model.create() {
@@ -37,14 +37,13 @@ struct SelectCreateGroupScreen: View {
             }
             .buttonStyle(.select(isLoading: model.state == .creating, fillsWidth: true))
             .disabled(!model.canCreate)
-            .padding(Spacing.s16)
             .accessibilityIdentifier(SelectA11yIdentifiers.createGroupSubmit)
         }
         .navigationTitle(SL10n.screenSelectCreateGroupTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(SL10n.actionSelectCancel, action: onCancel)
+                SelectHeaderButton(title: SL10n.actionSelectCancel, action: onCancel)
             }
         }
         .onChange(of: cities.selectedCityID, initial: true) { _, cityID in
@@ -57,10 +56,14 @@ struct SelectCreateGroupScreen: View {
                 cover = Image(uiImage: image)
             }
         }
-        .alert(SL10n.screenSelectCreateGroupFailed, isPresented: .constant(model.state == .failed)) {
+        .alert(SL10n.screenSelectCreateGroupFailed, isPresented: hasFailed) {
             Button(SL10n.actionSelectDone) { }
         }
         .task { await cities.load() }
+    }
+    
+    private var hasFailed: Binding<Bool> {
+        Binding { model.state == .failed } set: { _ in model.dismissFailure() }
     }
     
     private var coverPicker: some View {
@@ -71,20 +74,20 @@ struct SelectCreateGroupScreen: View {
                         .resizable()
                         .scaledToFill()
                 } else {
-                    VStack(spacing: Spacing.s8) {
-                        SelectIconView(.camera, size: 28)
+                    VStack(spacing: Spacing.s4) {
+                        SelectIconView(.photo, size: 28)
                         Text(SL10n.screenSelectCreateGroupCover)
-                            .font(.select.captionEmphasis)
+                            .font(.select.caption)
                     }
                     .foregroundStyle(.select.accent)
                 }
             }
-            .frame(width: 112, height: 112)
-            .background(Color.select.accent.opacity(0.08))
+            .frame(width: 140, height: 144)
+            .background(Color.select.accent.opacity(0.05))
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(Color.select.accent, lineWidth: 1.5)
+                    .strokeBorder(Color.select.accent.opacity(0.5), lineWidth: 2)
             }
         }
         .accessibilityLabel(SL10n.screenSelectCreateGroupCover)
@@ -92,60 +95,71 @@ struct SelectCreateGroupScreen: View {
     
     private var details: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Spacing.s8) {
+            HStack(spacing: Spacing.s12) {
                 Text(SL10n.screenSelectCreateGroupName)
-                Spacer()
-                TextField(SL10n.screenSelectCreateGroupNamePlaceholder, text: $model.name)
+                    .foregroundStyle(.select.textPrimary)
+                TextField(SL10n.screenSelectCreateGroupName, text: $model.name, prompt: placeholder(SL10n.screenSelectCreateGroupNamePlaceholder))
+                    .foregroundStyle(.select.textPrimary)
                     .multilineTextAlignment(.trailing)
                     .accessibilityIdentifier(SelectA11yIdentifiers.createGroupName)
             }
             .formRow()
-            Divider()
+            SelectDivider()
             Menu {
                 ForEach(cities.sections(matching: "").flatMap(\.cities), id: \.id) { city in
                     Button(city.name) { cities.select(city.id) }
                 }
             } label: {
-                HStack(spacing: Spacing.s8) {
+                HStack(spacing: Spacing.s4) {
                     Text(SL10n.screenSelectCreateGroupCity)
                         .foregroundStyle(.select.textPrimary)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(cities.selectedCityID.flatMap(cities.city) ?? SL10n.screenSelectCreateGroupCityNone)
                         .foregroundStyle(.select.textSecondary)
-                    SelectIconView(.caretDown, size: 16)
+                    SelectIconView(.caretRight, size: 16)
                         .foregroundStyle(.select.textSecondary)
                 }
                 .formRow()
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier(SelectA11yIdentifiers.createGroupCity)
-            Divider()
+            SelectDivider()
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 Text(SL10n.screenSelectCreateGroupDescription)
-                TextField(SL10n.screenSelectCreateGroupDescriptionPlaceholder, text: $model.description, axis: .vertical)
+                    .foregroundStyle(.select.textPrimary)
+                    .accessibilityHidden(true)
+                TextField(SL10n.screenSelectCreateGroupDescription, text: $model.description,
+                          prompt: placeholder(SL10n.screenSelectCreateGroupDescriptionPlaceholder), axis: .vertical)
                     .font(.select.bodySecondary)
-                    .foregroundStyle(.select.textSecondary)
+                    .foregroundStyle(.select.textPrimary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .formRow()
         }
         .font(.select.body)
-        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .tint(.select.accent)
+        .selectCard()
+    }
+    
+    private func placeholder(_ text: String) -> Text {
+        Text(text).foregroundStyle(.select.textSecondary)
     }
     
     private var kindPicker: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             Text(SL10n.screenSelectCreateGroupKind)
                 .font(.select.body)
-            Picker(SL10n.screenSelectCreateGroupKind, selection: $model.kind) {
-                Text(SL10n.screenSelectGroupKindOpen).tag(SelectGroupKind.open)
-                Text(SL10n.screenSelectGroupKindClosedTitle).tag(SelectGroupKind.closed)
-            }
-            .pickerStyle(.segmented)
+                .foregroundStyle(.select.textPrimary)
+            SelectSegmentedControl(segments: [.init(value: SelectGroupKind.open, title: SL10n.screenSelectGroupKindOpen),
+                                              .init(value: .closed, title: SL10n.screenSelectGroupKindClosedTitle)],
+                                   selection: $model.kind)
             Text(model.kind == .open ? SL10n.screenSelectCreateGroupKindOpenHint : SL10n.screenSelectCreateGroupKindClosedHint)
                 .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .formRow()
-        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .selectCard()
     }
 }
 
@@ -153,7 +167,7 @@ private extension View {
     func formRow() -> some View {
         padding(.horizontal, Spacing.s16)
             .padding(.vertical, Spacing.s12)
-            .frame(minHeight: 52)
+            .frame(minHeight: 48)
     }
 }
 
@@ -163,12 +177,27 @@ struct SelectCreateGroupScreen_Previews: PreviewProvider, TestablePreview {
     static let apiClient = SelectAPIClientMock(.existingUser)
     
     static var previews: some View {
+        screen(model: SelectCreateGroupModel(apiClient: apiClient, groupRooms: nil), cityID: nil)
+            .previewDisplayName("New")
+        screen(model: filledModel(), cityID: "moscow")
+            .previewDisplayName("Filled")
+    }
+    
+    static func screen(model: SelectCreateGroupModel, cityID: String?) -> some View {
         NavigationStack {
-            SelectCreateGroupScreen(model: SelectCreateGroupModel(apiClient: apiClient, groupRooms: nil),
-                                    cities: SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test",
-                                                              userDefaults: UserDefaults(suiteName: "previews") ?? .standard),
+            SelectCreateGroupScreen(model: model,
+                                    cities: SelectGroupFixtures.citiesModel(apiClient: apiClient, selectedCityID: cityID),
                                     onCancel: { },
                                     onCreated: { _ in })
         }
+    }
+    
+    static func filledModel() -> SelectCreateGroupModel {
+        let model = SelectCreateGroupModel(apiClient: apiClient, groupRooms: nil)
+        model.name = "Ужины в центре"
+        model.cityID = "moscow"
+        model.description = "Ужины и встречи в центре города"
+        model.kind = .closed
+        return model
     }
 }

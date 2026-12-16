@@ -68,6 +68,13 @@ final class SelectCreateGroupModel {
         }
     }
     
+    /// Back to the form after the alert.
+    func dismissFailure() {
+        if state == .failed {
+            state = .editing
+        }
+    }
+    
     /// The server joins the admin; after the grace period the app joins itself.
     private func waitForJoin(_ roomID: String) async {
         guard let groupRooms else { return }

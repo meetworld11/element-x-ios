@@ -35,7 +35,7 @@ enum SelectGroupsTab {
     }
     
     private static func myRequests(runtime: SelectRuntime, context: SelectSessionContext) -> some View {
-        SelectMyRequestsScreen(apiClient: context.apiClient) { group in
+        SelectMyRequestsScreen(apiClient: context.apiClient, mediaProvider: context.mediaProvider) { group in
             runtime.knownGroups[group.roomID] = group
             runtime.openRoute?(.room(roomID: group.roomID, via: []))
         }
@@ -44,7 +44,9 @@ enum SelectGroupsTab {
     /// The admin's «Мои группы» tab: a group opens its management through the room details route.
     static func makeMyGroupsRoot(runtime: SelectRuntime, context: SelectSessionContext) -> NavigationStackCoordinator {
         let stack = NavigationStackCoordinator()
-        let screen = SelectMyGroupsScreen(apiClient: context.apiClient) { group in
+        let screen = SelectMyGroupsScreen(apiClient: context.apiClient,
+                                          mediaProvider: context.mediaProvider,
+                                          cities: SelectCitiesModel(apiClient: context.apiClient, userID: context.userID, persistsSelection: false)) { group in
             runtime.knownGroups[group.roomID] = group
             runtime.openRoute?(.roomDetails(roomID: group.roomID))
         } onCreateGroup: { [weak stack] in

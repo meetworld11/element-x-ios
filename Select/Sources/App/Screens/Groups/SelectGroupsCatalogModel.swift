@@ -22,23 +22,50 @@ final class SelectGroupsCatalogModel {
     private(set) var state = State.loading
     var query = ""
     
+    /// The first page of a city and a search.
+    struct Page {
+        let cityID: String?
+        var query = ""
+        let groups: [SelectGroupSummary]
+    }
+    
     @ObservationIgnored private let apiClient: SelectAPIClientProtocol
     @ObservationIgnored private var nextCursor: String?
     @ObservationIgnored private var isLoadingMore = false
+    /// The city and the search `groups` are for: loading them again keeps the list instead of the spinner.
+    @ObservationIgnored private var loadedRequest: Request?
     
-    init(apiClient: SelectAPIClientProtocol) {
+    private struct Request: Equatable {
+        let cityID: String?
+        let query: String?
+    }
+    
+    /// `page` is what shows before `reload`, for previews.
+    init(apiClient: SelectAPIClientProtocol, page: Page? = nil) {
         self.apiClient = apiClient
+        if let page {
+            query = page.query
+            groups = page.groups
+            state = .loaded
+            loadedRequest = Request(cityID: page.cityID, query: trimmedQuery)
+        }
     }
     
     /// Loads the first page for `cityID` and the current query.
     func reload(cityID: String?) async {
-        state = .loading
+        let request = Request(cityID: cityID, query: trimmedQuery)
+        if request != loadedRequest || state == .failed {
+            state = .loading
+        }
         switch await apiClient.groups(cityID: cityID, query: trimmedQuery, cursor: nil, limit: Self.pageSize) {
         case .success(let page):
             groups = page.groups
             nextCursor = page.nextCursor
+            loadedRequest = request
             state = .loaded
         case .failure(let error):
+            // Leaving the screen cancels the request, which isn't a failure to show on the way back.
+            guard !Task.isCancelled else { return }
             MXLog.error("Failed loading the group catalogue: \(error)")
             state = .failed
         }

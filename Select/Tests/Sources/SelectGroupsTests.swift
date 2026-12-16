@@ -130,6 +130,42 @@ struct SelectGroupsTests {
         #expect(!model.isBlocked)
     }
     
+    @Test("The group shows its admin's nick once their profile loads, and without it when it can't")
+    func adminNick() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.groupIdReturnValue = .success(.administered)
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: apiClient)
+        #expect(model.adminNick == nil)
+        
+        apiClient.profileUserIDReturnValue = .failure(.network)
+        await model.load()
+        #expect(model.adminNick == nil)
+        #expect(model.cityID == "dubai", "The loaded group wins over the catalogue's")
+        #expect(model.cover == URL(string: "mxc://select.test/cover"))
+        
+        let profile = SelectContract.response(SelectProfile.self, of: .profile)
+        apiClient.profileUserIDReturnValue = .success(profile)
+        await model.load()
+        #expect(apiClient.profileUserIDReceivedUserID == "@admin:select.test")
+        #expect(model.adminNick == profile.nick)
+    }
+    
+    @Test("A request's row says where it stands and, rejected, until when")
+    func requestStatus() {
+        let until = Self.now.addingTimeInterval(3600)
+        func text(_ status: SelectJoinRequest.Status, rejoinAllowedAt: Date? = nil) -> String {
+            SelectGroupRejoin.statusText(SelectJoinRequest(group: .knownGroup, status: status, updatedAt: Self.now, rejoinAllowedAt: rejoinAllowedAt), now: Self.now)
+        }
+        
+        #expect(text(.knocked) == "Ждёт ответа")
+        #expect(text(.invited) == "Вступаем…")
+        #expect(text(.joined) == "Вы в группе")
+        #expect(text(.withdrawn) == "Отозван")
+        #expect(text(.rejected, rejoinAllowedAt: until).hasPrefix("Отклонён\nдо "))
+        #expect(text(.rejected, rejoinAllowedAt: Self.now.addingTimeInterval(-1)) == "Отклонён")
+        #expect(text(.rejected) == "Отклонён")
+    }
+    
     // MARK: - Catalogue
     
     @Test("The card's button follows the user's status and the group type")
@@ -153,6 +189,47 @@ struct SelectGroupsTests {
         #expect(model.groups.map(\.name) == ["Москва · закрытый клуб"])
         #expect(apiClient.groupsCityIDQueryCursorLimitReceivedArguments?.cityID == "moscow")
         #expect(apiClient.groupsCityIDQueryCursorLimitReceivedArguments?.query == "клуб")
+    }
+    
+    @Test("Reloading the same city and search keeps the list on screen, another city shows the spinner")
+    func catalogueReload() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectGroupsCatalogModel(apiClient: apiClient, page: .init(cityID: "moscow", query: "йога", groups: []))
+        #expect(model.state == .loaded)
+        #expect(model.query == "йога")
+        var states: [SelectGroupsCatalogModel.State] = []
+        apiClient.groupsCityIDQueryCursorLimitClosure = { _, _, _, _ in
+            await MainActor.run { states.append(model.state) }
+            return .success(SelectGroupPage(groups: []))
+        }
+        
+        await model.reload(cityID: "moscow")
+        await model.reload(cityID: "dubai")
+        
+        #expect(states == [.loaded, .loading])
+    }
+    
+    @Test("A cancelled load keeps the list; trying again after a failure shows the spinner")
+    func catalogueCancellation() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectGroupsCatalogModel(apiClient: apiClient, page: .init(cityID: "moscow", groups: [.knownGroup]))
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .failure(.network)
+        
+        let cancelled = Task { await model.reload(cityID: "moscow") }
+        cancelled.cancel()
+        await cancelled.value
+        #expect(model.state == .loaded)
+        
+        await model.reload(cityID: "moscow")
+        #expect(model.state == .failed)
+        
+        var states: [SelectGroupsCatalogModel.State] = []
+        apiClient.groupsCityIDQueryCursorLimitClosure = { _, _, _, _ in
+            await MainActor.run { states.append(model.state) }
+            return .success(SelectGroupPage(groups: []))
+        }
+        await model.reload(cityID: "moscow")
+        #expect(states == [.loading])
     }
     
     @Test("The next page loads once the last group shows, without duplicates; a failure says so")
@@ -184,6 +261,7 @@ struct SelectGroupsTests {
         await model.load()
         
         #expect(model.totalGroupCount == 15)
+        #expect(model.names == ["moscow": "Москва", "dubai": "Дубай"])
         #expect(model.sections(matching: "").map(\.letter) == ["Д", "М"])
         #expect(model.sections(matching: "мос").flatMap(\.cities).map(\.id) == ["moscow"])
         #expect(model.myCities.map(\.id) == ["moscow", "dubai"])
@@ -225,6 +303,8 @@ struct SelectGroupsTests {
         #expect(await model.create() == nil)
         #expect(model.state == .failed)
         #expect(apiClient.createGroupReceivedRequest?.description == "Встречи")
+        model.dismissFailure()
+        #expect(model.state == .editing)
     }
     
     @Test("A star adds the city to my cities and takes it out, saved on the backend")
@@ -253,6 +333,9 @@ private extension SelectGroupSummary {
 }
 
 private extension SelectGroup {
+    static let administered = SelectGroup(groupID: "3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f", roomID: "!Abc123DefGhi456:select.test", kind: .closed, name: "Москва · закрытый клуб",
+                                          cityID: "dubai", cover: URL(string: "mxc://select.test/cover"), memberCount: 48, myStatus: .none, adminUserID: "@admin:select.test")
+    
     static func rejected(until rejoinAllowedAt: Date) -> SelectGroup {
         SelectGroup(groupID: "3f6c2b1e-8d4a-4f0b-9c7e-1a2b3c4d5e6f", roomID: "!Abc123DefGhi456:select.test", kind: .closed, name: "Москва · закрытый клуб",
                     cityID: "moscow", memberCount: 48, myStatus: .rejected, reason: "Заполните профиль", rejoinAllowedAt: rejoinAllowedAt)
@@ -260,8 +343,10 @@ private extension SelectGroup {
 }
 
 @MainActor
-private final class GroupRoomsMock: SelectGroupRoomsProtocol {
+final class GroupRoomsMock: SelectGroupRoomsProtocol {
     let joinedRoomIDs: Set<String>
+    /// What a cover becomes; `nil` for data that isn't an image.
+    var media: MediaInfo?
     private(set) var joinedByApp: [String] = []
     
     init(joinedRoomIDs: Set<String>) {
@@ -286,6 +371,6 @@ private final class GroupRoomsMock: SelectGroupRoomsProtocol {
     }
     
     func coverMedia(_ imageData: Data) async -> MediaInfo? {
-        nil
+        media
     }
 }
