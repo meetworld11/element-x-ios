@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 @testable import ElementX
 import Testing
 
@@ -34,6 +35,28 @@ struct SelectRootFlowHookTests {
         hook.configure(for: .authentication)
         
         #expect(runtime.sessionContext == nil)
+    }
+    
+    @Test
+    func emptyRoomListIsPublishedOnceLoaded() async {
+        let provider = RoomSummaryProviderMock(.init(state: .loading))
+        let state = CurrentValueSubject<RoomSummaryProviderState, Never>(.notLoaded)
+        provider.statePublisher = state.asCurrentValuePublisher()
+        
+        async let published: Void = SelectRootFlowHook.publishEmptyRoomList(of: provider)
+        state.send(.loaded(totalNumberOfRooms: 0))
+        await published
+        
+        #expect(provider.setFilterReceivedInvocations == [.excludeAll, .all(filters: [])])
+    }
+    
+    @Test
+    func roomListWithRoomsIsLeftAlone() async {
+        let provider = RoomSummaryProviderMock(.init(state: .loaded(.mockRooms)))
+        
+        await SelectRootFlowHook.publishEmptyRoomList(of: provider)
+        
+        #expect(!provider.setFilterCalled)
     }
     
     // MARK: - Helpers

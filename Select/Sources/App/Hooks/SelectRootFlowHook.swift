@@ -35,12 +35,27 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
                                                       groupRooms: SelectGroupRooms(clientProxy: userSession.clientProxy,
                                                                                    userSettings: userSession.userSettings)))
             Task { await refreshRole(userID: userID, apiClient: apiClient, role: role) }
+            Task { await Self.publishEmptyRoomList(of: userSession.clientProxy.roomSummaryProvider) }
             if let contactsStore {
                 Task { await SelectDMPolicyModel(apiClient: apiClient, contactsStore: contactsStore, userID: userID).refreshIfNeeded() }
             }
             if let pendingAvatar, pendingAvatar.isPending {
                 Task { await pendingAvatar.upload(using: userSession) }
             }
+        }
+    }
+    
+    /// Publishes the room list of an account without rooms once it has loaded, so the user can open their first room.
+    @MainActor
+    static func publishEmptyRoomList(of provider: RoomSummaryProviderProtocol) async {
+        for await state in provider.statePublisher.values where state.isLoaded {
+            if state.totalNumberOfRooms == 0 {
+                // `ClientProxy` sets up its room lookup on the first list published after loading, and an empty list
+                // publishes nothing: opening a group waited forever. Changing the filter and back publishes it.
+                provider.setFilter(.excludeAll)
+                provider.setFilter(.all(filters: []))
+            }
+            return
         }
     }
     

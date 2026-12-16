@@ -26,13 +26,14 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `Tests/test-matrix.yml`, `Tests/coverage.yml` | матрица тестов экранов (AC-T4), порог покрытия (AC-T3) |
 | `PreviewTests/Sources/` | `SelectPreviewTests`: свой snapshot-харнесс + сгенерированные тесты |
 | `UITests/Sources/` | `SelectUITests` (XCUITest) и эталоны в `__Snapshots__` |
+| `E2ETests/Sources/` | `SelectE2ETests` (XCUITest): 7 сценариев настоящего приложения на стенде, без моков |
 | `AccessibilityTests/Sources/` | сгенерированный `extension AccessibilityTests` с превью Select |
 | `upstream-exceptions.yml` | реестр правок upstream с бюджетом строк |
 | `replaced-views.yml` | заменённые upstream-View → `SelectReplacedViews.expectedTypes`, `drift-report` |
 | `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, `sync-contract.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
 | `Sync/` | отчёты синков `<tag>.md` |
 | `Docs/` | спайки, дизайн-документы; копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
-| `TestEnv/` | стенд e2e: копия `test-api.yaml` (маршруты `/test/*`), позже `docker-compose.yml` (P3.3) |
+| `TestEnv/` | стенд e2e: `docker-compose.yml` (стенд из `$SELECT_SERVER_DIR` + `stand-overrides.yml`), копия `test-api.yaml` (маршруты `/test/*`) |
 | `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
 | `Tools/LintFixtures/View/` | фикстура правил токенов SwiftLint (не компилируется) |
 | `DesignSystem/icons.txt` | иконки Phosphor Regular → `Tools/fetch-icons.sh` → `Resources/SelectIcons.xcassets`, лицензия — `Resources/Licenses/` |
@@ -113,7 +114,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `ui [--scenario X]` | `SelectUITests` (1 повтор) + `SelectAccessibilityTests` | гейт подфазы P4.x; в PR экрана — `--scenario` |
 | `fork [--strict]` | `check-upstream-edits`, генераты upstream не изменены (AC-F7), свежесть тега (AC-F6) | pre-push, после синка |
 | `upstream` | upstream-проект без Select и бренда: `tools ci unit-tests` + `UITests/AppLockTests`; потом проект Select возвращается | после синка |
-| `e2e` | стенд (P3.3); без стенда — «стенд не поднят», код ≠ 0 | перед релизом |
+| `e2e` | `seed.py`, симулятор с CA стенда, `SelectE2ETests`; без стенда — «стенд не поднят», код ≠ 0 | перед релизом |
 | `all [--with-e2e]` | всё выше, матрица `--strict` | перед релизом |
 
 - Замер 2026-12-14 (Mac, 10 ядер, 24 ГБ; сборка в основном инкрементальная): `fast` — 8 мин (477 с), `ui` — 5 мин (293 с), `upstream` — 17,5 мин (1054 с, включая пересборку upstream-проекта; после него `bootstrap.sh generate` возвращает проект Select, и следующая сборка Select снова полная), `fork` — 3 с.
@@ -126,6 +127,23 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - `setUp()` в хостах тестов не вызывается: тема и замены Select не попадают в upstream-тесты. Тест, вызвавший `setUp()` или корень тестов, сбрасывает `ScreenViewHooks.reset()` и `SelectTheme.reset()`.
 - Новый экран: строка в `Tests/test-matrix.yml` (`unit`/`previews`/`ui` или `n/a: <причина>`). Новый обязательный сценарий: `case` в `SelectUITestsScenario`, `test<Scenario>` в `UITests/Sources`, строка в `required_scenarios`.
 - Самопроверка `test.sh` (AC-T1): `swift test --package-path Select/Tools` (fork/upstream/e2e на фикстурах); `TEST_RUNNER_SELECT_TEST_SELFCHECK=1 test.sh fast` и `… ui --scenario selfCheck` должны упасть.
+
+## e2e-стенд
+
+Стенд — серверный `deploy/compose.e2e.yml` из `$SELECT_SERVER_DIR` (по умолчанию `../select-server`; для compose — абсолютный путь). Инструкция сервера — его `docs/e2e-stand.md`.
+
+1. Один раз: `127.0.0.1 select.test matrix.select.test api.select.test rtc.select.test` в `/etc/hosts` (sudo).
+2. `docker compose -f Select/TestEnv/docker-compose.yml up -d --build --wait`; снести с данными — `… --profile seed down -v`.
+3. `Tools/test.sh e2e`: проверяет имена и ответы стенда, запускает `seed.py --post-manager-message`, готовит свой симулятор «Select e2e iPhone 17» (удаляет приложение и keychain, ставит CA) и гоняет сценарии.
+
+- Приложение играет одного человека. Остальные — `SelectStand` (HTTP: вход, одобрение, проверка на сервере) и `SelectStandPeer` (клиент SDK с крипто-устройством: его сообщения приложение расшифровывает).
+- Данные seed раннер получает в `SELECT_E2E_SEED`, поэтому из Xcode (`⌘U`) сценарии не запускаются.
+- Каждый сценарий стартует с `RESET_APP_SETTINGS=true` (upstream: сброс сессий и настроек). Кроме засеянных `user` и `model`, все входят новыми номерами.
+- Повторный прогон на том же стенде работает: у засеянных пользователей уже есть ключи, и онбординг сбрасывает их кодом. AC-T6 — на чистом стенде.
+- Известная проблема приложения: после сброса ключей со старым незавершённым сеансом SDK не отправляет сообщения (`VerifiedUserHasUnsignedDevice`), а пузырь Select не показывает ошибку отправки. `testDirectMessage` поэтому сначала завершает старые сеансы пользователя.
+- Менеджера тест назначает модератором группы: «Написать лично» приложение показывает по уровню прав в группе, а не по роли платформы.
+- Замер 2026-12-16 на чистом стенде: 8 мин вместе со сборкой.
+- Элементы на листах и алертах — `tapWhenSettled()`: нажатие во время анимации промахивается.
 
 ## Ветки
 

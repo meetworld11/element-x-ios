@@ -72,6 +72,18 @@ schemes:
       targets:
         - SelectAccessibilityTests
 
+  # Needs the stand and its seed: run with `Select/Tools/test.sh e2e`.
+  SelectE2ETests:
+    build:
+      targets:
+        SelectE2ETests: [test]
+    test:
+      config: Debug
+      language: ru
+      region: RU
+      targets:
+        - SelectE2ETests
+
 targets:
   SelectUnitTests:
     type: bundle.unit-test
@@ -178,3 +190,26 @@ targets:
       - path: ../ElementX/Sources/Other/MatrixEntityRegex.swift
       - path: ../ElementX/Sources/Other/Pills/PillUtilities.swift
       - path: ../ElementX/Sources/Other/Extensions/NSRegularExpresion.swift
+
+  SelectE2ETests:
+    type: bundle.ui-testing
+    platform: iOS
+    dependencies:
+      - target: ElementX
+      # The other people of a scenario are SDK clients with encrypted devices of their own.
+      - package: MatrixRustSDK
+    settings:
+      base:
+        PRODUCT_NAME: SelectE2ETests
+        PRODUCT_BUNDLE_IDENTIFIER: ${BASE_BUNDLE_IDENTIFIER}.select.e2e.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 6
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+      configs:
+        debug:
+          OTHER_SWIFT_FLAGS: ["-DDEBUG"]
+        release:
+          OTHER_SWIFT_FLAGS: ["-DRELEASE"]
+    sources:
+      - path: E2ETests/Sources
+      - path: Sources/App/Screens/SelectA11yIdentifiers.swift

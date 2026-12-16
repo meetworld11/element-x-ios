@@ -5,7 +5,7 @@
 #   test.sh ui [--scenario X] [--record]   SelectUITests (1 retry) + SelectAccessibilityTests; --scenario runs one UI scenario
 #   test.sh fork [--strict]                upstream edits registry, untouched upstream generated files, tag freshness
 #   test.sh upstream                       upstream unit + preview tests and AppLockTests, built without Select
-#   test.sh e2e                            end-to-end tests against the local stand (P3.3)
+#   test.sh e2e                            SelectE2ETests against the running stand (Select/TestEnv/docker-compose.yml)
 #   test.sh all [--with-e2e]               fast + strict matrix + ui + fork --strict + upstream (+ e2e)
 #
 # Overrides for the self-check (AC-T1): TEST_SH_UPSTREAM_CMD replaces the upstream unit test command;
@@ -24,6 +24,8 @@ SE_DEVICE="iPhone SE (3rd generation)"
 SE_TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation"
 PHONE_DEVICE="iPhone 17"
 PHONE_TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+# A simulator of its own: it trusts the stand's CA, and every run starts without the app and its keychain.
+E2E_DEVICE="Select e2e iPhone 17"
 
 record=false
 coverage=false
@@ -248,19 +250,74 @@ level_upstream() {
     finish upstream
 }
 
+# The stand needs its names in /etc/hosts (once, with sudo, by the developer) and its containers running.
+check_stand() {
+    local ca="$1/deploy/e2e/ca/root.crt" host url status
+    for host in select.test matrix.select.test api.select.test rtc.select.test; do
+        if ! dscacheutil -q host -a name "$host" | grep -qx 'ip_address: 127.0.0.1'; then
+            echo "Добавьте в /etc/hosts: 127.0.0.1 select.test matrix.select.test api.select.test rtc.select.test" >&2
+            fail "e2e: $host не указывает на 127.0.0.1"
+            return 1
+        fi
+    done
+    for url in https://matrix.select.test/_matrix/client/versions https://api.select.test/health; do
+        # Containers that are still starting answer 502 for a while; a refused connection means there is no stand.
+        for _ in {1..30}; do
+            curl --silent --fail --max-time 5 --cacert "$ca" --output /dev/null "$url"
+            status=$?
+            if [ "$status" -eq 0 ] || [ "$status" -eq 7 ]; then break; fi
+            sleep 2
+        done
+        if [ "$status" -ne 0 ]; then
+            echo "Поднимите стенд: docker compose -f Select/TestEnv/docker-compose.yml up -d --build --wait" >&2
+            fail "e2e: стенд не поднят ($url не отвечает)"
+            return 1
+        fi
+    done
+}
+
+# Boots the e2e simulator, creating it once, takes the app and its keychain out, and makes it trust the stand's CA
+# (ATS allows only HTTPS). Erasing it instead would cost a first boot, minutes of system indexing, on every run.
+prepare_e2e_simulator() {
+    local udid
+    udid="$(xcrun simctl list devices "iOS $OS_VERSION" available | sed -nE "s/^ *$E2E_DEVICE \\(([0-9A-F-]+)\\).*/\\1/p" | head -1)"
+    if [ -z "$udid" ]; then
+        udid="$(xcrun simctl create "$E2E_DEVICE" "$PHONE_TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-${OS_VERSION/./-}")" || return 1
+    fi
+    xcrun simctl bootstatus "$udid" -b > /dev/null || return 1
+    xcrun simctl uninstall "$udid" io.select.app
+    # The keychain outlives the app and holds the stand's CA too.
+    xcrun simctl keychain "$udid" reset && "$1/scripts/trust-ca.sh" "$udid"
+}
+
 level_e2e() {
-    section "e2e"
-    if [ ! -f Select/TestEnv/docker-compose.yml ]; then
-        fail "e2e: стенд не поднят (нет Select/TestEnv/docker-compose.yml, появится в P3.3)"
+    local server_dir="${SELECT_SERVER_DIR:-../select-server}" seed
+    if ! server_dir="$(cd "$server_dir" 2>/dev/null && pwd)"; then
+        fail "e2e: нет каталога select-server (SELECT_SERVER_DIR)"
         finish e2e
         return
     fi
-    if ! curl --silent --fail --max-time 5 "https://matrix.select.test/_matrix/client/versions" > /dev/null; then
-        fail "e2e: стенд не поднят (https://matrix.select.test не отвечает)"
+
+    section "Стенд"
+    check_stand "$server_dir" || { finish e2e; return; }
+    echo "Отвечает."
+
+    section "Данные стенда (seed.py)"
+    # From the server directory: the script runs in its uv project.
+    if ! seed="$(cd "$server_dir" && scripts/seed.py --post-manager-message)"; then
+        fail "e2e: seed.py"
         finish e2e
         return
     fi
-    run_tests SelectE2ETests "$PHONE_DEVICE" "$PHONE_TYPE" || fail "SelectE2ETests"
+    export TEST_RUNNER_SELECT_E2E_SEED="$(printf '%s' "$seed" | tr -d '\n')"
+
+    section "Симулятор «${E2E_DEVICE}»"
+    prepare_e2e_simulator "$server_dir" || { fail "e2e: симулятор"; finish e2e; return; }
+
+    section "SelectE2ETests"
+    ensure_project
+    run_tests SelectE2ETests "$E2E_DEVICE" "$PHONE_TYPE" || fail "SelectE2ETests"
+
     finish e2e
 }
 

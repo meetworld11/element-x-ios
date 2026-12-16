@@ -1,0 +1,11 @@
+# The local e2e stand of the app (plan P3.3): the stand of the neighbouring select-server repository.
+#   docker compose -f Select/TestEnv/docker-compose.yml up -d --build --wait
+#   docker compose -f Select/TestEnv/docker-compose.yml --profile seed down -v   # with the bots and the data
+# SELECT_SERVER_DIR — the server checkout, an absolute path (default: select-server next to this repository).
+# The project name is the server's own, so its seed.py and scripts work with the same containers.
+name: select-e2e
+
+include:
+  - path:
+      - ${SELECT_SERVER_DIR:-../../../select-server}/deploy/compose.e2e.yml
+      - stand-overrides.yml
