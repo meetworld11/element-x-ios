@@ -27,6 +27,16 @@ struct SelectRootFlowHookTests {
     }
     
     @Test
+    func analyticsIsOffWithoutAsking() {
+        let userSession = makeUserSession(userID: "@alice:select.test")
+        userSession.userSettings.app.analyticsConsentState = .unknown
+        
+        SelectRootFlowHook(runtime: SelectRuntime(), apiClientFactory: .mock(SelectAPIClientMock(.existingUser))).configure(for: .userSession(userSession))
+        
+        #expect(userSession.userSettings.app.analyticsConsentState == .optedOut)
+    }
+    
+    @Test
     func authenticationClearsTheContext() {
         let runtime = SelectRuntime()
         let hook = SelectRootFlowHook(runtime: runtime, apiClientFactory: .mock(SelectAPIClientMock(.existingUser)))

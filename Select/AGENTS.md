@@ -33,7 +33,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, `sync-contract.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
 | `Sync/` | отчёты синков `<tag>.md` |
 | `Docs/` | спайки, дизайн-документы; копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
-| `TestEnv/` | стенд e2e: `docker-compose.yml` (стенд из `$SELECT_SERVER_DIR` + `stand-overrides.yml`), копия `test-api.yaml` (маршруты `/test/*`) |
+| `TestEnv/` | стенд e2e: `docker-compose.yml` (стенд из `$SELECT_SERVER_DIR`), копия `test-api.yaml` (маршруты `/test/*`) |
 | `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
 | `Tools/LintFixtures/View/` | фикстура правил токенов SwiftLint (не компилируется) |
 | `DesignSystem/icons.txt` | иконки Phosphor Regular → `Tools/fetch-icons.sh` → `Resources/SelectIcons.xcassets`, лицензия — `Resources/Licenses/` |
@@ -80,6 +80,9 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Кнопки экранов на всю ширину — `.buttonStyle(.select(fillsWidth: true))`.
 - Регистрация: «Кто вы?» → профиль → `registration/complete` → JWT. Черновик (токен, роль) — `SelectRegistrationStoreProtocol` (keychain, в тестах — в памяти); фото ждёт сессии в файле `SelectPendingAvatar` и загружается из `SelectRootFlowHook`.
 - Замена upstream-View с логикой: логика — в Select-VM вне `View/` (покрытие), View-замена только связывает её с upstream-контекстом (пример: `EncryptionResetPasswordScreen` → `SelectReauthCodeScreen`, reauth-код уходит в upstream `password`).
+- Неотправленное своё сообщение — «Не отправлено · Подробнее» под пузырём (`SelectNotSentButton`) → upstream `.itemSendInfoTapped`: повторить, удалить или решить, что делать с неподтверждённым устройством.
+- «Написать лично» и метка — по уровню прав в группе, затем по роли платформы: Менеджер (`SelectSenderRoles`, `GET /roles` пачками).
+- Аналитики нет: `SelectRootFlowHook` ставит `.optedOut` на каждую сессию, запрос upstream не показывается.
 - Гейт обязательного ключа — `selectRecoveryGate(_:perform:)` на заменённых экранах; таб-бар прячется через `setTabBarHidden` у контроллера вкладок (спайк `Docs/spikes/p4.1c.md`).
 - Ключ восстановления — существующий upstream `RecoveryKeyScreenHook` через наш `SelectUserSessionHook` (upstream-VM, наш View).
 
@@ -140,8 +143,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Данные seed раннер получает в `SELECT_E2E_SEED`, поэтому из Xcode (`⌘U`) сценарии не запускаются.
 - Каждый сценарий стартует с `RESET_APP_SETTINGS=true` (upstream: сброс сессий и настроек). Кроме засеянных `user` и `model`, все входят новыми номерами.
 - Повторный прогон на том же стенде работает: у засеянных пользователей уже есть ключи, и онбординг сбрасывает их кодом. AC-T6 — на чистом стенде.
-- Известная проблема приложения: после сброса ключей со старым незавершённым сеансом SDK не отправляет сообщения (`VerifiedUserHasUnsignedDevice`), а пузырь Select не показывает ошибку отправки. `testDirectMessage` поэтому сначала завершает старые сеансы пользователя.
-- Менеджера тест назначает модератором группы: «Написать лично» приложение показывает по уровню прав в группе, а не по роли платформы.
+- После сброса ключей со старым незавершённым сеансом SDK не отправляет сообщения, пока пользователь не решит, что делать с устройством (`VerifiedUserHasUnsignedDevice`). `testDirectMessage` поэтому сначала завершает старые сеансы пользователя.
 - Замер 2026-12-16 на чистом стенде: 8 мин вместе со сборкой.
 - Элементы на листах и алертах — `tapWhenSettled()`: нажатие во время анимации промахивается.
 

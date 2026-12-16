@@ -39,6 +39,13 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
         .environment(\.timelineContext, viewModel.context)
         .background(Color.select.bgTimeline)
         .previewDisplayName("Fallback")
+        
+        item(.text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: true, isEditable: true, canBeRepliedTo: true,
+                                        sender: .init(id: "@alice:select.test"), content: .init(body: "Пойду, запишите меня"),
+                                        properties: .init(deliveryStatus: .sendingFailed(.unknown(reason: nil))))))
+            .environment(\.timelineContext, viewModel.context)
+            .background(Color.select.bgTimeline)
+            .previewDisplayName("Not sent")
     }
     
     static func item(_ type: RoomTimelineItemType) -> some View {

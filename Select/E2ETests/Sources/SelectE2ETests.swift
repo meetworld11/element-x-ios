@@ -72,9 +72,6 @@ final class SelectE2ETests: XCTestCase {
     /// «Написать лично» under the Manager's message opens the direct chat; a message sent there can't be deleted.
     func testDirectMessage() async throws {
         let manager = stand.seed.users.manager
-        let group = stand.seed.groups.open
-        // The app offers «Написать лично» for admins and moderators of the group.
-        try await stand.makeModerator(manager.userID, in: group.roomID, as: stand.signIn(stand.seed.users.admin))
         // The bot that writes for the Manager has no identity; signing in once gives the account one.
         try await SelectStandPeer(jwt: stand.jwt(phone: manager.phone)).signOut()
         // The device of an earlier run is unsigned once this run resets the keys, and the SDK then refuses to send.

@@ -9,7 +9,7 @@ import SwiftUI
 import SwiftUIIntrospect
 
 extension View {
-    /// Covers the screen and hides the tab bar until the recovery key is set up and confirmed.
+    /// Replaces the screen and hides the tab bar until the recovery key is set up and confirmed.
     ///
     /// Used by every replaced screen a route can reach without the home screen (push, deep link).
     func selectRecoveryGate(_ securityState: CurrentValuePublisher<SessionSecurityState, Never>?,
@@ -26,13 +26,7 @@ private struct SelectRecoveryGateModifier: ViewModifier {
     @State private var tabBarHider = TabBarHider()
     
     func body(content: Content) -> some View {
-        content
-            .overlay {
-                if state != .hidden {
-                    SelectRecoveryGateView(state: state, perform: perform)
-                        .accessibilityAddTraits(.isModal)
-                }
-            }
+        gatedContent(content)
             .toolbar(state == .hidden ? .automatic : .hidden, for: .navigationBar)
             // The tab root sets the tab bar's visibility and wins over `.toolbar(_:for: .tabBar)` from here,
             // so the gate hides it on the tab bar controller itself (spike P4.1c).
@@ -47,6 +41,16 @@ private struct SelectRecoveryGateModifier: ViewModifier {
                     state = SelectRecoveryGateState(securityState.value)
                 }
             }
+    }
+    
+    /// The gate instead of the screen, not over it: a covered screen would stay in the accessibility tree.
+    @ViewBuilder
+    private func gatedContent(_ content: Content) -> some View {
+        if state == .hidden {
+            content
+        } else {
+            SelectRecoveryGateView(state: state, perform: perform)
+        }
     }
 }
 

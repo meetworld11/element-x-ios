@@ -19,6 +19,8 @@ final class SelectRuntime {
     @ObservationIgnored var openRoute: ((AppRoute) -> Void)?
     /// The members' power levels of the rooms whose timeline is open, by room ID: the role badges.
     var roomPowerLevels: [String: [String: Int64]] = [:]
+    /// The platform roles of the people who write in groups: the Manager badge and «Написать лично».
+    private(set) var senderRoles = SelectSenderRoles()
     /// The Select groups the user opened from our lists, by room ID: the join screen shows their backend details.
     @ObservationIgnored var knownGroups: [String: SelectGroupSummary] = [:]
     /// The city names by ID, once a screen with cities loaded them: the groups carry only the ID.
@@ -37,6 +39,7 @@ final class SelectRuntime {
         selectTab = nil
         openRoute = nil
         roomPowerLevels = [:]
+        senderRoles = SelectSenderRoles()
         knownGroups = [:]
         pendingJoinRoomID = nil
     }

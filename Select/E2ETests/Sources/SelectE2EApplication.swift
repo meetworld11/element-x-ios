@@ -53,24 +53,18 @@ extension XCUIApplication {
     }
     
     /// Gets a new device to the chats: the reset of the keys when the account already has some (a second run on the same
-    /// stand), no analytics, no notifications, then the mandatory recovery key.
+    /// stand), no notifications, then the mandatory recovery key.
     func completeOnboarding(on stand: SelectStand) async throws {
         let notNow = buttons[SelectA11yIdentifiers.notificationsNotNow]
-        // The upstream prompt, shown while the build has analytics keys.
-        let noAnalytics = buttons["analytics_prompt-not_now"]
         let confirmation = buttons.matching(NSPredicate(format: "identifier IN %@", [SelectA11yIdentifiers.identityRecoveryKey,
                                                                                      SelectA11yIdentifiers.identityOtherDevice])).firstMatch
-        XCTAssertTrue(wait(timeout: 60) { notNow.exists || noAnalytics.exists || confirmation.exists }, "The onboarding starts after signing in")
+        XCTAssertTrue(wait(timeout: 60) { notNow.exists || confirmation.exists }, "The onboarding starts after signing in")
         if confirmation.exists {
             // The reset asks for another code within the minute after the sign-in.
             try await stand.resetLimits()
             resetKeys(code: stand.seed.code)
-            XCTAssertTrue(wait(timeout: 60) { notNow.exists || noAnalytics.exists }, "The onboarding goes on after the reset")
         }
-        if noAnalytics.exists {
-            noAnalytics.tapWhenSettled()
-        }
-        notNow.tapWhenSettled()
+        notNow.tapWhenSettled(timeout: 60)
         
         createRecoveryKey()
         XCTAssertTrue(element(SelectA11yIdentifiers.homeScreen).waitForHittable(timeout: 30))
@@ -86,10 +80,7 @@ extension XCUIApplication {
     }
     
     private func createRecoveryKey() {
-        // By its place on the screen: with chats under the gate XCUITest takes the visible button for covered.
-        let setUp = buttons[SelectA11yIdentifiers.recoveryGateSetUp].firstMatch
-        XCTAssertTrue(setUp.waitForExistence(timeout: 60))
-        setUp.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        buttons[SelectA11yIdentifiers.recoveryGateSetUp].tapWhenSettled(timeout: 60)
         buttons[SelectA11yIdentifiers.recoveryKeyCopy].tapWhenSettled(timeout: 60)
         buttons[SelectA11yIdentifiers.recoveryKeySaved].tapWhenSettled()
         alerts.buttons.element(boundBy: 1).tapWhenSettled()

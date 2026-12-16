@@ -21,6 +21,9 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
         case .authentication:
             runtime.endSession()
         case .userSession(let userSession):
+            // Select has no analytics: without an answer the onboarding would show the upstream prompt. Not in the
+            // settings hook, as a fresh install resets the settings after it.
+            userSession.userSettings.app.analyticsConsentState = .optedOut
             let userID = userSession.clientProxy.userID
             let apiClient = apiClientFactory.makeClient(userID)
             let role = CurrentValueSubject<SelectPlatformRole, Never>(roleCache.role(for: userID) ?? .model)

@@ -1,6 +1,0 @@
-# Changes to the server's stand, merged over its compose file by docker-compose.yml.
-services:
-  caddy:
-    # The TLS health check leaves a zombie process on every run. Caddy doesn't reap them, so after a day or two
-    # the Docker VM runs out of PIDs and `docker exec`, which seed.py needs, fails in every container.
-    init: true

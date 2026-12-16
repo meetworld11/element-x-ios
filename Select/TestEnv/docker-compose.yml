@@ -6,6 +6,4 @@
 name: select-e2e
 
 include:
-  - path:
-      - ${SELECT_SERVER_DIR:-../../../select-server}/deploy/compose.e2e.yml
-      - stand-overrides.yml
+  - path: ${SELECT_SERVER_DIR:-../../../select-server}/deploy/compose.e2e.yml

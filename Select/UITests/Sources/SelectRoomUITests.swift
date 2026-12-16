@@ -37,7 +37,9 @@ final class SelectRoomUITests: XCTestCase {
         
         // Its choice goes back to the home screen's gate.
         setUp.tap()
-        XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.composerAttach].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(setUp.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForNonExistence(timeout: 10), "The chats under the gate are hidden from accessibility")
     }
     
     func testDmMessageMenu() async throws {

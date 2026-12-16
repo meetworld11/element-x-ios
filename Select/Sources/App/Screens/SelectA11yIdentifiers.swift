@@ -13,6 +13,7 @@ enum SelectA11yIdentifiers {
     static let roomCall = "select-room-call"
     static let composerAttach = "select-composer-attach"
     static let composerField = "select-composer-field"
+    static let messageNotSent = "select-message-not-sent"
     static let composerSend = "select-composer-send"
     static let newChatAllowContacts = "select-new-chat-allow-contacts"
     static let newChatContacts = "select-new-chat-contacts"

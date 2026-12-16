@@ -19,6 +19,13 @@ struct SelectTimelineMessage<Content: View>: View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             message
             
+            if isNotSent {
+                SelectNotSentButton {
+                    context?.send(viewAction: .itemSendInfoTapped(itemID: item.id))
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            
             if showsWritePrivately {
                 // Under the bubble, not beside the avatar.
                 SelectWritePrivatelyButton(action: writePrivately)
@@ -27,6 +34,7 @@ struct SelectTimelineMessage<Content: View>: View {
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.top, groupStyle.shouldShowSenderDetails ? Spacing.s8 : Spacing.s4 / 2)
+        .onAppear(perform: loadSenderRole)
     }
     
     private var message: some View {
@@ -112,13 +120,25 @@ struct SelectTimelineMessage<Content: View>: View {
         !isDM
     }
     
-    /// Admin and moderator of the group: the power level, not the platform role (only the backend knows that).
-    private var senderRole: SelectRoleBadge.Role? {
-        guard let roomID = context?.viewState.roomID else { return nil }
-        return SelectWritePrivately.role(powerLevel: runtime?.roomPowerLevels[roomID]?[item.sender.id])
+    private var isNotSent: Bool {
+        item.isOutgoing && item.properties.deliveryStatus?.isSendingFailed == true
     }
     
-    /// Under the last message of a run by a group's admin or moderator (AC-C10).
+    /// The sender's role in the group, or a Manager by the platform role.
+    private var senderRole: SelectRoleBadge.Role? {
+        guard let roomID = context?.viewState.roomID else { return nil }
+        return SelectWritePrivately.role(powerLevel: runtime?.roomPowerLevels[roomID]?[item.sender.id],
+                                         platformRole: runtime?.senderRoles.roles[item.sender.id])
+    }
+    
+    /// The platform role comes from the backend; direct chats show no roles.
+    private func loadSenderRole() {
+        guard !item.isOutgoing, !isDM, let runtime, let apiClient = runtime.sessionContext?.apiClient else { return }
+        // Not a `.task`: scrolling the message away would cancel the request of the whole batch.
+        Task { await runtime.senderRoles.load(item.sender.id, using: apiClient) }
+    }
+    
+    /// Under the last message of a run by a Manager, or by the group's admin or moderator (AC-C10).
     private var showsWritePrivately: Bool {
         !item.isOutgoing && !isDM && (groupStyle == .last || groupStyle == .single) && senderRole != nil
     }
@@ -185,6 +205,26 @@ struct SelectTimelineMessage<Content: View>: View {
                 }
             }
         }
+    }
+}
+
+/// Under a message that failed to send: what went wrong, sending again or removing it are behind the tap.
+struct SelectNotSentButton: View {
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.s4) {
+                SelectIconView(.warningCircle, size: 16, relativeTo: .footnote)
+                Text(SL10n.screenSelectTimelineNotSent)
+                    .font(.select.captionEmphasis)
+            }
+            .foregroundStyle(.select.danger)
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(SelectA11yIdentifiers.messageNotSent)
     }
 }
 

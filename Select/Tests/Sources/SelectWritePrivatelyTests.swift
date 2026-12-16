@@ -8,12 +8,42 @@
 import Testing
 
 struct SelectWritePrivatelyTests {
-    @Test("Power level 100 is an admin, 50 a moderator, the rest get no badge and no «Написать лично»")
+    @Test("The role in the group comes first, then a Manager of the platform; the rest get no «Написать лично»")
     func roles() {
-        #expect(SelectWritePrivately.role(powerLevel: 100) == .admin)
-        #expect(SelectWritePrivately.role(powerLevel: 50) == .moderator)
-        #expect(SelectWritePrivately.role(powerLevel: 0) == nil)
-        #expect(SelectWritePrivately.role(powerLevel: nil) == nil)
+        #expect(SelectWritePrivately.role(powerLevel: 100, platformRole: .manager) == .admin)
+        #expect(SelectWritePrivately.role(powerLevel: 50, platformRole: .model) == .moderator)
+        #expect(SelectWritePrivately.role(powerLevel: 0, platformRole: .manager) == .manager)
+        #expect(SelectWritePrivately.role(powerLevel: nil, platformRole: .manager) == .manager)
+        #expect(SelectWritePrivately.role(powerLevel: 0, platformRole: .model) == nil)
+        #expect(SelectWritePrivately.role(powerLevel: nil, platformRole: nil) == nil)
+    }
+    
+    @Test("Senders on the screen are asked in one request, each once")
+    func senderRolesBatch() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.rolesUserIDsReturnValue = .success([.init(userID: "@olga:select.test", role: .manager)])
+        let senderRoles = SelectSenderRoles()
+        
+        async let first: Void = senderRoles.load("@olga:select.test", using: apiClient)
+        async let second: Void = senderRoles.load("@maria:select.test", using: apiClient)
+        _ = await (first, second)
+        await senderRoles.load("@olga:select.test", using: apiClient)
+        
+        #expect(apiClient.rolesUserIDsCallsCount == 1)
+        #expect(Set(apiClient.rolesUserIDsReceivedUserIDs ?? []) == ["@olga:select.test", "@maria:select.test"])
+        #expect(senderRoles.roles == ["@olga:select.test": .manager])
+    }
+    
+    @Test("A failed request is made again")
+    func senderRolesRetry() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.rolesUserIDsReturnValue = .failure(.serverUnavailable)
+        let senderRoles = SelectSenderRoles(batchDelay: .zero)
+        
+        await senderRoles.load("@olga:select.test", using: apiClient)
+        await senderRoles.load("@olga:select.test", using: apiClient)
+        
+        #expect(apiClient.rolesUserIDsCallsCount == 2)
     }
     
     @Test("The existing direct chat with the author opens, nothing is created")

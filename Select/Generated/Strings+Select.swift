@@ -775,6 +775,8 @@ internal nonisolated enum SL10n {
   internal static var screenSelectTabSettings: String { return SL10n.tr("Select", "screen_select_tab_settings") }
   /// Message deleted
   internal static var screenSelectTimelineDeleted: String { return SL10n.tr("Select", "screen_select_timeline_deleted") }
+  /// Not sent · Details
+  internal static var screenSelectTimelineNotSent: String { return SL10n.tr("Select", "screen_select_timeline_not_sent") }
   /// Couldn't decrypt the message
   internal static var screenSelectTimelineUndecryptable: String { return SL10n.tr("Select", "screen_select_timeline_undecryptable") }
   /// This kind of message isn't supported yet

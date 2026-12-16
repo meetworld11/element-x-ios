@@ -180,17 +180,6 @@ struct SelectStand {
         try await request("POST", roomURL(roomID, "invite"), as: account, body: ["user_id": userID])
     }
     
-    /// Makes a member of a group its moderator: the app's «Назначить модератором» changes the same level.
-    func makeModerator(_ userID: String, in roomID: String, as account: Account) async throws {
-        let url = roomURL(roomID, "state/m.room.power_levels") + "/"
-        var powerLevels = try await request("GET", url, as: account)
-        var users = powerLevels["users"] as? JSON ?? [:]
-        guard users[userID] as? Int != 50 else { return }
-        users[userID] = 50
-        powerLevels["users"] = users
-        try await request("PUT", url, as: account, body: powerLevels)
-    }
-    
     func directRoomIDs(with userID: String, as account: Account) async throws -> [String] {
         let response = try await response("GET", Self.homeserver + "/_matrix/client/v3/user/\(Self.escape(account.userID))/account_data/m.direct",
                                           as: account)
