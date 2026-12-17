@@ -39,13 +39,13 @@ struct SelectMessageMenuTests {
         }
     }
     
-    @Test("A group keeps the upstream menu")
+    @Test("A group keeps the upstream menu without links to messages and translation")
     func group() {
         let item = textItem(isOutgoing: true)
         let upstream = provider(for: item, isDM: false).makeActions()
         
         #expect(SelectMessageMenu.actions(from: upstream, for: item, isDM: false, now: Self.now)
-            == (upstream?.actions ?? []) + (upstream?.secondaryActions ?? []))
+            == ((upstream?.actions ?? []) + (upstream?.secondaryActions ?? [])).filter { $0 != .copyPermalink && $0 != .translate })
     }
     
     @Test("The menu's order: reply, copy, forward, «Написать лично» to someone else in a group, edit, and the complaint last")
@@ -62,7 +62,16 @@ struct SelectMessageMenuTests {
         let incoming = items(isOutgoing: false, isDM: false)
         #expect(Array(incoming.prefix(4)) == first + [.writePrivately])
         #expect(incoming.last == .upstream(.report))
+        #expect(!incoming.contains(.upstream(.copyPermalink)) && !incoming.contains(.upstream(.translate)))
         #expect(!items(isOutgoing: true, isDM: false).contains(.writePrivately))
+    }
+    
+    @Test("The quick reactions fit the menu's row, and the thumb is the same emoji as upstream's")
+    func quickReactions() {
+        let upstream = provider(for: textItem(isOutgoing: false), isDM: false).makeActions()
+        
+        #expect(SelectMessageMenu.quickReactions.count == 4)
+        #expect(SelectMessageMenu.quickReactions.first == upstream?.reactions.first?.key)
     }
     
     @Test("Without the upstream menu there is nothing to show")

@@ -9,13 +9,16 @@ import SwiftUI
 /// A message in the Select timeline (Figma 1:560, 1:689): the sender's avatar and name in groups, the Select bubble with the time,
 /// the reactions and «Написать лично» under it. Long press opens the message menu, a reaction toggles it.
 struct SelectTimelineMessage<Content: View>: View {
-    @Environment(\.timelineContext) private var context
+    private static var avatarSide: CGFloat {
+        32
+    }
+    
+    @EnvironmentObject private var context: TimelineViewModel.Context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let item: EventBasedTimelineItemProtocol
     let groupStyle: TimelineGroupStyle
     let runtime: SelectRuntime?
-    /// Photos and videos: they come closer to the edges of the bubble.
-    var isMedia = false
+    var style = SelectTimelineMessageStyle.bubble
     @ViewBuilder let content: Content
     
     var body: some View {
@@ -29,7 +32,7 @@ struct SelectTimelineMessage<Content: View>: View {
                     if showsSenderName {
                         SelectMessageSender(name: senderName, role: senderRole)
                     }
-                    bubble
+                    message
                 }
                 
                 if !item.properties.reactions.isEmpty {
@@ -39,7 +42,13 @@ struct SelectTimelineMessage<Content: View>: View {
                 
                 if isNotSent {
                     SelectNotSentButton {
-                        context?.send(viewAction: .itemSendInfoTapped(itemID: item.id))
+                        context.send(viewAction: .itemSendInfoTapped(itemID: item.id))
+                    }
+                }
+                
+                if showsReaders {
+                    SelectMessageReaders(readers: readers, members: context.viewState.members, mediaProvider: context.mediaProvider) {
+                        context.readReceiptsSummaryInfo = .init(orderedReceipts: readers, id: item.id)
                     }
                 }
                 
@@ -52,7 +61,29 @@ struct SelectTimelineMessage<Content: View>: View {
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.top, isDM ? Spacing.s10 : Spacing.s12)
+        .background {
+            if isFocussed {
+                // As much over the message as under it, into the space before the next one.
+                Color.select.accentSubtle
+                    .padding(.top, Spacing.s6)
+                    .padding(.bottom, -Spacing.s4)
+            }
+        }
         .onAppear(perform: loadSenderRole)
+    }
+    
+    private var message: some View {
+        Group {
+            if style == .emoji {
+                SelectEmojiMessage(text: item.body, time: item.timestamp.formattedTime(), status: status, isOutgoing: item.isOutgoing)
+            } else {
+                bubble
+            }
+        }
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous))
+        .contextMenu { menu }
+        // The limit, not the width: a short message has a narrow bubble.
+        .frame(maxWidth: maxBubbleWidth, alignment: item.isOutgoing ? .trailing : .leading)
     }
     
     private var bubble: some View {
@@ -60,7 +91,8 @@ struct SelectTimelineMessage<Content: View>: View {
                             time: item.timestamp.formattedTime(),
                             isEdited: item.properties.isEdited,
                             status: status,
-                            isMedia: isMedia) {
+                            isMedia: style == .media,
+                            timePlacement: timePlacement) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 if let replyDetails = item.properties.replyDetails {
                     quote(replyDetails)
@@ -69,36 +101,40 @@ struct SelectTimelineMessage<Content: View>: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous))
-        .contextMenu { menu }
-        // The limit, not the width: a short message has a narrow bubble.
-        .frame(maxWidth: maxBubbleWidth, alignment: item.isOutgoing ? .trailing : .leading)
     }
     
-    /// The widest bubbles of the frames, 402 pt wide; the accessibility sizes need the whole row.
-    private var maxBubbleWidth: CGFloat {
-        if dynamicTypeSize.isAccessibilitySize {
-            .infinity
-        } else if isDM {
-            289
-        } else {
-            item.isOutgoing ? 311 : 271
+    private var timePlacement: SelectMessageTimePlacement {
+        switch style {
+        case .voice: .over
+        case .unsupported: .beside
+        case .bubble, .media, .emoji: .below
         }
+    }
+    
+    /// The accessibility sizes need the whole row.
+    private var maxBubbleWidth: CGFloat {
+        guard !dynamicTypeSize.isAccessibilitySize else { return .infinity }
+        return SelectBubbleLayout.maxWidth(isDM: isDM, isOutgoing: item.isOutgoing, textLength: style == .bubble ? item.body.count : 0)
     }
     
     @ViewBuilder
     private var menu: some View {
         // Never `actionMenuInfo`: the upstream sheet would bring back the actions Select removes.
         let upstream = upstreamMenu
-        if let reactions = upstream?.reactions.prefix(SelectMessageMenu.quickReactionCount), !reactions.isEmpty {
+        if upstream?.reactions.isEmpty == false {
             ControlGroup {
-                ForEach(reactions, id: \.key) { reaction in
-                    Button(reaction.key) {
-                        context?.send(viewAction: .toggleReaction(key: reaction.key, itemID: item.id))
+                ForEach(SelectMessageMenu.quickReactions, id: \.self) { reaction in
+                    Button(reaction) {
+                        context.send(viewAction: .toggleReaction(key: reaction, itemID: item.id))
                     }
                 }
             }
             .controlGroupStyle(.compactMenu)
+            Button {
+                afterMenu { context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: .react)) }
+            } label: {
+                Label(SL10n.actionSelectReact, systemImage: "face.smiling")
+            }
         }
         ForEach(SelectMessageMenu.items(from: upstream, for: item, isDM: isDM)) { menuItem in
             switch menuItem {
@@ -121,15 +157,15 @@ struct SelectTimelineMessage<Content: View>: View {
     }
     
     private func quote(_ replyDetails: TimelineItemReplyDetails) -> some View {
-        SelectReplyQuote(preview: context.flatMap { SelectReplyPreview(replyDetails, in: $0.viewState) }) {
-            guard context?.viewState.timelineKind != .pinned else { return }
-            context?.send(viewAction: .focusOnEventID(replyDetails.eventID))
+        SelectReplyQuote(preview: SelectReplyPreview(replyDetails, in: context.viewState)) {
+            guard context.viewState.timelineKind != .pinned else { return }
+            context.send(viewAction: .focusOnEventID(replyDetails.eventID))
         }
     }
     
     /// The upstream menu, narrowed by `SelectMessageMenu` when shown.
     private var upstreamMenu: TimelineItemMenuActions? {
-        guard let viewState = context?.viewState else { return nil }
+        let viewState = context.viewState
         return TimelineItemMenuActionProvider(timelineItem: item,
                                               canCurrentUserSendMessage: viewState.canCurrentUserSendMessage,
                                               canCurrentUserRedactSelf: viewState.canCurrentUserRedactSelf,
@@ -143,7 +179,7 @@ struct SelectTimelineMessage<Content: View>: View {
     }
     
     private var isDM: Bool {
-        context?.viewState.isDM ?? false
+        context.viewState.isDM
     }
     
     private var showsSenderName: Bool {
@@ -167,14 +203,29 @@ struct SelectTimelineMessage<Content: View>: View {
         if item.properties.deliveryStatus == .sending {
             return .sending
         }
-        return item.properties.orderedReadReceipts.isEmpty ? nil : .read
+        return readers.isEmpty ? nil : .read
+    }
+    
+    /// Nobody when the user doesn't share their own receipts, like upstream.
+    private var readers: [ReadReceipt] {
+        guard item.isOutgoing, context.viewState.showReadReceipts else { return [] }
+        return SelectReadReceipts.readers(of: item, in: context.viewState.timelineState.itemViewStates)
+    }
+    
+    private var showsReaders: Bool {
+        !isDM && status == .read && SelectReadReceipts.isLastOwnMessage(item, in: context.viewState.timelineState.itemViewStates)
+    }
+    
+    /// The message a quote or a link led to.
+    private var isFocussed: Bool {
+        guard let eventID = item.id.eventID else { return false }
+        return context.viewState.timelineState.focussedEvent?.eventID == eventID
     }
     
     /// The sender's role in the group, or a Manager by the platform role.
     private var senderRole: SelectRoleBadge.Role? {
-        guard let roomID = context?.viewState.roomID else { return nil }
-        return SelectWritePrivately.role(powerLevel: runtime?.roomPowerLevels[roomID]?[item.sender.id],
-                                         platformRole: runtime?.senderRoles.roles[item.sender.id])
+        SelectWritePrivately.role(powerLevel: runtime?.roomPowerLevels[context.viewState.roomID]?[item.sender.id],
+                                  platformRole: runtime?.senderRoles.roles[item.sender.id])
     }
     
     /// The platform role comes from the backend; direct chats show no roles.
@@ -192,40 +243,49 @@ struct SelectTimelineMessage<Content: View>: View {
     private var avatar: some View {
         if groupStyle == .last || groupStyle == .single {
             Button {
-                context?.send(viewAction: .tappedOnSenderDetails(sender: item.sender))
+                context.send(viewAction: .tappedOnSenderDetails(sender: item.sender))
             } label: {
-                LoadableAvatarImage(url: item.sender.avatarURL,
-                                    name: item.sender.displayName,
-                                    contentID: item.sender.id,
-                                    avatarSize: .user(on: .timeline),
-                                    mediaProvider: context?.mediaProvider)
+                SelectRemoteImage(url: item.sender.avatarURL, name: senderName, mediaProvider: context.mediaProvider,
+                                  width: Self.avatarSide, height: Self.avatarSide, placeholderColor: .select.bgCard)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(SL10n.a11ySelectOpenProfile(senderName))
         } else {
             Color.clear
-                .frame(width: Avatars.Size.user(on: .timeline).value, height: 1)
+                .frame(width: Self.avatarSide, height: 1)
         }
     }
     
     /// A complaint goes to the Select moderators with the messages around it, not to the homeserver.
     private func perform(_ action: TimelineItemMenuAction) {
-        guard action == .report, let runtime, let viewState = context?.viewState else {
+        guard action == .report, let runtime else {
             if case .forward = action {
-                // A sheet presented while the context menu is still closing is dropped by UIKit.
-                Task {
-                    try? await Task.sleep(for: .milliseconds(500))
-                    context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+                afterMenu {
+                    // Upstream starts selecting messages to forward; Select forwards the one, without that mode.
+                    context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+                    context.send(viewAction: .forwardMessageSelection)
+                    context.send(viewAction: .clearMessageSelection)
                 }
             } else {
-                context?.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
+                context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: action))
             }
             return
         }
-        runtime.reportTarget = SelectReportTarget(targetUserID: item.sender.id,
-                                                  roomID: viewState.roomID,
-                                                  eventID: item.id.eventID,
-                                                  messages: item.id.eventID.map { SelectReportModel.messages(reporting: $0, in: viewState.timelineState.itemViewStates) } ?? [])
+        let viewState = context.viewState
+        let target = SelectReportTarget(targetUserID: item.sender.id,
+                                        name: item.sender.displayName,
+                                        roomID: viewState.roomID,
+                                        eventID: item.id.eventID,
+                                        messages: item.id.eventID.map { SelectReportModel.messages(reporting: $0, in: viewState.timelineState.itemViewStates) } ?? [])
+        afterMenu { runtime.reportTarget = target }
+    }
+    
+    /// A sheet presented while the context menu is still closing is dropped by UIKit.
+    private func afterMenu(_ action: @escaping () -> Void) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            action()
+        }
     }
     
     private func writePrivately() {
@@ -242,82 +302,97 @@ struct SelectTimelineMessage<Content: View>: View {
         SelectFlowLayout(spacing: Spacing.s8, alignment: item.isOutgoing ? .trailing : .leading) {
             ForEach(item.properties.reactions, id: \.key) { reaction in
                 SelectReactionPill(emoji: reaction.key, count: reaction.count, isSelected: reaction.isHighlighted) {
-                    context?.send(viewAction: .toggleReaction(key: reaction.key, itemID: item.id))
+                    context.send(viewAction: .toggleReaction(key: reaction.key, itemID: item.id))
                 }
             }
         }
     }
 }
 
-/// Under a message that failed to send: what went wrong, sending again or removing it are behind the tap.
+enum SelectTimelineMessageStyle {
+    case bubble
+    /// Photos and videos: they come closer to the edges of the bubble.
+    case media
+    /// A message of emoji alone, without a bubble.
+    case emoji
+    /// The time is in the line of its length.
+    case voice
+    /// The time is beside the notice that stands for the message.
+    case unsupported
+}
+
+/// Under a message that failed to send (Figma 1:6316): what went wrong, sending again or removing it are behind the tap.
 struct SelectNotSentButton: View {
     let action: () -> Void
     
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.s4) {
-                SelectIconView(.warningCircle, size: 16, relativeTo: .footnote)
+            HStack(spacing: Spacing.s8) {
+                SelectIconView(.warningCircle, size: 18, relativeTo: .subheadline)
                 Text(SL10n.screenSelectTimelineNotSent)
-                    .font(.select.captionEmphasis)
+                    .font(.select.bodySecondaryEmphasis)
+                    .multilineTextAlignment(.leading)
             }
             .foregroundStyle(.select.danger)
-            .frame(minHeight: 32)
-            .contentShape(Rectangle())
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s4)
+            .frame(minHeight: 44)
+            .background(.select.bubbleIncoming, in: Capsule(style: .circular))
+            .overlay {
+                Capsule(style: .circular)
+                    .strokeBorder(.select.danger, lineWidth: 1)
+            }
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(SelectA11yIdentifiers.messageNotSent)
     }
 }
 
-/// A line of the timeline that isn't a message (Figma 1:5875): joins, leaves, renames, undecryptable messages.
-struct SelectTimelineSystemRow: View {
-    let text: String
-    var icon: SelectIcon?
-    var iconColor = Color.select.textSecondary
+/// «Прочитали: 4» with their photos, under the last of one's own messages in a group (Figma 1:6316).
+struct SelectMessageReaders: View {
+    /// As many photos as the frame shows.
+    private static let maxPhotoCount = 4
+    
+    let readers: [ReadReceipt]
+    let members: [String: RoomMemberState]
+    let mediaProvider: MediaProviderProtocol?
+    let action: () -> Void
     
     var body: some View {
-        HStack(spacing: Spacing.s6) {
-            if let icon {
-                SelectIconView(icon, size: 16, relativeTo: .footnote)
-                    .foregroundStyle(iconColor)
+        Button(action: action) {
+            HStack(spacing: Spacing.s8) {
+                Text(SL10n.screenSelectTimelineReadBy(readers.count))
+                    .font(.select.caption)
+                    .foregroundStyle(.select.textSecondary)
+                // As close as the letter of someone without a photo allows.
+                HStack(spacing: -Spacing.s6) {
+                    ForEach(readers.prefix(Self.maxPhotoCount)) { reader in
+                        SelectRemoteImage(url: members[reader.userID]?.avatarURL,
+                                          name: members[reader.userID]?.displayName ?? reader.userID,
+                                          mediaProvider: mediaProvider, width: 24, height: 24, placeholderColor: .select.bgCard)
+                            .overlay {
+                                Circle()
+                                    .strokeBorder(.select.bgTimeline, lineWidth: 1)
+                            }
+                    }
+                }
             }
-            Text(text)
+            .contentShape(Rectangle())
         }
-        .font(.select.caption)
-        .foregroundStyle(.select.textSecondary)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, Spacing.s16)
-        .padding(.top, Spacing.s12)
-    }
-}
-
-/// The day the following messages were sent («Сегодня», Figma 1:560).
-struct SelectTimelineDateChip: View {
-    let text: String
-    
-    var body: some View {
-        Text(text)
-            .font(.select.caption)
-            .foregroundStyle(.select.textSecondary)
-            .padding(.horizontal, Spacing.s12)
-            .padding(.vertical, Spacing.s6)
-            .background(Color.select.bgCard.opacity(0.8), in: Capsule(style: .circular))
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.top, Spacing.s16)
+        .buttonStyle(.plain)
     }
 }
 
 /// The fallback bubble's content for message types Select doesn't draw (AC-C3).
 struct SelectTimelineFallbackContent: View {
+    let isOutgoing: Bool
+    
     var body: some View {
-        Label {
+        HStack(spacing: Spacing.s8) {
+            SelectIconView(.question, size: 20)
             Text(SL10n.screenSelectTimelineUnsupported)
-        } icon: {
-            SelectIconView(.question, size: 16, relativeTo: .subheadline)
         }
-        .font(.select.bodySecondary.italic())
-        .foregroundStyle(.select.textSecondary)
+        .font(.select.body.italic())
+        .foregroundStyle(isOutgoing ? .select.bubbleOwnSecondary : .select.textSecondary)
     }
 }

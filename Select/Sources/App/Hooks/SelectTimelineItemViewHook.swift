@@ -8,50 +8,79 @@ import SwiftUI
 
 /// Draws the timeline in the Select style (Figma «Группа (чат)», «Личный чат», «Группа: системные строки»).
 ///
-/// Text messages and albums get the Select bubble, state events and dates the system rows, undecryptable messages
-/// their notice, and every type Select doesn't draw yet the fallback bubble. Single media, voice, calls and
-/// grouped state events keep the upstream views, themed by `SelectTheme`.
+/// Messages get the Select bubble; dates, events, calls and undecryptable messages the system rows; every type Select
+/// doesn't draw yet the fallback bubble. The indicator of an older page and the start of a group stay upstream's, themed by
+/// `SelectTheme`.
 struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
     let runtime: SelectRuntime
     
     func view(for viewState: RoomTimelineItemViewState, original: AnyView) -> AnyView {
+        AnyView(SelectTimelineItem(id: viewState.identifier) { item(for: viewState, original: original) })
+    }
+    
+    @MainActor private func item(for viewState: RoomTimelineItemViewState, original: AnyView) -> AnyView {
         switch viewState.type {
         case .text(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
-                Text(item.content.formattedBody ?? AttributedString(item.body))
-            })
+            // A quote needs the bubble.
+            let isEmoji = item.shouldBoost && item.properties.replyDetails == nil
+            return message(item, viewState, style: isEmoji ? .emoji : .bubble) {
+                SelectMessageBody(text: item.content.formattedBody ?? AttributedString(item.body))
+            }
         case .notice(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
-                Text(item.content.formattedBody ?? AttributedString(item.body))
-            })
+            return message(item, viewState) {
+                SelectMessageBody(text: item.content.formattedBody ?? AttributedString(item.body))
+            }
         case .emote(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
-                Text(item.content.formattedBody ?? AttributedString(item.body)).italic()
-            })
-        case .state(let item):
-            AnyView(SelectTimelineSystemRow(text: item.body))
-        case .separator(let item):
-            AnyView(SelectTimelineDateChip(text: item.timestamp.formattedDateSeparator()))
-        case .encrypted:
-            AnyView(SelectTimelineSystemRow(text: SL10n.screenSelectTimelineUndecryptable, icon: .warningCircle))
+            return message(item, viewState) {
+                SelectMessageBody(text: item.content.formattedBody ?? AttributedString(item.body)).italic()
+            }
         case .redacted(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
-                Text(SL10n.screenSelectTimelineDeleted).italic().foregroundStyle(.select.textSecondary)
-            })
+            return message(item, viewState) {
+                Text(SL10n.screenSelectTimelineDeleted).italic().foregroundStyle(item.isOutgoing ? .select.bubbleOwnSecondary : .select.textSecondary)
+            }
+        case .image(let item):
+            return message(item, viewState, style: .media) { SelectMediaContent(media: SelectMedia(item), isOutgoing: item.isOutgoing) }
+        case .video(let item):
+            return message(item, viewState, style: .media) { SelectMediaContent(media: SelectMedia(item), isOutgoing: item.isOutgoing) }
         case .gallery(let item):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
-                SelectGalleryContent(item: item)
-            })
+            return message(item, viewState, style: SelectGalleryLayout.isGrid(item.content.items) ? .media : .bubble) { SelectGalleryContent(item: item) }
+        case .file(let item):
+            return message(item, viewState) { SelectFileContent(file: SelectFile(item), isOutgoing: item.isOutgoing) }
+        case .audio(let item):
+            return message(item, viewState) { SelectFileContent(file: SelectFile(item), isOutgoing: item.isOutgoing) }
+        case .voice(let item):
+            return message(item, viewState, style: .voice) { SelectVoiceContent(item: item) }
         case .unsupported(let item as EventBasedTimelineItemProtocol),
              .poll(let item as EventBasedTimelineItemProtocol),
              .location(let item as EventBasedTimelineItemProtocol),
              .liveLocation(let item as EventBasedTimelineItemProtocol),
              .sticker(let item as EventBasedTimelineItemProtocol):
-            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
-                SelectTimelineFallbackContent()
+            return message(item, viewState, style: .unsupported) { SelectTimelineFallbackContent(isOutgoing: item.isOutgoing) }
+        case .separator(let item):
+            return AnyView(SelectTimelineStart(itemID: item.id) {
+                SelectTimelineDateChip(text: item.timestamp.formattedDateSeparator())
             })
-        default:
-            original
+        case .readMarker:
+            return AnyView(SelectTimelineReadMarker())
+        case .state(let item):
+            return AnyView(SelectTimelineEvents(item))
+        case .group(let item):
+            return AnyView(SelectTimelineEvents(item))
+        case .encrypted(let item):
+            return AnyView(SelectTimelineUndecryptableRow(item: item))
+        case .callNotification(let item):
+            return AnyView(SelectTimelineSystemRow(text: SelectSystemEvents.text(of: item)))
+        case .callInvite:
+            return AnyView(SelectTimelineSystemRow(text: SL10n.screenSelectTimelineUnsupported))
+        case .paginationIndicator, .timelineStart:
+            return original
         }
+    }
+    
+    @MainActor private func message(_ item: EventBasedTimelineItemProtocol,
+                                    _ viewState: RoomTimelineItemViewState,
+                                    style: SelectTimelineMessageStyle = .bubble,
+                                    @ViewBuilder content: () -> some View) -> AnyView {
+        AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime, style: style, content: content))
     }
 }

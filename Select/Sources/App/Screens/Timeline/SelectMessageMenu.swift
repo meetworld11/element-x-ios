@@ -6,8 +6,8 @@
 
 import Foundation
 
-/// The actions of the Select message menu (AC-C4): the upstream actions, narrowed for direct chats and without
-/// editing after 15 minutes, and «Написать лично» in groups.
+/// The actions of the Select message menu (AC-C4): the upstream actions, narrowed and without editing
+/// after 15 minutes, and «Написать лично» in groups.
 enum SelectMessageMenu {
     enum Item: Hashable, Identifiable {
         case upstream(TimelineItemMenuAction)
@@ -21,14 +21,22 @@ enum SelectMessageMenu {
     
     /// How long a message can be edited after it's sent (DMs and groups, enforced by the server too).
     static let editWindow: TimeInterval = 15 * 60
-    /// The quick reactions on top of the menu: as many as its compact row shows.
-    static let quickReactionCount = 4
+    /// The quick reactions on top of the menu: the first of the frame's (2004:342), as many as the menu's compact row shows.
+    static let quickReactions = ["👍️", "😍", "😂", "🔥"]
     
     /// What a direct chat's menu may offer: answer, copy, forward, edit one's own, report someone else's.
     static func isAllowedInDM(_ action: TimelineItemMenuAction) -> Bool {
         switch action {
         case .reply, .copy, .forward, .edit, .editCaption, .addCaption, .report: true
         default: false
+        }
+    }
+    
+    /// The frames have no links to messages and no translation (1:6911); pinning and deleting stay for those who may.
+    static func isAllowedInGroup(_ action: TimelineItemMenuAction) -> Bool {
+        switch action {
+        case .copyPermalink, .translate: false
+        default: true
         }
     }
     
@@ -56,7 +64,7 @@ enum SelectMessageMenu {
             if isEditExpired, isEdit(action) {
                 return false
             }
-            return !isDM || isAllowedInDM(action)
+            return isDM ? isAllowedInDM(action) : isAllowedInGroup(action)
         }
     }
     

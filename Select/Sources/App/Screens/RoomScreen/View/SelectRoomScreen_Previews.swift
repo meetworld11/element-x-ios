@@ -20,28 +20,41 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         let room: RoomScreenViewModel
         let timeline: TimelineViewModel
         let composer: ComposerToolbarViewModel
+        var model: SelectRoomModel?
+        var isAttaching = false
     }
     
     static let runtime = {
         let runtime = SelectRuntime()
         // The timeline cells look the hook up globally; in the app `SelectHooks` registers it.
         TimelineItemViewHooks.register(SelectTimelineItemViewHook(runtime: runtime))
+        runtime.cityNames = ["moscow": "Москва"]
         return runtime
     }()
     
     static let ongoingCall = group(groupItems, hasOngoingCall: true)
     static let groupChat = group(groupItems)
+    static let openGroup = group(groupItems, kind: .open)
+    static let knockRequests = group(groupItems, knockRequestCount: 3)
     static let groupReadOnly = group(groupItems, canSendMessage: false)
     static let directChat = direct(directItems)
     static let directReadOnly = direct(directItems, canSendMessage: false)
+    static let directBlocked = direct(directItems, isBlocked: true)
+    static let attachments = {
+        var chat = direct(directItems)
+        chat.isAttaching = true
+        return chat
+    }()
+    
     static let directNew = direct([today, CollapsibleTimelineItem(items: directCreationItems)])
-    static let systemRows = group([today] + stateItems + [endedCall, undecryptable])
-    static let systemRowsCollapsed = group([today, CollapsibleTimelineItem(items: stateItems), endedCall, undecryptable])
+    static let systemRows = group([today] + stateItems + [activeCall, endedCall, undecryptable, waitingForKey])
+    static let systemRowsCollapsed = group([today, CollapsibleTimelineItem(items: manyStateItems), endedCall, undecryptable])
     static let composerText = direct(directItems, composer: .mock(message: "Давай в 21:00, центр"))
     static let composerReply = direct(directItems, composer: composer(message: "Давай в 21:00", mode: replyMode))
     static let composerEdit = direct(editedItems, composer: composer(message: "Ужин в 21:00", mode: editMode))
-    static let mention = group([today, text("Пойду, запишите меня", from: me, at: time(12, 44), properties: read)], composer: mentionComposer)
+    static let mention = group([today, text("Пойду, запишите меня", from: me, at: time(12, 44), properties: groupRead)], powerLevels: mentionPowerLevels, composer: mentionComposer)
     static let voiceRecording = direct(directItems, composer: composer(mode: .recordVoiceMessage(state: recorderState)))
+    static let voiceDraft = direct(directItems, composer: composer(mode: .previewVoiceMessage(state: voiceDraftState, waveform: .data(voiceDraftWaveform), isUploading: false)))
     static let sendStatuses = group(sendStatusItems)
     static let newMessages = direct(newMessagesItems)
     static let keysChanged = direct(directItems, hasNewKeys: true)
@@ -57,6 +70,13 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         screen(groupChat)
             .previewDisplayName("Group")
         
+        screen(openGroup)
+            .previewDisplayName("Open group")
+        
+        screen(knockRequests)
+            .snapshotPreferences(expect: knockRequests.room.context.$viewState.map(\.shouldSeeKnockRequests))
+            .previewDisplayName("Knock requests")
+        
         screen(groupReadOnly)
             .previewDisplayName("Group read-only")
         
@@ -65,6 +85,12 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         
         screen(directReadOnly)
             .previewDisplayName("Direct read-only")
+        
+        screen(directBlocked)
+            .previewDisplayName("Direct blocked")
+        
+        screen(attachments)
+            .previewDisplayName("Attachments")
         
         screen(directNew)
             .previewDisplayName("Direct new")
@@ -91,8 +117,11 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
             .snapshotPreferences(expect: recorderState.$waveformSamples.map { $0.count == recordedSampleCount }, perceptualPrecision: 1)
             .previewDisplayName("Voice recording")
         
+        screen(voiceDraft)
+            .previewDisplayName("Voice draft")
+        
         screen(sendStatuses)
-            .previewLayout(.fixed(width: 402, height: 875))
+            .previewLayout(.fixed(width: 402, height: 940))
             .previewDisplayName("Send statuses")
         
         screen(newMessages)
@@ -127,7 +156,9 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
             SelectRoomScreen(context: chat.room.context,
                              timelineContext: chat.timeline.context,
                              composerContext: chat.composer.context,
-                             runtime: runtime)
+                             runtime: runtime,
+                             model: chat.model,
+                             isAttaching: chat.isAttaching)
         }
     }
     
@@ -135,22 +166,34 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
     
     /// «Ужины в центре»: Ольга is the admin and Игорь a moderator, unless `powerLevels` say otherwise.
     static func group(_ items: [RoomTimelineItemProtocol],
+                      kind: SelectGroupKind = .closed,
                       powerLevels: [String: Int64] = [olga.id: 100, igor.id: 50],
                       hasOngoingCall: Bool = false,
+                      knockRequestCount: Int = 0,
                       canSendMessage: Bool = true,
                       composer: ComposerToolbarViewModel = .mock()) -> Chat {
-        let room = JoinedRoomProxyMock(.init(name: "Ужины в центре",
+        let roomID = UUID().uuidString
+        runtime.knownGroups[roomID] = SelectGroupSummary(groupID: roomID, roomID: roomID, kind: kind, name: "Ужины в центре",
+                                                         cityID: "moscow", memberCount: 1548, myStatus: .joined)
+        let room = JoinedRoomProxyMock(.init(id: roomID,
+                                             name: "Ужины в центре",
                                              avatarURL: .mockMXCAvatar,
                                              hasOngoingCall: hasOngoingCall,
-                                             members: [olga, igor, irina, me].map(member),
+                                             members: [olga, igor, irina, ekaterina, me].map(member),
+                                             knockRequestsState: .loaded((0..<knockRequestCount).map { index in
+                                                 KnockRequestProxyMock(.init(eventID: "$knock\(index)", userID: "@knock\(index):select.test"))
+                                             }),
                                              ownUserID: me.id,
+                                             joinRule: kind == .closed ? .knock : .public,
                                              powerLevelsConfiguration: .init(canUserSendMessage: canSendMessage)))
         (room.infoPublisher.value.powerLevels as? RoomPowerLevelsProxyMock)?.userPowerLevels = powerLevels
-        return chat(in: room, items: items, composer: composer)
+        var chat = chat(in: room, items: items, composer: composer)
+        chat.model = SelectRoomModel(roomID: roomID, runtime: runtime, callParticipantCount: hasOngoingCall ? 12 : 0)
+        return chat
     }
     
     /// The direct chat with Анна.
-    static func direct(_ items: [RoomTimelineItemProtocol], canSendMessage: Bool = true, hasNewKeys: Bool = false, composer: ComposerToolbarViewModel = .mock()) -> Chat {
+    static func direct(_ items: [RoomTimelineItemProtocol], canSendMessage: Bool = true, hasNewKeys: Bool = false, isBlocked: Bool = false, composer: ComposerToolbarViewModel = .mock()) -> Chat {
         let room = JoinedRoomProxyMock(.init(name: anna.displayName,
                                              isDirect: true,
                                              hasOngoingCall: false,
@@ -160,7 +203,17 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         if hasNewKeys {
             room.identityStatusChangesPublisher = CurrentValueSubject([IdentityStatusChange(userId: anna.id, changedTo: .pinViolation)]).asCurrentValuePublisher()
         }
-        return chat(in: room, items: items, composer: composer)
+        var chat = chat(in: room, items: items, composer: composer)
+        chat.model = SelectRoomModel(roomID: room.id, runtime: runtime, blockedUsers: BlockedUsers(userIDsPublisher: .init(isBlocked ? [anna.id] : [])))
+        return chat
+    }
+    
+    struct BlockedUsers: SelectBlockedUsersProtocol {
+        let userIDsPublisher: CurrentValuePublisher<[String]?, Never>
+        
+        func unblock(_ userID: String) async -> Bool {
+            true
+        }
     }
     
     static func chat(in room: JoinedRoomProxyMock, items: [RoomTimelineItemProtocol], composer: ComposerToolbarViewModel) -> Chat {
@@ -201,17 +254,19 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
     static let replyMode = ComposerMode.reply(eventID: "$dinner", replyDetails: reply(to: "Ужин сегодня в 21:00", from: anna), isThread: false)
     static let editMode = ComposerMode.edit(originalEventOrTransactionID: .eventID("$dinner"), type: .default)
     
+    /// The nicks mix the alphabets as in the frame, so that the typed «@ол» matches them.
+    static let mentionPowerLevels: [String: Int64] = ["@ольга_sokolova:select.test": 100, "@олeg_titov:select.test": 50]
     static let mentionComposer = {
         let composer = ComposerToolbarViewModel.mock(message: "Кто идёт, @ол")
-        composer.state.suggestions = [("@olga_sokolova:select.test", "Ольга Соколова"),
-                                      ("@olesya_gromova:select.test", "Олеся Громова"),
-                                      ("@oleg_titov:select.test", "Олег Титов")].map { userID, name in
+        composer.state.suggestions = [("@ольга_sokolova:select.test", "Ольга Соколова"),
+                                      ("@олesya_gromova:select.test", "Олеся Громова"),
+                                      ("@олeg_titov:select.test", "Олег Титов")].map { userID, name in
             SuggestionItem(suggestionType: .user(.init(id: userID, displayName: name, avatarURL: nil)), range: .init(), rawSuggestionText: "ол")
         }
         return composer
     }()
     
-    static let recordedSampleCount = 60
+    static let recordedSampleCount = 300
     /// Goes away after `recordedSampleCount` samples, so the waveform doesn't depend on when the snapshot is taken.
     static var recorder: AudioRecorderMock?
     static let recorderState = {
@@ -234,6 +289,9 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         return state
     }()
     
+    static let voiceDraftWaveform: [Float] = (0..<600).map { [0.2, 0.3, 0.8, 0.2, 0.5, 0.9, 0.7, 0.4, 0.6][$0 / 12 % 9] }
+    static let voiceDraftState = AudioPlayerState(id: .recorderPreview, title: L10n.commonVoiceMessage, duration: 7)
+    
     // MARK: People
     
     static let me = TimelineItemSender(id: "@alice:select.test", displayName: "Алиса")
@@ -252,7 +310,7 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         today,
         text("Ужин сегодня в 21:00, центр. Ресторан на Тверской, стол на 8, есть 3 места.", from: olga, at: time(12, 38)),
         text("Записываю, стол на шестерых можно?", from: igor, at: time(12, 40)),
-        text("Пойду, запишите меня", from: me, at: time(12, 44), properties: read)
+        text("Пойду, запишите меня", from: me, at: time(12, 44), properties: groupRead)
     ]
     
     static let directItems: [RoomTimelineItemProtocol] = [
@@ -267,7 +325,9 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         today,
         text("Привет! Ты в пятницу на ужине в центре?", from: anna, at: time(12, 2)),
         text("Да, записалась. Ужин сегодня в 21:00 — успеешь?", from: me, at: time(12, 5), properties: read),
-        text("Успею, если такси быстрое. Пришли ссылку на бронь", from: anna, at: time(12, 41))
+        text("Успею, если такси быстрое. Пришли ссылку на бронь", from: anna, at: time(12, 41)),
+        // Not in the frame, though it's the message being edited there.
+        text("Ужин в 21:00", id: .event(uniqueID: .init("dinner"), eventOrTransactionID: .eventID("$dinner")), from: me, at: time(12, 43), properties: read)
     ]
     
     static let newMessagesItems: [RoomTimelineItemProtocol] = directItems.dropLast() + [
@@ -297,7 +357,16 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
     static let endedCall = CallNotificationRoomTimelineItem(id: .randomEvent, timestamp: time(12, 30), sender: olga, isDM: false, isVoiceCall: false,
                                                             callState: .tombstoned(isDeclinedByMe: false, isDeclined: false))
     
-    static let undecryptable = EncryptedRoomTimelineItem(id: .randomEvent, body: "", encryptionType: .unknown, timestamp: time(12, 38), isOutgoing: false,
+    static let activeCall = CallNotificationRoomTimelineItem(id: .randomEvent, timestamp: time(12, 20), sender: olga, isDM: false, isVoiceCall: false,
+                                                             callState: .active(activeMembers: (1...12).map { "@member\($0):select.test" }, isJoined: false, callStartTimestamp: nil))
+    
+    /// More than the timeline shows in a row, so they collapse.
+    static let manyStateItems = stateItems + (1...5).map { state(L10n.stateEventRoomJoin("Участница \($0)"), by: irina) }
+    
+    static let undecryptable = EncryptedRoomTimelineItem(id: .randomEvent, body: "", encryptionType: .megolmV1AesSha2(sessionID: "", cause: .insecureDevice),
+                                                         timestamp: time(12, 38), isOutgoing: false, isEditable: false, canBeRepliedTo: false, sender: igor)
+    
+    static let waitingForKey = EncryptedRoomTimelineItem(id: .randomEvent, body: "", encryptionType: .unknown, timestamp: time(12, 38), isOutgoing: false,
                                                          isEditable: false, canBeRepliedTo: false, sender: igor)
     
     static let sendStatusItems: [RoomTimelineItemProtocol] = [
@@ -349,7 +418,7 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
                                reactions: [reaction("👍", from: [olga, irina, anna, ekaterina]), reaction("😍", from: [me, olga]), reaction("😂", from: [irina])])),
         text("Ресторан на Тверской, стол на 8, есть 3 места.", from: me, at: time(12, 44),
              properties: .init(reactions: [reaction("🔥", from: [olga, igor, irina]), reaction("👍", from: [olga, igor])],
-                               orderedReadReceipts: read.orderedReadReceipts))
+                               orderedReadReceipts: groupRead.orderedReadReceipts))
     ]
     
     static let longItems: [RoomTimelineItemProtocol] = [
@@ -385,6 +454,8 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
     
     /// Someone has read the message: the check marks of one's own.
     static let read = RoomTimelineItemProperties(orderedReadReceipts: [.init(userID: anna.id, formattedTimestamp: nil)])
+    /// Анна isn't in the group.
+    static let groupRead = RoomTimelineItemProperties(orderedReadReceipts: [.init(userID: olga.id, formattedTimestamp: nil)])
     
     static func reply(to body: String, from sender: TimelineItemSender) -> TimelineItemReplyDetails {
         .loaded(sender: sender, eventID: "$dinner", eventContent: .message(.text(.init(body: body))))
@@ -394,9 +465,9 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
         AggregatedReaction(accountOwnerID: me.id, key: key, senders: senders.map { ReactionSender(id: $0.id, timestamp: .mock) })
     }
     
-    static func text(_ body: String, from sender: TimelineItemSender, at timestamp: Date, shouldBoost: Bool = false,
+    static func text(_ body: String, id: TimelineItemIdentifier = .randomEvent, from sender: TimelineItemSender, at timestamp: Date, shouldBoost: Bool = false,
                      properties: RoomTimelineItemProperties = .init()) -> TextRoomTimelineItem {
-        TextRoomTimelineItem(id: .randomEvent, timestamp: timestamp, isOutgoing: sender == me, isEditable: sender == me, canBeRepliedTo: true,
+        TextRoomTimelineItem(id: id, timestamp: timestamp, isOutgoing: sender == me, isEditable: sender == me, canBeRepliedTo: true,
                              shouldBoost: shouldBoost, sender: sender, content: .init(body: body), properties: properties)
     }
     

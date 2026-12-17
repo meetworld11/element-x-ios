@@ -14,6 +14,11 @@ struct SelectGalleryLayout: Equatable {
     /// The number on the last tile: the items that aren't visible and the one under it.
     let overflowCount: Int
     
+    /// Files among the photos make the album a list.
+    static func isGrid(_ items: [GalleryItem]) -> Bool {
+        items.allSatisfy { $0.isImage || $0.isVideo }
+    }
+    
     init(itemCount: Int) {
         let visibleCount = min(itemCount, Self.maxVisibleCount)
         let columnCount = visibleCount == 4 ? 2 : min(visibleCount, 3)

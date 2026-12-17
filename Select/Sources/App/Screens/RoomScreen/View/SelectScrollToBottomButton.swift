@@ -13,7 +13,7 @@ struct SelectScrollToBottomButton: View {
     
     var body: some View {
         Button(action: action) {
-            SelectIconView(.arrowUp, size: 20)
+            SelectIconView(.arrowUpBold, size: 20)
                 .rotationEffect(.degrees(180))
                 .foregroundStyle(.select.textOnBadge)
                 .padding(Spacing.s8)
@@ -42,7 +42,8 @@ struct SelectScrollToBottomButton: View {
             .fixedSize()
             // The button keeps its size, so a larger number would cover the arrow; VoiceOver reads it as the value.
             .dynamicTypeSize(...DynamicTypeSize.large)
-            .offset(x: Spacing.s8, y: -Spacing.s8)
+            // «99+» is wide enough to reach the arrow, so it sits higher.
+            .offset(x: Spacing.s4, y: newMessagesCount > 99 ? -Spacing.s10 : -Spacing.s4)
     }
 }
 

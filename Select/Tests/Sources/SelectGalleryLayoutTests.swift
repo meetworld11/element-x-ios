@@ -24,4 +24,10 @@ struct SelectGalleryLayoutTests {
         #expect(layout.rows.last == 6..<9)
         #expect(layout.overflowCount == 4)
     }
+    
+    @Test("Files among the photos make the album a list")
+    func grid() {
+        #expect(SelectGalleryLayout.isGrid([.mockImage(index: 0), .mockVideo(index: 1)]))
+        #expect(!SelectGalleryLayout.isGrid([.mockImage(index: 0), .mockFile(index: 1, filename: "Меню.pdf")]))
+    }
 }

@@ -17,14 +17,32 @@ struct SelectRoomScreen: View {
     let composerContext: ComposerToolbarViewModel.Context
     let runtime: SelectRuntime
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var model: SelectRoomModel
     @State private var newMessages = SelectNewMessagesCounter()
+    @State private var isAttaching: Bool
+    
+    /// `blockedUsers` is `nil` without a session. `model` and `isAttaching` are for previews.
+    init(context: RoomScreenViewModelType.Context,
+         timelineContext: TimelineViewModelType.Context,
+         composerContext: ComposerToolbarViewModel.Context,
+         runtime: SelectRuntime,
+         blockedUsers: SelectBlockedUsersProtocol? = nil,
+         model: SelectRoomModel? = nil,
+         isAttaching: Bool = false) {
+        self.context = context
+        self.timelineContext = timelineContext
+        self.composerContext = composerContext
+        self.runtime = runtime
+        _model = State(initialValue: model ?? SelectRoomModel(roomID: timelineContext.viewState.roomID, runtime: runtime, blockedUsers: blockedUsers))
+        _isAttaching = State(initialValue: isAttaching)
+    }
     
     var body: some View {
         TimelineView(timelineContext: timelineContext)
             .environment(\.selectTimelineBackground, true)
+            .overlay { timelineOverlay }
             .overlay(alignment: .bottomTrailing) {
-                if timelineContext.viewState.shouldShowScrollToBottomButton {
+                if timelineContext.viewState.shouldShowScrollToBottomButton, !isAttaching {
                     SelectScrollToBottomButton(newMessagesCount: newMessages.count) {
                         timelineContext.send(viewAction: .scrollToBottom)
                     }
@@ -33,49 +51,26 @@ struct SelectRoomScreen: View {
                 }
             }
             .background(Color.select.bgTimeline.ignoresSafeArea())
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    if let details = context.viewState.footerDetails {
-                        identityWarning(SelectIdentityWarning(details))
-                    }
-                    if context.viewState.hasOngoingCall {
-                        ongoingCall
-                    }
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if context.viewState.canSendMessage {
-                    // The reply header inside the composer is upstream's and reads the timeline context.
-                    SelectComposerToolbar(context: composerContext, ownUserID: runtime.sessionContext?.userID ?? "")
-                        .environmentObject(timelineContext)
-                        .environment(\.timelineContext, timelineContext)
-                        .environment(\.shouldAutomaticallyLoadImages, !timelineContext.viewState.hideTimelineMedia)
-                }
-            }
+            .safeAreaInset(edge: .top, spacing: 0) { banners }
+            .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+            .overlay(alignment: .top) { SelectDivider() }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
+            .toolbarBackground(Color.select.bgCard, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    header
-                }
-                if context.viewState.shouldShowCallButton {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            context.send(viewAction: .displayCall(isVoiceCall: false))
-                        } label: {
-                            SelectIconView(.videoCamera, size: 24)
-                                .foregroundStyle(.select.accent)
-                        }
-                        .accessibilityLabel(SL10n.a11yVideoCall)
-                        .accessibilityIdentifier(SelectA11yIdentifiers.roomCall)
-                    }
-                }
-            }
+            .toolbarRole(RoomHeaderView.toolbarRole)
+            .fixesTitleViewOnCancelledPop()
+            .toolbar { toolbar }
             .alert(item: $context.alertInfo)
             .timelineMediaPreview(viewModel: $context.mediaPreviewViewModel)
             .onChange(of: timelineContext.viewState.timelineState.itemViewStates.last?.id, initial: true) { updateNewMessages() }
             .onChange(of: timelineContext.viewState.isAtBottomAndLive) { updateNewMessages() }
+            .task { await model.observeRoom() }
+            .task { await model.observeBlockedUsers() }
+            .task(id: context.viewState.isDM) {
+                if !context.viewState.isDM {
+                    await model.loadGroup(named: context.viewState.roomTitle)
+                }
+            }
             .sheet(item: reportTarget) { target in
                 if let apiClient = runtime.sessionContext?.apiClient {
                     SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
@@ -86,87 +81,164 @@ struct SelectRoomScreen: View {
             }
     }
     
+    // MARK: Timeline
+    
+    @ViewBuilder
+    private var timelineOverlay: some View {
+        if isAttaching {
+            Color.select.bgTimeline.opacity(0.6)
+                .onTapGesture { isAttaching = false }
+                .accessibilityHidden(true)
+        } else if timelineContext.viewState.isSelectChatEmpty, restriction == nil {
+            Text(SL10n.screenSelectRoomFirstMessage)
+                .font(.select.body)
+                .foregroundStyle(.select.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Spacing.s16)
+                .allowsHitTesting(false)
+        }
+    }
+    
+    // MARK: Banners
+    
+    private var banners: some View {
+        VStack(spacing: 0) {
+            if let partnerID, isPartnerBlocked {
+                SelectBlockedBanner { unblock(partnerID) }
+                    .disabled(model.isUnblocking)
+                    .background(Color.select.bgTimeline)
+            }
+            if let details = context.viewState.footerDetails {
+                identityWarning(SelectIdentityWarning(details))
+            }
+            if context.viewState.shouldSeeKnockRequests {
+                SelectKnockRequestsBanner(count: context.viewState.displayedKnockRequests.count) {
+                    context.send(viewAction: .viewKnockRequests)
+                }
+            }
+            if context.viewState.hasOngoingCall {
+                SelectOngoingCallBanner(participantCount: model.callParticipantCount, onJoin: joinCall)
+            }
+        }
+    }
+    
     /// Someone's encryption keys changed. The banner's colour is translucent, and messages scroll under it.
     private func identityWarning(_ warning: SelectIdentityWarning) -> some View {
         SelectWarningBanner(text: warning.text, action: .init(title: warning.actionTitle) {
             context.send(viewAction: .footerViewAction(warning.action))
         })
-        .background(Color.select.bgScreen)
+        .background(Color.select.bgTimeline)
     }
     
-    /// The call in progress (Figma «Группа: идёт звонок»): joining it opens Element Call.
-    private var ongoingCall: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-        return layout {
-            Text(SL10n.screenSelectRoomOngoingCallTitle)
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if context.viewState.canJoinCall {
-                Button(SL10n.actionSelectJoinCall) {
-                    context.send(viewAction: .displayCall(isVoiceCall: false))
-                }
-                .buttonStyle(.select(size: .capsule))
-                .accessibilityIdentifier(SelectA11yIdentifiers.roomJoinCall)
+    private var partnerID: String? {
+        timelineContext.viewState.selectPartnerID
+    }
+    
+    private var isPartnerBlocked: Bool {
+        partnerID.map(model.blockedUserIDs.contains) ?? false
+    }
+    
+    private func unblock(_ userID: String) {
+        Task {
+            if await !model.unblock(userID) {
+                context.alertInfo = .init(id: .unknown, title: L10n.commonError)
             }
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12)
-        .selectCard()
-        .selectShadow(SelectShadow.small)
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s8)
     }
     
-    private var reportTarget: Binding<SelectReportTarget?> {
-        Binding { runtime.reportTarget } set: { runtime.reportTarget = $0 }
+    private var joinCall: (() -> Void)? {
+        guard context.viewState.canJoinCall, !context.viewState.isParticipatingInOngoingCall else { return nil }
+        return { startCall() }
     }
     
+    // MARK: Composer
+    
+    @ViewBuilder
+    private var composer: some View {
+        if let restriction {
+            SelectComposerNotice(title: restriction.title, text: restriction.text)
+        } else {
+            SelectComposerToolbar(context: composerContext,
+                                  timelineContext: timelineContext,
+                                  isAttaching: $isAttaching,
+                                  ownUserID: timelineContext.viewState.ownUserID,
+                                  isOpenGroup: !context.viewState.isDM && model.group?.kind == .open,
+                                  role: role)
+                // The mentions in the text field read it.
+                .environment(\.timelineContext, timelineContext)
+        }
+    }
+    
+    private var restriction: SelectComposerRestriction? {
+        SelectComposerRestriction(canSendMessage: context.viewState.canSendMessage, isDM: context.viewState.isDM, isPartnerBlocked: isPartnerBlocked)
+    }
+    
+    private func role(of userID: String) -> SelectRoleBadge.Role? {
+        guard !context.viewState.isDM else { return nil }
+        return SelectWritePrivately.role(powerLevel: runtime.roomPowerLevels[timelineContext.viewState.roomID]?[userID],
+                                         platformRole: runtime.senderRoles.roles[userID])
+    }
+    
+    // MARK: Header
+    
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            header
+        }
+        if context.viewState.shouldShowCallButton, restriction != .directChat {
+            ToolbarItem(placement: .primaryAction) {
+                Button(action: startCall) {
+                    SelectIconView(.videoCamera, size: 24)
+                        .foregroundStyle(.select.accent)
+                }
+                .accessibilityLabel(SL10n.a11yVideoCall)
+                .accessibilityIdentifier(SelectA11yIdentifiers.roomCall)
+            }
+        }
+    }
+    
+    /// At the leading edge, as in `RoomHeaderView`: the toolbar role does it from iOS 26, before it the title fills the bar.
+    @ViewBuilder
     private var header: some View {
+        if #available(iOS 26.0, *) {
+            headerButton
+        } else {
+            headerButton
+                .frame(idealWidth: .greatestFiniteMagnitude, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+    
+    private var headerButton: some View {
         Button {
             context.send(viewAction: .displayRoomDetails)
         } label: {
-            HStack(spacing: Spacing.s8) {
-                SelectRemoteImage(url: context.viewState.roomAvatar.selectURL, name: context.viewState.roomTitle, mediaProvider: context.mediaProvider,
-                                  width: 40, height: 40, cornerRadius: Radius.avatarSmall)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(context.viewState.roomTitle)
-                        .font(.select.bodyEmphasis)
-                        .foregroundStyle(.select.textPrimary)
-                        .lineLimit(1)
-                    if context.viewState.hasOngoingCall {
-                        Label(SL10n.screenSelectRoomOngoingCall, systemImage: "circle.fill")
-                            .labelStyle(OngoingCallLabelStyle())
-                            .font(.select.caption)
-                            .foregroundStyle(.select.accent)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                }
-                if context.viewState.isDM {
-                    SelectIconView(.lock, size: 14, accessibilityLabel: SL10n.a11ySelectEncrypted)
-                        .foregroundStyle(.select.accent)
-                }
-            }
+            SelectRoomHeader(title: context.viewState.roomTitle,
+                             avatarURL: context.viewState.roomAvatar.selectURL,
+                             mediaProvider: context.mediaProvider,
+                             subtitle: context.viewState.isDM ? nil : model.groupSubtitle(hasBot: hasBot),
+                             hasOngoingCall: context.viewState.hasOngoingCall,
+                             isDirect: context.viewState.isDM)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(SelectA11yIdentifiers.roomHeader)
     }
     
+    private var hasBot: Bool {
+        timelineContext.viewState.members[SelectBot.userID(onServerOf: timelineContext.viewState.ownUserID)] != nil
+    }
+    
+    // MARK: Actions
+    
+    private var reportTarget: Binding<SelectReportTarget?> {
+        Binding { runtime.reportTarget } set: { runtime.reportTarget = $0 }
+    }
+    
+    private func startCall() {
+        context.send(viewAction: .displayCall(isVoiceCall: false))
+    }
+    
     private func updateNewMessages() {
         newMessages.update(with: timelineContext.viewState.timelineState, isAtBottom: timelineContext.viewState.isAtBottomAndLive)
-    }
-}
-
-/// A small dot before the call text.
-private struct OngoingCallLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Spacing.s4) {
-            configuration.icon
-                .imageScale(.small)
-                .scaleEffect(0.5)
-                .accessibilityHidden(true)
-            configuration.title
-        }
     }
 }

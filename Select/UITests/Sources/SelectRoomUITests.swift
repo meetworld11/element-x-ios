@@ -136,14 +136,19 @@ final class SelectRoomUITests: XCTestCase {
         pill.tap()
         XCTAssertFalse(pill.waitForExistence(timeout: 2), "The reaction is gone")
         
-        // Forwarding isn't covered here yet: on the UI mocks its screen doesn't open from the menu (open issue).
+        // Forward: upstream's screen opens with the chats to send to.
+        app.staticTexts["Да, буду в 19:30"].press(forDuration: 1.2)
+        app.buttons["Переслать"].tap()
+        let forward = app.navigationBars.buttons["Отправить"]
+        XCTAssertTrue(forward.waitForExistence(timeout: 10))
+        XCTAssertFalse(forward.isEnabled, "No chat is picked")
     }
     
     func testCallEntry() async throws {
         let app = SelectApplication.launch(.callEntry)
         let join = app.buttons[SelectA11yIdentifiers.roomJoinCall]
         XCTAssertTrue(join.waitForExistence(timeout: 30), "The call in progress shows above the timeline")
-        XCTAssertTrue(app.staticTexts["Идёт звонок · Присоединиться"].exists)
+        XCTAssertTrue(app.staticTexts["Идёт звонок"].exists)
         XCTAssertTrue(app.buttons[SelectA11yIdentifiers.roomCall].exists)
         try await app.assertScreenshot(step: 1)
         
