@@ -1,12 +1,12 @@
 #!/bin/bash
 # The single entry point for Select tests (plan D5). Exit code 0 only when everything passed.
 #
-#   test.sh fast [--record] [--coverage]   unit + snapshot tests, Select/Tools tests, lint, test matrix (gate of every step)
+#   test.sh fast [--record] [--coverage]   unit + snapshot tests, Select/Tools tests, lint, test matrix, Figma frames (gate of every step)
 #   test.sh ui [--scenario X] [--record]   SelectUITests (1 retry) + SelectAccessibilityTests; --scenario runs one UI scenario
 #   test.sh fork [--strict]                upstream edits registry, untouched upstream generated files, tag freshness
 #   test.sh upstream                       upstream unit + preview tests and AppLockTests, built without Select
 #   test.sh e2e                            SelectE2ETests against the running stand (Select/TestEnv/docker-compose.yml)
-#   test.sh all [--with-e2e]               fast + strict matrix + ui + fork --strict + upstream (+ e2e)
+#   test.sh all [--with-e2e]               fast + strict matrix and Figma frames + ui + fork --strict + upstream (+ e2e)
 #
 # Overrides for the self-check (AC-T1): TEST_SH_UPSTREAM_CMD replaces the upstream unit test command;
 # TEST_RUNNER_SELECT_TEST_SELFCHECK=1 enables a failing self-check test in the unit and UI suites;
@@ -155,6 +155,9 @@ level_fast() {
 
     section "Матрица тестов"
     select_tools check-test-matrix || fail "check-test-matrix"
+
+    section "Кадры Figma (AC-C1)"
+    select_tools figma-coverage-check || fail "figma-coverage-check"
 
     section "Свежесть тега"
     check_tag_freshness
@@ -325,6 +328,7 @@ level_all() {
     local status=0
     "$SELF" fast || status=1
     (section "Матрица тестов (--strict)"; select_tools check-test-matrix --strict) || { status=1; fail "check-test-matrix --strict"; }
+    (section "Кадры Figma (--strict)"; select_tools figma-coverage-check --strict) || { status=1; fail "figma-coverage-check --strict"; }
     "$SELF" ui || status=1
     "$SELF" fork --strict || status=1
     "$SELF" upstream || status=1

@@ -14,6 +14,7 @@ let package = Package(
         .executable(name: "drift-report", targets: ["DriftReport"]),
         .executable(name: "generate-replaced-views", targets: ["GenerateReplacedViews"]),
         .executable(name: "check-test-matrix", targets: ["CheckTestMatrix"]),
+        .executable(name: "figma-coverage-check", targets: ["FigmaCoverageCheck"]),
         .executable(name: "coverage-report", targets: ["CoverageReport"]),
         .executable(name: "generate-tokens", targets: ["GenerateTokens"]),
         .executable(name: "generate-contract-examples", targets: ["GenerateContractExamples"])
@@ -39,6 +40,9 @@ let package = Package(
                           dependencies: ["SelectToolsKit",
                                          .product(name: "ArgumentParser", package: "swift-argument-parser")]),
         .executableTarget(name: "CheckTestMatrix",
+                          dependencies: ["SelectToolsKit",
+                                         .product(name: "ArgumentParser", package: "swift-argument-parser")]),
+        .executableTarget(name: "FigmaCoverageCheck",
                           dependencies: ["SelectToolsKit",
                                          .product(name: "ArgumentParser", package: "swift-argument-parser")]),
         .executableTarget(name: "CoverageReport",

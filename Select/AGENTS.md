@@ -32,7 +32,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `replaced-views.yml` | заменённые upstream-View → `SelectReplacedViews.expectedTypes`, `drift-report` |
 | `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, `sync-contract.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
 | `Sync/` | отчёты синков `<tag>.md` |
-| `Docs/` | спайки, дизайн-документы; копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
+| `Docs/` | спайки, дизайн-документы; `figma-coverage.md` — кадр Figma → View → превью → статус сверки (AC-C1); копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
 | `TestEnv/` | стенд e2e: `docker-compose.yml` (стенд из `$SELECT_SERVER_DIR`), копия `test-api.yaml` (маршруты `/test/*`) |
 | `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
 | `Tools/LintFixtures/View/` | фикстура правил токенов SwiftLint (не компилируется) |
@@ -56,7 +56,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 
 - **Строки:** `SL10n` из `Resources/*/Select.strings`, не `Untranslated.strings` и не Localazy. Таблица названа `Select`, а не `Localizable`, иначе файл совпадёт по имени с upstream в бандле.
 - **Заголовок файла:** `Copyright 2026 Select`, `SPDX-License-Identifier: AGPL-3.0-only` (лицензия — решение юриста до релиза).
-- **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`. Экран рисуется 402 × 874, как кадры Figma, с безопасной зоной 56 сверху и 32 снизу; более высокий кадр — `.previewLayout(.fixed(width: 402, height: …))` у превью. Окно экрана одно на все варианты и привязано к сцене: иначе `NavigationStack` держит тему и размер шрифта первого снимка и оставляет место под крупный заголовок.
+- **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`. Экран рисуется 402 × 874, как кадры Figma, с безопасной зоной 56 сверху и 32 снизу; более высокий кадр — `.previewLayout(.fixed(width: 402, height: …))` у превью. Каждый вариант — новое значение превью в новом окне с нужной темой и размером шрифта: `NavigationStack` из того же значения держит traits первого снимка, а смена размера на открытом экране не перестраивает строки, которые читают его в замыкании. Окно привязано к сцене, иначе под скрытой панелью остаётся место для крупного заголовка.
 - **Эталоны снимков** — Git LFS через вложенный `Select/.gitattributes`; корневой `.gitattributes` не трогаем.
 
 ## Дизайн-система
@@ -113,12 +113,12 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 
 | Уровень | Что | Когда |
 |---|---|---|
-| `fast` | lock контракта, `SelectUnitTests` (+ отчёт покрытия), `SelectPreviewTests`, `swift test` пакета проверок, SwiftLint, SwiftFormat, `check-test-matrix`, свежесть тега | гейт каждого шага |
+| `fast` | lock контракта, `SelectUnitTests` (+ отчёт покрытия), `SelectPreviewTests`, `swift test` пакета проверок, SwiftLint, SwiftFormat, `check-test-matrix`, `figma-coverage-check`, свежесть тега | гейт каждого шага |
 | `ui [--scenario X]` | `SelectUITests` (1 повтор) + `SelectAccessibilityTests` | гейт подфазы P4.x; в PR экрана — `--scenario` |
 | `fork [--strict]` | `check-upstream-edits`, генераты upstream не изменены (AC-F7), свежесть тега (AC-F6) | pre-push, после синка |
 | `upstream` | upstream-проект без Select и бренда: `tools ci unit-tests` + `UITests/AppLockTests`; потом проект Select возвращается | после синка |
 | `e2e` | `seed.py`, симулятор с CA стенда, `SelectE2ETests`; без стенда — «стенд не поднят», код ≠ 0 | перед релизом |
-| `all [--with-e2e]` | всё выше, матрица `--strict` | перед релизом |
+| `all [--with-e2e]` | всё выше, матрица и кадры Figma `--strict` | перед релизом |
 
 - Замер 2026-12-14 (Mac, 10 ядер, 24 ГБ; сборка в основном инкрементальная): `fast` — 8 мин (477 с), `ui` — 5 мин (293 с), `upstream` — 17,5 мин (1054 с, включая пересборку upstream-проекта; после него `bootstrap.sh generate` возвращает проект Select, и следующая сборка Select снова полная), `fork` — 3 с.
 - `--record` пишет эталоны (`RECORD_FAILURES=true`); без него отсутствующий эталон — падение. `--coverage` — покрытие по файлам. Порог покрытия 80% обязателен с P3.2 (`Tests/coverage.yml`, `enforce: true`).
@@ -126,8 +126,9 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Корень тестов: `Application.init` спрашивает `AppHooks().makeTestsAppCoordinator(appDelegate:)` (upstream-style `TestsAppCoordinatorHook.swift`). `UI_TESTS_SCREEN=select:<scenario>` → `SelectUITestsAppCoordinator` на настоящем `RootFlowCoordinator` с моками; Select-имя превью в `ACCESSIBILITY_VIEW` → `SelectAccessibilityTestsAppCoordinator`. Остальное — путь upstream; в Release — всегда upstream.
 - Бэкенд сценария — `SelectUITestsAppCoordinator.makeAPIClient(for:)`: `SelectAPIClientMock(.existingUser)` плюс замыкания сценария. Корневые сценарии входа стартуют с `handleAppRoute(.authentication)`; JWT-вход подменяет сессию заполненным `UserSessionMock` через `addNewSessionClosure`.
 - UI-тесты печатают номер по одной цифре (`typeSlowly`): поле переформатирует номер после каждой цифры, быстрый `typeText` теряет символы. Экраны с тикающим таймером проверяются элементами, без снимка.
-- Харнесс превью держит `ImageRenderer` до конца теста, как upstream: освобождённый сразу, он снимает `onAppear`/фокус вне обновления, и SwiftUI падает (`no current update to enqueue action to`). Backend в UI-тестах — `SelectAPIClientMock(.existingUser)`. Тему Select корни UI и accessibility-тестов и `SelectPreviewTests` применяют сами (`SelectTheme.apply()`).
+- `ImageRenderer` харнесса перед освобождением рисует пустой View: освобождённый с экраном внутри, он снимает `onAppear`/фокус вне обновления, и SwiftUI падает (`no current update to enqueue action to`). Backend в UI-тестах — `SelectAPIClientMock(.existingUser)`. Тему Select корни UI и accessibility-тестов и `SelectPreviewTests` применяют сами (`SelectTheme.apply()`).
 - `setUp()` в хостах тестов не вызывается: тема и замены Select не попадают в upstream-тесты. Тест, вызвавший `setUp()` или корень тестов, сбрасывает `ScreenViewHooks.reset()` и `SelectTheme.reset()`.
+- Кадр Figma: строка в `Docs/figma-coverage.md`. `done` — только после сверки снимка с кадром отдельным проходом: снимок сравнивает экран с нашим же кодом, а не с макетом. Превью кадра — с его текстами и данными; состояния, которого нет в приложении, в превью не рисуем — причина в таблице.
 - Новый экран: строка в `Tests/test-matrix.yml` (`unit`/`previews`/`ui` или `n/a: <причина>`). Новый обязательный сценарий: `case` в `SelectUITestsScenario`, `test<Scenario>` в `UITests/Sources`, строка в `required_scenarios`.
 - Самопроверка `test.sh` (AC-T1): `swift test --package-path Select/Tools` (fork/upstream/e2e на фикстурах); `TEST_RUNNER_SELECT_TEST_SELFCHECK=1 test.sh fast` и `… ui --scenario selfCheck` должны упасть.
 
