@@ -12,6 +12,8 @@ struct SelectChatListRow: Identifiable, Equatable {
     let room: HomeScreenRoom
     let isPinned: Bool
     let isMuted: Bool
+    /// `nil` for a direct chat and for a group the catalogue doesn't have.
+    let groupType: SelectChatGroupType?
     
     var id: String {
         room.id
@@ -19,7 +21,7 @@ struct SelectChatListRow: Identifiable, Equatable {
 }
 
 /// The Select part of the chat list: pinned chats first, «Скрыть» locally, pin and mute shown before the server
-/// confirms them (the upstream list catches up through the room list).
+/// confirms them (the upstream list catches up through the room list), and the groups of one city.
 @Observable
 final class SelectChatListModel {
     /// The `UserDefaults` suite of the chat list, cleared by the UI test root before each scenario.
@@ -34,6 +36,13 @@ final class SelectChatListModel {
     private var pinnedOverrides: [String: Bool] = [:]
     private var mutedOverrides: [String: Bool] = [:]
     
+    @ObservationIgnored private var hasLoadedGroups = false
+    @ObservationIgnored private var isLoadingGroups = false
+    /// The new groups that came while the catalogue was loading.
+    @ObservationIgnored private var waitingRoomIDs: Set<String> = []
+    /// The groups the catalogue was already asked for.
+    @ObservationIgnored private var requestedRoomIDs: Set<String> = []
+    
     init(userID: String,
          userDefaults: UserDefaults = UserDefaults(suiteName: SelectChatListModel.suiteName) ?? .standard,
          notificationSettings: NotificationSettingsProxyProtocol?) {
@@ -43,17 +52,44 @@ final class SelectChatListModel {
         hiddenRooms = userDefaults.dictionary(forKey: hiddenRoomsKey) as? [String: String] ?? [:]
     }
     
-    /// The visible chats, pinned ones first. A search shows every match in one list, hidden chats included.
-    func sections(of rooms: [HomeScreenRoom], isSearching: Bool = false) -> (pinned: [SelectChatListRow], others: [SelectChatListRow]) {
+    /// The visible chats, pinned ones first. A search shows every match in one list, hidden chats and other cities included.
+    ///
+    /// `cityID` leaves the groups of one city, by `groups`. Direct chats are in every city, and so is a group whose city
+    /// isn't known: its messages must not disappear.
+    func sections(of rooms: [HomeScreenRoom],
+                  isSearching: Bool = false,
+                  cityID: String? = nil,
+                  groups: [String: SelectGroupSummary] = [:]) -> (pinned: [SelectChatListRow], others: [SelectChatListRow]) {
         let rows = rooms
-            .filter { room in isSearching || (hiddenRooms[room.id].map { $0 != Self.fingerprint(of: room) } ?? true) }
+            .filter { room in isSearching || (!isHidden(room) && Self.isRoom(room, in: cityID, groups: groups)) }
             .map { room in
                 SelectChatListRow(room: room,
                                   isPinned: pinnedOverrides[room.id] ?? room.isFavourite,
-                                  isMuted: mutedOverrides[room.id] ?? room.badges.isMuteShown)
+                                  isMuted: mutedOverrides[room.id] ?? room.badges.isMuteShown,
+                                  groupType: room.isDirect ? nil : groups[room.id].map { $0.kind == .open ? .open : .closed })
             }
         guard !isSearching else { return ([], rows) }
         return (rows.filter(\.isPinned), rows.filter { !$0.isPinned })
+    }
+    
+    /// Fills the runtime's known groups from the catalogue: when the chats open, until it succeeds, then once for every
+    /// new group among `rooms` that isn't known.
+    func loadGroups(for rooms: [HomeScreenRoom], runtime: SelectRuntime, isAppearing: Bool = false) async {
+        guard let session = runtime.sessionContext else { return }
+        let newRoomIDs = Set(rooms.filter { $0.type != .placeholder && !$0.isDirect && runtime.knownGroups[$0.id] == nil }.map(\.id))
+            .subtracting(requestedRoomIDs)
+        guard !newRoomIDs.isEmpty || (isAppearing && !hasLoadedGroups) else { return }
+        waitingRoomIDs.formUnion(newRoomIDs)
+        guard !isLoadingGroups else { return }
+        
+        isLoadingGroups = true
+        defer { isLoadingGroups = false }
+        repeat {
+            requestedRoomIDs.formUnion(waitingRoomIDs)
+            waitingRoomIDs = []
+            hasLoadedGroups = await loadCatalogue(session: session, runtime: runtime)
+            waitingRoomIDs = waitingRoomIDs.filter { runtime.knownGroups[$0] == nil }
+        } while !waitingRoomIDs.isEmpty
     }
     
     /// Pinning is the upstream favourite: the caller sends `.markRoomAsFavourite`.
@@ -80,6 +116,37 @@ final class SelectChatListModel {
         userDefaults.set(hiddenRooms, forKey: hiddenRoomsKey)
     }
     
+    /// Every page of `GET /groups`, for all cities; `false` when one of them failed.
+    private func loadCatalogue(session: SelectSessionContext, runtime: SelectRuntime) async -> Bool {
+        var loadedRoomIDs: Set<String> = []
+        var cursor: String?
+        repeat {
+            switch await session.apiClient.groups(cityID: nil, query: nil, cursor: cursor, limit: 100) {
+            case .success(let page):
+                // Signed out while it was loading.
+                guard runtime.sessionContext?.userID == session.userID else { return false }
+                let groups = Dictionary(page.groups.map { ($0.roomID, $0) }) { first, _ in first }
+                runtime.knownGroups.merge(groups) { _, new in new }
+                // A page that repeats the earlier ones is the end, whatever its cursor says.
+                cursor = loadedRoomIDs.isSuperset(of: groups.keys) ? nil : page.nextCursor
+                loadedRoomIDs.formUnion(groups.keys)
+            case .failure(let error):
+                MXLog.error("Failed loading the groups of the chat list: \(error)")
+                return false
+            }
+        } while cursor != nil
+        return true
+    }
+    
+    private func isHidden(_ room: HomeScreenRoom) -> Bool {
+        hiddenRooms[room.id] == Self.fingerprint(of: room)
+    }
+    
+    private static func isRoom(_ room: HomeScreenRoom, in cityID: String?, groups: [String: SelectGroupSummary]) -> Bool {
+        guard let cityID, !room.isDirect, let group = groups[room.id] else { return true }
+        return group.cityID == cityID
+    }
+    
     /// What changes when a chat gets a new message.
     private static func fingerprint(of room: HomeScreenRoom) -> String {
         "\(room.timestamp ?? "")|\(room.lastMessage.map { String($0.characters) } ?? "")"
@@ -99,8 +166,15 @@ struct SelectVisibleRows {
     }
     
     /// The range from the first to the last visible room in `rooms`; `nil` when none is visible.
-    func range(in rooms: [HomeScreenRoom]) -> Range<Int>? {
+    ///
+    /// With a city chosen it reaches the end of `rooms`, so all the pages load: few rows may be left of each one, and the
+    /// end of the list on screen says nothing about the upstream list. A range that starts at the top and ends earlier
+    /// would also take the list back to its first page.
+    func range(in rooms: [HomeScreenRoom], isFilteredByCity: Bool = false) -> Range<Int>? {
         let indices = rooms.indices.filter { ids.contains(rooms[$0].id) }
+        if isFilteredByCity {
+            return rooms.isEmpty ? nil : (indices.first ?? 0)..<rooms.count
+        }
         guard let first = indices.first, let last = indices.last else { return nil }
         return first..<last + 1
     }

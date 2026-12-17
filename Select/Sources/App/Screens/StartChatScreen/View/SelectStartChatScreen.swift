@@ -6,177 +6,362 @@
 
 import SwiftUI
 
-/// Replaces the upstream `StartChatScreen` with «Новый чат»; opening or creating the DM stays upstream.
+/// Replaces the upstream `StartChatScreen` with «Новый чат» (Figma 1:2916); opening or creating the DM stays upstream.
 struct SelectStartChatScreen: View {
     @ObservedObject var context: StartChatScreenViewModel.Context
     @State var model: SelectStartChatModel
     @Environment(\.openURL) private var openURL
+    /// A sheet, unlike a whole screen, starts right at its edge.
+    @State private var isInSheet = false
+    @FocusState private var isSearchFocused: Bool
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SelectSearchField(prompt: SL10n.screenSelectNewChatSearch, text: $model.query)
-                .padding(.horizontal, Spacing.s16)
-                .padding(.bottom, Spacing.s8)
-                .accessibilityIdentifier(SelectA11yIdentifiers.newChatSearch)
-            content
+        VStack(spacing: 0) {
+            header
+                .padding(.top, isInSheet ? Spacing.s16 : 0)
+            // Without the access the search goes under the way to give it (Figma 1:2802).
+            if model.contactsState != .denied {
+                searchField()
+                    .padding(.horizontal, Spacing.s16)
+            }
+            ScrollView {
+                content
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.bottom, Spacing.s16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
+        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top == 0 } action: { isInSheet = $0 }
         .navigationTitle(SL10n.actionSelectNewChat)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(SL10n.actionSelectCancel) {
-                    context.send(viewAction: .close)
-                }
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
         .task { await model.load() }
     }
     
+    /// The title and «Отмена» on one line; at the large text sizes the button goes above.
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s12) {
+                title
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                cancelButton
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                cancelButton
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                title
+            }
+        }
+        .padding(.horizontal, Spacing.s16)
+    }
+    
+    private var title: some View {
+        Text(SL10n.actionSelectNewChat)
+            .font(.select.titleLarge)
+            .foregroundStyle(.select.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+    
+    private var cancelButton: some View {
+        SelectHeaderButton(title: SL10n.actionSelectCancel) {
+            context.send(viewAction: .close)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, Spacing.s4)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    
+    private func searchField(minHeight: CGFloat = 40) -> some View {
+        SelectSearchField(prompt: SL10n.screenSelectNewChatSearch, text: $model.query, minHeight: minHeight)
+            .focused($isSearchFocused)
+            .accessibilityIdentifier(SelectA11yIdentifiers.newChatSearch)
+    }
+    
     @ViewBuilder
     private var content: some View {
-        if !model.query.isEmpty {
-            List {
-                if model.searchResults.isEmpty, !model.isSearching {
-                    Text(SL10n.screenSelectNewChatNothingFound)
-                        .font(.select.bodySecondary)
-                        .foregroundStyle(.select.textSecondary)
-                        .listRowSeparator(.hidden)
-                } else {
-                    section(SL10n.screenSelectNewChatFoundByNick, people: model.searchResults)
-                }
-            }
-            .listStyle(.plain)
-        } else {
-            switch model.contactsState {
-            case .notRequested:
-                accessRequest
-            case .denied:
-                VStack(spacing: Spacing.s16) {
-                    SelectWarningBanner(text: SL10n.screenSelectNewChatContactsDenied)
-                    Button(SL10n.actionSelectOpenSettings) {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            openURL(url)
-                        }
-                    }
-                    .buttonStyle(.select(fillsWidth: true))
-                    Spacer()
-                }
-                .padding(Spacing.s16)
-            case .syncing:
-                VStack(spacing: Spacing.s16) {
-                    ProgressView(SL10n.screenSelectNewChatSyncing)
-                        .tint(.select.accent)
-                        .font(.select.bodySecondary)
-                        .foregroundStyle(.select.textSecondary)
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(Spacing.s16)
-            case .loaded:
-                contactsList
-            }
+        switch model.contactsState {
+        case .denied:
+            accessDenied
+        case _ where !model.query.isEmpty:
+            searchResults
+        case .notRequested:
+            accessRequest
+        case .syncing:
+            syncing
+        case .loaded:
+            contactsList
         }
     }
     
     private var accessRequest: some View {
-        ScrollView {
-            VStack(spacing: Spacing.s16) {
-                SelectEmptyState(icon: .addressBook, title: SL10n.screenSelectNewChatAccessTitle, message: SL10n.screenSelectNewChatAccessMessage)
+        VStack(spacing: Spacing.s32) {
+            SelectEmptyState(icon: .addressBook,
+                             title: SL10n.screenSelectNewChatAccessTitle,
+                             message: SL10n.screenSelectNewChatAccessMessage,
+                             size: .large,
+                             verticalPadding: 0)
+            VStack(spacing: Spacing.s8) {
                 Button(SL10n.actionSelectAllowAccess) {
                     Task { await model.requestAccess() }
                 }
-                .buttonStyle(.select(fillsWidth: true))
+                .buttonStyle(.select(size: .medium, fillsWidth: true))
                 .accessibilityIdentifier(SelectA11yIdentifiers.newChatAllowContacts)
+                Button(SL10n.actionSelectSearchByNick) { isSearchFocused = true }
+                    .buttonStyle(.select(.text, size: .medium, fillsWidth: true, isEmphasized: true))
             }
-            .padding(Spacing.s16)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .padding(Spacing.s16)
+        .selectCenteredInScreen(heightShare: 0.9)
     }
     
+    private var accessDenied: some View {
+        VStack(spacing: Spacing.s24) {
+            SelectWarningBanner(text: SL10n.screenSelectNewChatContactsDenied,
+                                style: .callout(title: SL10n.screenSelectNewChatContactsDeniedTitle, icon: .lockSimple))
+                .padding(.bottom, Spacing.s16)
+            Button(SL10n.actionSelectOpenSettings) {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            }
+            .buttonStyle(.select(size: .medium, fillsWidth: true))
+            searchField(minHeight: 44)
+            if !model.query.isEmpty {
+                searchResults
+            }
+        }
+        .padding(.top, Spacing.s12)
+    }
+    
+    private var syncing: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: Spacing.s12) {
+                ProgressView()
+                    .tint(.select.accent)
+                Text(SL10n.screenSelectNewChatSyncing)
+                    .font(.select.bodySecondaryEmphasis)
+                    .foregroundStyle(.select.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(Spacing.s16)
+            .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .padding(.top, Spacing.s16)
+            
+            Text(SL10n.screenSelectNewChatOnSelect)
+                .font(.select.bodySecondaryEmphasis)
+                .foregroundStyle(.select.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, Spacing.s24)
+                .padding(.bottom, Spacing.s8)
+            ForEach(Self.skeletonWidths, id: \.name) { widths in
+                SkeletonRow(nameWidth: widths.name, nickWidth: widths.nick, showsDivider: widths.name != Self.skeletonWidths.last?.name)
+            }
+        }
+    }
+    
+    /// The grey bars of Figma 1:2854.
+    private static let skeletonWidths: [(name: CGFloat, nick: CGFloat)] = [(166, 106), (211, 136), (145, 181), (187, 91), (157, 121), (199, 115)]
+    
     private var contactsList: some View {
-        List {
+        LazyVStack(alignment: .leading, spacing: 0) {
             if model.onSelect.isEmpty, model.notOnSelect.isEmpty {
                 Text(SL10n.screenSelectNewChatNoContacts)
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
-                    .listRowSeparator(.hidden)
+                    .padding(.top, Spacing.s24)
             }
             if !model.onSelect.isEmpty {
-                section(SL10n.screenSelectNewChatOnSelect, people: model.onSelect)
+                sectionHeader(SL10n.screenSelectNewChatOnSelect)
+                ForEach(model.onSelect) { person in
+                    contactRow(person)
+                }
             }
             if !model.notOnSelect.isEmpty {
-                Section {
-                    ForEach(model.notOnSelect) { contact in
-                        HStack(spacing: Spacing.s12) {
-                            SelectAvatar(name: contact.name, size: .list)
-                            Text(contact.name)
-                                .font(.select.body)
-                                .foregroundStyle(.select.textPrimary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            ShareLink(item: SL10n.screenSelectNewChatInviteText) {
-                                Text(SL10n.actionSelectInvite)
-                                    .font(.select.bodySecondaryEmphasis)
-                                    .foregroundStyle(.select.accent)
-                            }
-                        }
-                        .listRowBackground(Color.select.bgScreen)
-                    }
-                } header: {
-                    SelectSectionHeader(title: SL10n.screenSelectNewChatNotOnSelect)
+                sectionHeader(SL10n.screenSelectNewChatNotOnSelect)
+                ForEach(model.notOnSelect) { contact in
+                    inviteRow(contact)
                 }
             }
         }
-        .listStyle(.plain)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(SelectA11yIdentifiers.newChatContacts)
     }
     
-    private func section(_ title: String, people: [SelectStartChatPerson]) -> some View {
-        Section {
-            ForEach(people) { person in
-                PersonRow(person: person) {
-                    context.send(viewAction: .selectUser(UserProfile(userID: person.userID, displayName: person.name)))
-                }
-                .listRowBackground(Color.select.bgScreen)
-            }
-        } header: {
-            SelectSectionHeader(title: title)
+    private func sectionHeader(_ title: String) -> some View {
+        SelectSectionHeader(title: title, style: .title, leadingPadding: 0)
+            .padding(.top, Spacing.s24)
+            .padding(.bottom, Spacing.s8)
+    }
+    
+    private func contactRow(_ person: SelectStartChatPerson) -> some View {
+        PersonRow(name: person.name,
+                  subtitle: model.contactNicks[person.userID].map { "@\($0)" },
+                  minHeight: 48,
+                  showsDivider: person.id != model.onSelect.last?.id) {
+            SelectRemoteImage(url: model.avatarURL(of: person), name: person.name, mediaProvider: context.mediaProvider, width: 44, height: 44)
+        } action: { fillsWidth in
+            Button(SL10n.actionSelectWrite) { write(to: person) }
+                .buttonStyle(.select(size: .compact, fillsWidth: fillsWidth, horizontalPadding: Spacing.s16))
+                .accessibilityIdentifier(SelectA11yIdentifiers.newChatWrite(person.userID))
         }
+        .task { await model.loadDetails(of: person) }
+    }
+    
+    private func inviteRow(_ contact: SelectDeviceContact) -> some View {
+        PersonRow(name: contact.name, showsDivider: contact.id != model.notOnSelect.last?.id) {
+            SelectAvatar(name: contact.name, size: .list)
+        } action: { _ in
+            ShareLink(item: SL10n.screenSelectNewChatInviteText) {
+                Text(SL10n.actionSelectInvite)
+                    .font(.select.bodySecondaryEmphasis)
+                    .foregroundStyle(.select.accent)
+                    .padding(.horizontal, Spacing.s8)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+    
+    @ViewBuilder
+    private var searchResults: some View {
+        if !model.searchResults.isEmpty {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                SelectSectionHeader(title: SL10n.screenSelectNewChatFoundByNick, leadingPadding: 0)
+                    .padding(.top, model.contactsState == .denied ? 0 : Spacing.s24)
+                    .padding(.bottom, Spacing.s8)
+                ForEach(model.searchResults) { person in
+                    foundRow(person)
+                }
+            }
+        } else if model.isSearching {
+            ProgressView()
+                .tint(.select.accent)
+                .frame(maxWidth: .infinity)
+                .padding(.top, Spacing.s32)
+        } else {
+            let emptyState = SelectEmptyState(icon: .magnifyingGlass,
+                                              title: SL10n.screenSelectNewChatNothingFound,
+                                              message: SL10n.screenSelectNewChatNothingFoundMessage,
+                                              tone: .neutral,
+                                              // Without the access the search has a gap below already.
+                                              verticalPadding: model.contactsState == .denied ? 0 : Spacing.s32)
+            if model.contactsState == .denied {
+                emptyState
+            } else {
+                emptyState.selectCenteredInScreen(heightShare: 0.81)
+            }
+        }
+    }
+    
+    /// Figma 1:2802.
+    private func foundRow(_ person: SelectStartChatPerson) -> some View {
+        PersonRow(name: person.name,
+                  nameFont: .select.bodyEmphasis,
+                  subtitle: person.canMessage ? SL10n.screenSelectNewChatOnSelect : SL10n.screenSelectNewChatRestricted,
+                  minHeight: 58) {
+            SelectRemoteImage(url: model.avatarURL(of: person),
+                              // The initials leave out the «@» of a nick.
+                              name: person.name.hasPrefix("@") ? String(person.name.dropFirst()) : person.name,
+                              mediaProvider: context.mediaProvider,
+                              width: 56, height: 56, cornerRadius: Radius.avatar)
+        } action: { fillsWidth in
+            if person.canMessage {
+                Button(SL10n.actionSelectWrite) { write(to: person) }
+                    .buttonStyle(.select(.secondary, size: .capsule, fillsWidth: fillsWidth))
+                    .accessibilityIdentifier(SelectA11yIdentifiers.newChatWrite(person.userID))
+            }
+        }
+    }
+    
+    private func write(to person: SelectStartChatPerson) {
+        context.send(viewAction: .selectUser(UserProfile(userID: person.userID, displayName: person.name)))
     }
 }
 
-/// Someone in Select and the button that writes to them, below the name at accessibility sizes.
-private struct PersonRow: View {
+/// Someone in the list with an action at the end, below the name at the accessibility sizes.
+private struct PersonRow<Avatar: View, Action: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
-    let person: SelectStartChatPerson
-    let onWrite: () -> Void
+    let name: String
+    var nameFont: Font = .select.bodyMedium
+    var subtitle: String?
+    /// Without the paddings and the line: 48 pt for a contact, also until the nick loads, 58 pt for someone found (Figma 1:2916, 1:2802).
+    var minHeight: CGFloat = 44
+    var showsDivider = true
+    @ViewBuilder let avatar: Avatar
+    /// Told whether it has the whole width.
+    @ViewBuilder let action: (_ fillsWidth: Bool) -> Action
     
     var body: some View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-        layout {
-            HStack(spacing: Spacing.s12) {
-                SelectAvatar(name: person.name, size: .list)
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    Text(person.name)
-                        .font(.select.bodyEmphasis)
-                        .foregroundStyle(.select.textPrimary)
-                    if !person.canMessage {
-                        Text(SL10n.screenSelectNewChatRestricted)
-                            .font(.select.caption)
-                            .foregroundStyle(.select.textSecondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(spacing: 0) {
+            layout {
+                content
+                action(isStacked)
             }
-            if person.canMessage {
-                Button(SL10n.actionSelectWrite, action: onWrite)
-                    .buttonStyle(.select(.primary, fillsWidth: isStacked))
-                    .controlSize(.small)
-                    .accessibilityIdentifier(SelectA11yIdentifiers.newChatWrite(person.userID))
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+            .padding(.vertical, Spacing.s10)
+            if showsDivider {
+                SelectDivider()
             }
         }
+    }
+    
+    private var content: some View {
+        HStack(spacing: Spacing.s12) {
+            avatar
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name)
+                    .font(nameFont)
+                    .foregroundStyle(.select.textPrimary)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.select.bodySecondary)
+                        .foregroundStyle(.select.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The place of a contact while the address book is being matched (Figma 1:2854).
+private struct SkeletonRow: View {
+    let nameWidth: CGFloat
+    let nickWidth: CGFloat
+    let showsDivider: Bool
+    
+    var body: some View {
+        HStack(spacing: Spacing.s12) {
+            Circle()
+                .fill(.select.bgSecondary)
+                .frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                bar(width: nameWidth, height: 16)
+                bar(width: nickWidth, height: 12)
+            }
+            .padding(.vertical, Spacing.s4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .bottom) {
+                if showsDivider {
+                    SelectDivider()
+                }
+            }
+        }
+        .padding(.vertical, Spacing.s10)
+        .accessibilityHidden(true)
+    }
+    
+    /// No `Radius` token is as small as the frame's 4 pt.
+    private func bar(width: CGFloat, height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: Spacing.s4, style: .continuous)
+            .fill(.select.bgSecondary)
+            .frame(width: width, height: height)
     }
 }
 
@@ -195,8 +380,8 @@ struct SelectStartChatScreen_Previews: PreviewProvider, TestablePreview {
                                              defaultCountry: .russia)
     static let foundByNick = searchModel(query: "olga_sokolova", results: [
         SelectPersonResult(userID: "@olga:select.test", nick: "olga_sokolova", role: .model, matchedBy: .nick, canMessage: true)
-    ])
-    static let nothingFound = searchModel(query: "olga_sokolova", results: [])
+    ], access: .denied)
+    static let nothingFound = searchModel(query: "olga_sokolova", results: [], access: .notDetermined)
     static let syncing = {
         let contactsStore = SelectFixedContactsStore(access: .authorized)
         let model = SelectStartChatModel(apiClient: SelectAPIClientMock(.existingUser), contactsStore: contactsStore, defaultCountry: .russia)
@@ -222,14 +407,15 @@ struct SelectStartChatScreen_Previews: PreviewProvider, TestablePreview {
             .previewLayout(.fixed(width: 402, height: 900))
             .previewDisplayName("Syncing")
         NavigationStack { SelectStartChatScreen(context: viewModel.context, model: contacts) }
-            .snapshotPreferences(expect: contacts.observe(\.onSelect.isEmpty).map { !$0 })
+            .snapshotPreferences(expect: contacts.observe(\.contactNicks.count).map { $0 == 4 })
             .previewDisplayName("Contacts")
     }
     
-    static func searchModel(query: String, results: [SelectPersonResult]) -> SelectStartChatModel {
+    static func searchModel(query: String, results: [SelectPersonResult], access: SelectContactsAccess) -> SelectStartChatModel {
         let apiClient = SelectAPIClientMock(.existingUser)
         apiClient.searchPeopleQueryLimitReturnValue = .success(results)
-        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: SelectFixedContactsStore(access: .denied), defaultCountry: .russia)
+        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: SelectFixedContactsStore(access: access), defaultCountry: .russia,
+                                         userProfiles: SelectUserProfiles(profiles: [UserProfile(userID: "@olga:select.test", displayName: "Ольга Соколова")]))
         model.query = query
         return model
     }
@@ -246,12 +432,20 @@ struct SelectStartChatScreen_Previews: PreviewProvider, TestablePreview {
         apiClient.matchContactsPepperVersionHashesReturnValue = .success(onSelect.map { id, _, phone in
             SelectContactMatch(hash: SelectContactsService.hash(phone, pepper: configuration.pepper), userID: "@\(id):select.test")
         })
+        let nicks = ["@elena:select.test": "elena_novikova", "@artem:select.test": "artem_fedotov",
+                     "@irina:select.test": "irina_lebedeva", "@maxim:select.test": "maxim_gromov"]
+        apiClient.profileUserIDClosure = { userID in
+            .success(SelectProfile(userID: userID, phone: "", nick: nicks[userID] ?? "", cityID: "moscow", role: .model, status: .active, canMessage: true))
+        }
         let contactsStore = SelectFixedContactsStore(access: .authorized, contacts: (onSelect + notOnSelect).map { id, name, phone in
             SelectDeviceContact(id: id, name: name, phones: [phone])
         })
         let model = SelectStartChatModel(apiClient: apiClient, contactsStore: contactsStore, defaultCountry: .russia)
         Task {
             await model.load()
+            for person in model.onSelect {
+                await model.loadDetails(of: person)
+            }
             // Without access the screen doesn't sync again when it appears in the snapshot window.
             contactsStore.access = .denied
         }

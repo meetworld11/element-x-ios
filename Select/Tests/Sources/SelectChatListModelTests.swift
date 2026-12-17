@@ -82,6 +82,82 @@ struct SelectChatListModelTests {
         #expect(visible.range(in: Array(rooms.dropFirst(3))) == nil)
     }
     
+    @Test("A city leaves its groups, every direct chat and the groups whose city isn't known; a search finds all of them")
+    mutating func cityFilter() {
+        setupModel()
+        let rooms = [makeRoom("moscow"), makeRoom("dubai", isFavourite: true), makeRoom("anna", isDirect: true), makeRoom("unknown")]
+        let groups = ["moscow": makeGroup("moscow", cityID: "moscow", kind: .closed), "dubai": makeGroup("dubai", cityID: "dubai")]
+        
+        let allCities = model.sections(of: rooms, groups: groups)
+        #expect(allCities.pinned.map(\.id) == ["dubai"])
+        #expect(allCities.others.map(\.id) == ["moscow", "anna", "unknown"])
+        #expect(allCities.pinned.map(\.groupType) == [.open])
+        #expect(allCities.others.map(\.groupType) == [.closed, nil, nil])
+        
+        let moscow = model.sections(of: rooms, cityID: "moscow", groups: groups)
+        #expect(moscow.pinned.isEmpty)
+        #expect(moscow.others.map(\.id) == ["moscow", "anna", "unknown"])
+        #expect(model.sections(of: rooms, cityID: "london", groups: groups).others.map(\.id) == ["anna", "unknown"])
+        #expect(model.sections(of: rooms, isSearching: true, cityID: "moscow", groups: groups).others.map(\.id) == ["moscow", "dubai", "anna", "unknown"])
+    }
+    
+    @Test("The whole catalogue loads when the chats open, then once for every new group that isn't in it")
+    mutating func loadGroups() async {
+        setupModel()
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let firstPage = SelectGroupPage(groups: [makeGroup("a", cityID: "moscow")], nextCursor: "2")
+        let secondPage = SelectGroupPage(groups: [makeGroup("b", cityID: "dubai")])
+        apiClient.groupsCityIDQueryCursorLimitClosure = { _, _, cursor, _ in .success(cursor == nil ? firstPage : secondPage) }
+        let runtime = makeRuntime(apiClient: apiClient)
+        let rooms = [makeRoom("a"), makeRoom("b"), makeRoom("anna", isDirect: true)]
+        
+        await model.loadGroups(for: rooms, runtime: runtime, isAppearing: true)
+        #expect(runtime.knownGroups.mapValues(\.cityID) == ["a": "moscow", "b": "dubai"])
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 2)
+        
+        // Everything is known: neither a change of the list nor coming back asks again.
+        await model.loadGroups(for: rooms, runtime: runtime)
+        await model.loadGroups(for: rooms, runtime: runtime, isAppearing: true)
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 2)
+        
+        await model.loadGroups(for: rooms + [makeRoom("new")], runtime: runtime)
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 4)
+        await model.loadGroups(for: rooms + [makeRoom("new")], runtime: runtime)
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 4)
+    }
+    
+    @Test("A failed catalogue is asked again when the chats come back, not at every change of the list")
+    mutating func loadGroupsFailure() async {
+        setupModel()
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .failure(.network)
+        let runtime = makeRuntime(apiClient: apiClient)
+        let rooms = [makeRoom("a")]
+        
+        await model.loadGroups(for: rooms, runtime: runtime, isAppearing: true)
+        await model.loadGroups(for: rooms, runtime: runtime)
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 1)
+        #expect(runtime.knownGroups.isEmpty)
+        
+        // The same page with a cursor again and again doesn't keep it loading.
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: [makeGroup("a", cityID: "moscow")], nextCursor: "2"))
+        await model.loadGroups(for: rooms, runtime: runtime, isAppearing: true)
+        #expect(runtime.knownGroups["a"]?.cityID == "moscow")
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 3)
+    }
+    
+    @Test("With a city chosen the range reaches the end of the upstream list, so its next pages load")
+    func visibleRangeInCity() {
+        let rooms = (0..<6).map { makeRoom("r\($0)") }
+        var visible = SelectVisibleRows()
+        #expect(visible.range(in: rooms, isFilteredByCity: true) == 0..<6)
+        #expect(visible.range(in: [], isFilteredByCity: true) == nil)
+        
+        visible.appeared("r2")
+        #expect(visible.range(in: rooms) == 2..<3)
+        #expect(visible.range(in: rooms, isFilteredByCity: true) == 2..<6)
+    }
+    
     @Test("A query focuses the upstream search so it filters; clearing it brings the full list back")
     func searchFocusAndFilter() async throws {
         let provider = RoomSummaryProviderMock(.init(state: .loaded([])))
@@ -115,6 +191,11 @@ struct SelectChatListModelTests {
         }
     }
     
+    @Test("The query is marked in the chat's name whatever its case", arguments: [("Ужины в центре", "ужин", "Ужин"), ("Москва — общий чат", "ЧАТ", "чат"), ("Анна Смирнова", "ужин", nil)] as [(String, String, String?)])
+    func highlightedMatch(name: String, query: String, match: String?) {
+        #expect(SelectHighlightedText.match(of: query, in: name).map { String(name[$0]) } == match)
+    }
+    
     // MARK: - Helpers
     
     private func waitForFilter(of provider: RoomSummaryProviderMock, where matches: (RoomSummaryProviderFilter) -> Bool) async throws {
@@ -135,10 +216,20 @@ struct SelectChatListModelTests {
         model = SelectChatListModel(userID: "@alice:select.test", userDefaults: Self.userDefaults, notificationSettings: notificationSettings)
     }
     
-    private func makeRoom(_ id: String, isFavourite: Bool = false, lastMessage: String = "Сообщение") -> HomeScreenRoom {
+    private func makeRuntime(apiClient: SelectAPIClientMock) -> SelectRuntime {
+        let runtime = SelectRuntime()
+        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: apiClient))
+        return runtime
+    }
+    
+    private func makeGroup(_ roomID: String, cityID: String, kind: SelectGroupKind = .open) -> SelectGroupSummary {
+        SelectGroupSummary(groupID: roomID, roomID: roomID, kind: kind, name: roomID, cityID: cityID, memberCount: 1, myStatus: .joined)
+    }
+    
+    private func makeRoom(_ id: String, isDirect: Bool = false, isFavourite: Bool = false, lastMessage: String = "Сообщение") -> HomeScreenRoom {
         HomeScreenRoom(id: id, roomID: id, type: .room,
                        badges: .init(isDotShown: false, notificationCount: 0, isMentionShown: false, isMuteShown: false, callBadgeType: .none),
-                       name: id, isDirect: false, isHighlighted: false, isFavourite: isFavourite, timestamp: "12:00",
+                       name: id, isDirect: isDirect, isHighlighted: false, isFavourite: isFavourite, timestamp: "12:00",
                        lastMessage: AttributedString(lastMessage), lastMessageState: nil,
                        avatar: .room(id: id, name: id, avatarURL: nil), statusEmoji: nil, canonicalAlias: nil, isTombstoned: false)
     }

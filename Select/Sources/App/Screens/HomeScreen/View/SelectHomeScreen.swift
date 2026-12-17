@@ -8,75 +8,248 @@ import Combine
 import SwiftUI
 
 /// Replaces the upstream `HomeScreen` (Figma «Список чатов» 1:191: pinned 1:5060, swipes, long press 1:4797,
-/// empty 1:3528, search 1:4643), behind the mandatory recovery key gate.
+/// empty 1:3528 and 1:3576, search 1:4643, an admin's 1:3034), behind the mandatory recovery key gate.
 ///
-/// Rooms, search and opening a room stay upstream; pinning (the upstream favourite), muting and hiding are Select's.
+/// Rooms, search and opening a room stay upstream; pinning (the upstream favourite), muting, hiding and the cities are Select's.
 struct SelectHomeScreen: View {
+    private enum CitySheet: Identifiable {
+        case cities
+        case myCities
+        
+        var id: Self {
+            self
+        }
+    }
+    
     @ObservedObject var context: HomeScreenViewModel.Context
     let runtime: SelectRuntime
     @State var listModel: SelectChatListModel
+    /// `nil` without a session.
+    @State var cities: SelectCitiesModel?
+    /// `nil` without a session.
+    @State var contactsAccess: SelectContactsAccessModel?
     @State private var visibleRows = SelectVisibleRows()
+    @State private var citySheet: CitySheet?
+    @FocusState private var isSearchFocused: Bool
     
     var body: some View {
         VStack(spacing: 0) {
-            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabChats,
-                                                   action: .init(icon: .plusCircle, label: SL10n.actionSelectNewChat) {
-                                                       context.send(viewAction: .startChat)
-                                                   }))
-                                                   .accessibilityIdentifier(SelectA11yIdentifiers.homeScreen)
-            SelectSearchField(prompt: SL10n.commonSelectSearch, text: searchQuery)
-                .padding(.horizontal, Spacing.s16)
-                .padding(.bottom, Spacing.s8)
+            if !showsSearchOnly {
+                SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabChats,
+                                                       action: .init(icon: .plusCircle, label: SL10n.actionSelectNewChat) {
+                                                           context.send(viewAction: .startChat)
+                                                       }))
+                                                       .accessibilityIdentifier(SelectA11yIdentifiers.homeScreen)
+            }
+            searchBar
+            // These scroll with the chats at the accessibility sizes, where they would leave no room for them.
+            SelectTextSizeGate(.regular) {
+                createGroupRow
+                    .padding(.top, Spacing.s8)
+                cityFilter
+                    .padding(.top, Spacing.s16)
+            }
             content
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
+        .sheet(item: $citySheet) { sheet in
+            if let cities {
+                switch sheet {
+                case .cities: SelectCityPickerSheet(model: cities)
+                case .myCities: SelectMyCitiesSheet(model: cities) { citySheet = .cities }
+                }
+            }
+        }
         .onAppear { context.send(viewAction: .screenAppeared) }
+        .task {
+            await cities?.load()
+            if let names = cities?.names, !names.isEmpty {
+                runtime.cityNames = names
+            }
+        }
+        .task { await listModel.loadGroups(for: context.viewState.visibleRooms, runtime: runtime, isAppearing: true) }
+        .onChange(of: context.viewState.visibleRooms) { _, rooms in
+            sendVisibleRange()
+            Task { await listModel.loadGroups(for: rooms, runtime: runtime) }
+        }
+        .onChange(of: isSearching) { sendVisibleRange() }
+        .onChange(of: cityID) { sendVisibleRange() }
+        .selectContactsAccess(contactsAccess, runtime: runtime)
         .selectRecoveryGate(runtime.sessionContext?.sessionSecurityState) { action in
             context.send(viewAction: Self.viewAction(for: action))
         }
     }
     
+    private var searchBar: some View {
+        HStack(spacing: Spacing.s12) {
+            SelectSearchField(prompt: SL10n.commonSelectSearch, text: searchQuery)
+                .focused($isSearchFocused)
+            if showsSearchOnly {
+                SelectHeaderButton(title: SL10n.actionSelectCancel) {
+                    searchQuery.wrappedValue = ""
+                    isSearchFocused = false
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+            }
+        }
+        .padding(.horizontal, Spacing.s16)
+    }
+    
+    /// The admin's way to a new group (Figma 1:3034), the same as in «Группы» and «Мои группы».
+    @ViewBuilder
+    private var createGroupRow: some View {
+        if showsCreateGroup {
+            Button { runtime.createGroup?() } label: {
+                HStack(spacing: Spacing.s12) {
+                    SelectIconBackdrop(.usersThree, size: 44)
+                    Text(SL10n.actionSelectCreateGroup)
+                        .font(.select.bodyEmphasis)
+                        .foregroundStyle(.select.accent)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    SelectIconView(.caretRight, size: 20)
+                        .foregroundStyle(.select.textSecondary)
+                }
+                .padding(.vertical, Spacing.s4)
+                .padding(.horizontal, Spacing.s16)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(SelectA11yIdentifiers.homeCreateGroup)
+        }
+    }
+    
+    @ViewBuilder
+    private var cityFilter: some View {
+        if let cities, !showsSearchOnly {
+            SelectHomeCityFilter(cities: cities, showsTabs: !hasNoChats) {
+                citySheet = .cities
+            } onEditMyCities: {
+                citySheet = .myCities
+            }
+        }
+    }
+    
     @ViewBuilder
     private var content: some View {
-        let sections = listModel.sections(of: context.viewState.visibleRooms, isSearching: isSearching)
-        if context.viewState.roomListMode == .empty, context.searchQuery.isEmpty {
-            VStack(spacing: Spacing.s16) {
-                SelectEmptyState(icon: .chatsCircle, title: SL10n.screenSelectChatsEmptyTitle, message: SL10n.screenSelectChatsEmptyMessage)
+        let sections = listModel.sections(of: context.viewState.visibleRooms, isSearching: isSearching, cityID: cityID, groups: runtime.knownGroups)
+        if hasNoChats {
+            emptyState(bottomPadding: Spacing.s16) {
+                VStack(spacing: Spacing.s24) {
+                    SelectEmptyState(icon: .chatsCircle,
+                                     title: SL10n.screenSelectChatsEmptyTitle,
+                                     message: SL10n.screenSelectChatsEmptyMessage,
+                                     verticalPadding: 0)
+                    Button(SL10n.actionSelectOpenGroups) {
+                        runtime.selectTab?(.groups)
+                    }
+                    .buttonStyle(.select(size: .medium))
+                }
+            }
+        } else if cityID != nil, !isSearching, sections.pinned.isEmpty, sections.others.isEmpty {
+            emptyState(bottomPadding: Spacing.s32 + Spacing.s32) {
+                emptyCity
+            }
+        } else {
+            chatList(pinned: sections.pinned, others: sections.others)
+        }
+    }
+    
+    /// No groups in the city at all, or only none of the user's.
+    @ViewBuilder
+    private var emptyCity: some View {
+        if cities?.isFilterCityEmpty == true {
+            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyCityTitle, titleFont: .select.bodyEmphasis, verticalPadding: 0)
+        } else {
+            VStack(spacing: Spacing.s24) {
+                SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectChatsEmptyCityTitle, titleFont: .select.bodyEmphasis, verticalPadding: 0)
                 Button(SL10n.actionSelectOpenGroups) {
                     runtime.selectTab?(.groups)
                 }
-                .buttonStyle(.select())
+                .buttonStyle(.select(size: .medium))
             }
-            .frame(maxHeight: .infinity)
-        } else {
-            List {
-                if !sections.pinned.isEmpty {
-                    Section {
-                        rows(sections.pinned)
-                    } header: {
-                        SelectSectionHeader(title: SL10n.screenSelectChatsPinned)
-                            .accessibilityIdentifier(SelectA11yIdentifiers.homePinnedHeader)
-                    }
-                }
-                Section {
-                    rows(sections.others)
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .redacted(reason: context.viewState.roomListMode == .skeletons ? .placeholder : [])
-            .onChange(of: context.viewState.visibleRooms) { sendVisibleRange() }
-            .onChange(of: isSearching) { sendVisibleRange() }
         }
+    }
+    
+    /// In the middle of what the header leaves, above `bottomPadding`; scrolls with the header's rows at the accessibility sizes.
+    @ViewBuilder
+    private func emptyState(bottomPadding: CGFloat, @ViewBuilder _ state: () -> some View) -> some View {
+        SelectTextSizeGate(.accessibility) {
+            ScrollView {
+                VStack(spacing: Spacing.s32) {
+                    createGroupRow
+                    cityFilter
+                    state()
+                        .padding(.horizontal, Spacing.s16)
+                }
+                .padding(.vertical, Spacing.s12)
+            }
+        }
+        SelectTextSizeGate(.regular) {
+            state()
+                .padding(.bottom, bottomPadding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+    
+    private func chatList(pinned: [SelectChatListRow], others: [SelectChatListRow]) -> some View {
+        let lastID = (others.last ?? pinned.last)?.id
+        return List {
+            SelectTextSizeGate(.accessibility) {
+                if showsCreateGroup {
+                    createGroupRow
+                        .padding(.bottom, Spacing.s12)
+                        .chatListRow()
+                }
+                if cities != nil, !showsSearchOnly {
+                    cityFilter
+                        .padding(.bottom, Spacing.s12)
+                        .chatListRow()
+                }
+            }
+            if !pinned.isEmpty {
+                SelectSectionHeader(title: SL10n.screenSelectChatsPinned, leadingPadding: 0)
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.bottom, Spacing.s4)
+                    .accessibilityIdentifier(SelectA11yIdentifiers.homePinnedHeader)
+                    .chatListRow()
+                rows(pinned, lastID: lastID)
+            }
+            rows(others, lastID: lastID)
+        }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.top, Spacing.s12, for: .scrollContent)
+        .scrollContentBackground(.hidden)
+        .redacted(reason: context.viewState.roomListMode == .skeletons ? .placeholder : [])
+    }
+    
+    private var hasNoChats: Bool {
+        context.viewState.roomListMode == .empty && !isSearching
+    }
+    
+    private var showsCreateGroup: Bool {
+        runtime.sessionContext?.role.value == .admin && !showsSearchOnly
+    }
+    
+    /// `nil` from the moment the search has the focus: it hides the city, so it shows the chats of all of them.
+    private var cityID: String? {
+        showsSearchOnly ? nil : cities?.filterCityID
     }
     
     private var isSearching: Bool {
         !context.searchQuery.isEmpty
     }
     
-    /// Upstream filters only while its search field is focused; the Select field has no focus of its own, so a query counts as one.
+    /// The search takes the place of the title and the city (Figma 1:4643).
+    private var showsSearchOnly: Bool {
+        isSearching || isSearchFocused
+    }
+    
+    /// Upstream filters only while its search field is focused; a query counts as the focus of the Select field.
     private var searchQuery: Binding<String> {
         Binding(get: { context.searchQuery },
                 set: { Self.setSearchQuery($0, in: context) })
@@ -89,11 +262,12 @@ struct SelectHomeScreen: View {
     
     /// Tells the room list which rooms are on screen so it loads the next ones; a search shows its own filtered list.
     private func sendVisibleRange() {
-        guard !isSearching, let range = visibleRows.range(in: context.viewState.visibleRooms) else { return }
+        guard !isSearching, let range = visibleRows.range(in: context.viewState.visibleRooms, isFilteredByCity: cityID != nil) else { return }
         context.send(viewAction: .updateVisibleItemRange(range))
     }
     
-    private func rows(_ rows: [SelectChatListRow]) -> some View {
+    /// The row with `lastID` has no line below.
+    private func rows(_ rows: [SelectChatListRow], lastID: String?) -> some View {
         ForEach(rows) { row in
             Button {
                 if let roomID = row.room.roomID {
@@ -105,15 +279,16 @@ struct SelectHomeScreen: View {
                               time: row.room.timestamp ?? "",
                               unreadCount: Int(row.room.badges.notificationCount),
                               isPinned: row.isPinned,
-                              isMuted: row.isMuted) {
+                              isMuted: row.isMuted,
+                              groupType: row.groupType,
+                              showsDivider: row.id != lastID,
+                              highlight: isSearching ? context.searchQuery : nil) {
                     SelectRemoteImage(url: row.room.avatar.selectURL, name: row.room.name, mediaProvider: context.mediaProvider,
                                       width: 56, height: 56, cornerRadius: Radius.avatar)
                 }
             }
             .buttonStyle(.plain)
-            .listRowInsets(EdgeInsets())
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.select.bgScreen)
+            .chatListRow()
             .accessibilityIdentifier(SelectA11yIdentifiers.chatRow(row.room.name))
             .onAppear {
                 visibleRows.appeared(row.room.id)
@@ -132,12 +307,12 @@ struct SelectHomeScreen: View {
                     .tint(.select.accent)
             }
             .contextMenu {
-                Button(row.isPinned ? SL10n.actionSelectUnpin : SL10n.actionSelectPin) { togglePin(row) }
-                Button(row.isMuted ? SL10n.actionSelectUnmute : SL10n.actionSelectMute) { toggleMute(row) }
+                Button(row.isPinned ? SL10n.actionSelectUnpin : SL10n.actionSelectPin, systemImage: row.isPinned ? "pin.slash" : "pin") { togglePin(row) }
+                Button(row.isMuted ? SL10n.actionSelectUnmute : SL10n.actionSelectMute, systemImage: row.isMuted ? "bell" : "bell.slash") { toggleMute(row) }
                 if row.room.badges.isDotShown, let roomID = row.room.roomID {
-                    Button(SL10n.actionSelectMarkAsRead) { context.send(viewAction: .markRoomAsRead(roomIdentifier: roomID)) }
+                    Button(SL10n.actionSelectMarkAsRead, systemImage: "checkmark") { context.send(viewAction: .markRoomAsRead(roomIdentifier: roomID)) }
                 }
-                Button(SL10n.actionSelectHide, role: .destructive) { hide(row) }
+                Button(SL10n.actionSelectHide, systemImage: "eye.slash", role: .destructive) { hide(row) }
             }
         }
     }
@@ -166,6 +341,14 @@ struct SelectHomeScreen: View {
     }
 }
 
+private extension View {
+    func chatListRow() -> some View {
+        listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.select.bgScreen)
+    }
+}
+
 // MARK: - Previews
 
 struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
@@ -188,12 +371,11 @@ struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
         room("Москва — общий чат", message: "Ольга: Ужин сегодня в 21:00, центр", time: "12:41", unreadCount: 3, isMuted: true),
         anna, dmitry, dinners
     ] + otherChats)
-    static let searchViewModel = viewModel(rooms: [
-        dinners,
-        room("Екатерина Соколова", isDirect: true, message: "Ужин сегодня в 21:00", time: "10:14"),
-        commonChat, anna
-    ] + otherChats, searchQuery: "Ужин")
+    /// What upstream finds: it searches by the name only.
+    static let searchViewModel = viewModel(rooms: [dinners], searchQuery: "Ужин")
     static let emptyViewModel = emptyListViewModel()
+    static let emptyCityViewModel = viewModel(rooms: [commonChat, otherChats[0]])
+    static let noChatsInCityViewModel = viewModel(rooms: [commonChat])
     
     static var previews: some View {
         screen(chatsViewModel)
@@ -213,10 +395,38 @@ struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
         screen(emptyViewModel)
             .snapshotPreferences(expect: emptyViewModel.context.$viewState.map { $0.roomListMode == .empty })
             .previewDisplayName("Empty")
+        screen(emptyCityViewModel, cityID: "dubai")
+            .previewDisplayName("Empty city")
+        screen(noChatsInCityViewModel, cityID: "spb")
+            .previewDisplayName("No chats in the city")
+        screen(chatsViewModel, role: .admin)
+            .previewLayout(.fixed(width: 402, height: 1037))
+            .previewDisplayName("Admin")
     }
     
-    static func screen(_ viewModel: HomeScreenViewModelType) -> SelectHomeScreen {
-        SelectHomeScreen(context: viewModel.context, runtime: SelectRuntime(), listModel: makeListModel())
+    static func screen(_ viewModel: HomeScreenViewModelType, cityID: String = "moscow", role: SelectPlatformRole? = nil) -> SelectHomeScreen {
+        let runtime = SelectRuntime()
+        if let role {
+            let apiClient = SelectAPIClientMock(.existingUser)
+            apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: []))
+            runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: apiClient, role: .init(role)))
+        }
+        // The frame has both in the Moscow tab, and no type at the other groups: the catalogue doesn't have them.
+        runtime.knownGroups = [commonChat.id: group(commonChat, kind: .open), otherChats[0].id: group(otherChats[0], kind: .closed)]
+        return SelectHomeScreen(context: viewModel.context, runtime: runtime, listModel: makeListModel(),
+                                cities: citiesModel(selectedCityID: cityID), contactsAccess: nil)
+    }
+    
+    static func group(_ room: HomeScreenRoom, kind: SelectGroupKind) -> SelectGroupSummary {
+        SelectGroupSummary(groupID: room.id, roomID: room.id, kind: kind, name: room.name, cityID: "moscow", memberCount: 128, myStatus: .joined)
+    }
+    
+    static func citiesModel(selectedCityID: String) -> SelectCitiesModel {
+        let cities = [SelectCity(id: "moscow", name: "Москва", groupCount: 12), SelectCity(id: "spb", name: "Петербург", groupCount: 7),
+                      SelectCity(id: "london", name: "Лондон", groupCount: 5), SelectCity(id: "dubai", name: "Дубай", groupCount: 0)]
+        let model = SelectCityPickerSheet_Previews.model(cities: cities, myCityIDs: cities.map(\.id))
+        model.select(selectedCityID)
+        return model
     }
     
     static func makeListModel() -> SelectChatListModel {

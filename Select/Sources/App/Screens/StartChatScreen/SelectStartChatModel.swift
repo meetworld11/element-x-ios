@@ -11,7 +11,7 @@ import Observation
 struct SelectStartChatPerson: Identifiable, Equatable {
     let userID: String
     let name: String
-    /// `@nick`, or `nil` for a contact.
+    /// `nil` for a contact: the match gives only the user ID.
     let nick: String?
     /// `false` when the person's «Кто может писать мне» doesn't allow the current user (AC-C23).
     let canMessage: Bool
@@ -21,7 +21,7 @@ struct SelectStartChatPerson: Identifiable, Equatable {
     }
 }
 
-/// «Новый чат» (Figma 1:2916; access 1:2495, 1:2775, 1:2802; syncing 1:2854): contacts already on Select,
+/// «Новый чат» (Figma 1:2916; access 1:2775, 1:2802; syncing 1:2854): contacts already on Select,
 /// contacts to invite and the exact nick search, all through the Select backend.
 ///
 /// Opening the chat stays upstream: the screen sends `.selectUser` to the upstream start chat view model.
@@ -37,6 +37,7 @@ final class SelectStartChatModel {
     private let apiClient: SelectAPIClientProtocol
     private let contactsStore: SelectContactsStoreProtocol
     private let contactsService: SelectContactsService
+    private let userProfiles: SelectUserProfiles
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     
     private(set) var contactsState: ContactsState
@@ -44,12 +45,19 @@ final class SelectStartChatModel {
     private(set) var notOnSelect: [SelectDeviceContact] = []
     private(set) var searchResults: [SelectStartChatPerson] = []
     private(set) var isSearching = false
+    /// The nicks of the contacts on Select, by user ID.
+    private(set) var contactNicks: [String: String] = [:]
+    @ObservationIgnored private var requestedDetails: Set<String> = []
     var query = "" {
         didSet { search() }
     }
     
-    init(apiClient: SelectAPIClientProtocol, contactsStore: SelectContactsStoreProtocol, defaultCountry: SelectCountry) {
+    init(apiClient: SelectAPIClientProtocol,
+         contactsStore: SelectContactsStoreProtocol,
+         defaultCountry: SelectCountry,
+         userProfiles: SelectUserProfiles = SelectUserProfiles()) {
         self.apiClient = apiClient
+        self.userProfiles = userProfiles
         self.contactsStore = contactsStore
         contactsService = SelectContactsService(apiClient: apiClient, defaultCountry: defaultCountry)
         contactsState = switch contactsStore.access {
@@ -71,6 +79,21 @@ final class SelectStartChatModel {
             return
         }
         await syncContacts()
+    }
+    
+    func avatarURL(of person: SelectStartChatPerson) -> URL? {
+        userProfiles.avatarURL(of: person.userID)
+    }
+    
+    /// Loads the photo and the nick of a contact once their row shows. A failure is asked again next time.
+    func loadDetails(of person: SelectStartChatPerson) async {
+        guard requestedDetails.insert(person.userID).inserted else { return }
+        await userProfiles.load([person.userID])
+        if case let .success(profile) = await apiClient.profile(userID: person.userID) {
+            contactNicks[person.userID] = profile.nick
+        } else {
+            requestedDetails.remove(person.userID)
+        }
     }
     
     // MARK: - Private
@@ -100,12 +123,15 @@ final class SelectStartChatModel {
         isSearching = true
         searchTask = Task { [weak self] in
             guard let self else { return }
-            let result = await apiClient.searchPeople(query: query, limit: 20)
+            var people: [SelectPersonResult] = []
+            if case let .success(results) = await apiClient.searchPeople(query: query, limit: 20) {
+                people = results
+                // The search gives only nicks.
+                await userProfiles.load(people.map(\.userID))
+            }
             guard !Task.isCancelled else { return }
-            if case let .success(people) = result {
-                searchResults = people.map { SelectStartChatPerson(userID: $0.userID, name: "@\($0.nick)", nick: $0.nick, canMessage: $0.canMessage) }
-            } else {
-                searchResults = []
+            searchResults = people.map {
+                SelectStartChatPerson(userID: $0.userID, name: userProfiles.name(of: $0.userID) ?? "@\($0.nick)", nick: $0.nick, canMessage: $0.canMessage)
             }
             isSearching = false
         }

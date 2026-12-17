@@ -28,6 +28,8 @@ final class SelectCitiesModel {
     /// `nil` for all cities.
     private(set) var selectedCityID: String?
     private(set) var hasFailed = false
+    /// The first `load()` ended, well or not.
+    private var hasLoaded: Bool
     
     @ObservationIgnored private let apiClient: SelectAPIClientProtocol
     @ObservationIgnored private let userDefaults: UserDefaults
@@ -43,6 +45,7 @@ final class SelectCitiesModel {
          myCityIDs: [String] = []) {
         self.apiClient = apiClient
         self.cities = cities
+        hasLoaded = !cities.isEmpty
         self.myCityIDs = myCityIDs
         self.userDefaults = userDefaults
         selectionKey = persistsSelection ? "selectedCity.\(userID)" : nil
@@ -51,6 +54,21 @@ final class SelectCitiesModel {
     
     var selectedCityName: String {
         selectedCityID.flatMap(city) ?? SL10n.screenSelectCityAll
+    }
+    
+    /// The chosen city, `nil` for all cities and while its name isn't known: a list never hides anything without saying why.
+    var filterCityID: String? {
+        selectedCityID.flatMap { city($0) == nil ? nil : $0 }
+    }
+    
+    /// `false` while the chosen city may still turn out to be gone: a list waits instead of loading twice.
+    var isFilterReady: Bool {
+        selectedCityID == nil || hasLoaded
+    }
+    
+    /// Whether the chosen city has no groups at all, joined or not.
+    var isFilterCityEmpty: Bool {
+        cities.first { $0.id == filterCityID }?.groupCount == 0
     }
     
     var totalGroupCount: Int {
@@ -71,6 +89,10 @@ final class SelectCitiesModel {
     }
     
     func load() async {
+        // «Чаты» and «Группы» share the chosen city, each with its own model.
+        if let selectionKey {
+            selectedCityID = userDefaults.string(forKey: selectionKey)
+        }
         async let cities = apiClient.cities()
         async let myCities = apiClient.myCities()
         switch await (cities, myCities) {
@@ -82,6 +104,7 @@ final class SelectCitiesModel {
             MXLog.error("Failed loading the cities: \(error)")
             hasFailed = true
         }
+        hasLoaded = true
     }
     
     func select(_ cityID: String?) {

@@ -82,18 +82,40 @@ struct SelectStartChatModelTests {
         #expect(denied.contactsState == .denied)
     }
     
-    @Test("The nick search shows who can't be messaged")
+    @Test("A contact gets the nick once the row shows; a failure is asked again")
+    func contactDetails() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let profile = SelectContract.response(SelectProfile.self, of: .profile)
+        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: SelectFixedContactsStore(access: .denied), defaultCountry: .russia)
+        let person = SelectStartChatPerson(userID: "@elena:select.test", name: "Елена", nick: nil, canMessage: true)
+        
+        apiClient.profileUserIDReturnValue = .failure(.network)
+        await model.loadDetails(of: person)
+        #expect(model.contactNicks.isEmpty)
+        
+        apiClient.profileUserIDReturnValue = .success(profile)
+        await model.loadDetails(of: person)
+        await model.loadDetails(of: person)
+        #expect(model.contactNicks == [person.userID: profile.nick])
+        #expect(apiClient.profileUserIDCallsCount == 2)
+    }
+    
+    @Test("The nick search shows the name from the profile, the nick without one, and who can't be messaged")
     func search() async throws {
         let apiClient = SelectAPIClientMock(.existingUser)
         let person = SelectContract.response(SelectPeopleResponse.self, of: .searchPeople).results[0]
         apiClient.searchPeopleQueryLimitReturnValue = .success([SelectPersonResult(userID: person.userID, nick: person.nick, role: person.role,
-                                                                                   matchedBy: .nick, canMessage: false)])
-        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: SelectFixedContactsStore(access: .denied), defaultCountry: .russia)
+                                                                                   matchedBy: .nick, canMessage: false),
+                                                                SelectPersonResult(userID: "@nameless:select.test", nick: "nameless", role: person.role,
+                                                                                   matchedBy: .nick, canMessage: true)])
+        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: SelectFixedContactsStore(access: .denied), defaultCountry: .russia,
+                                         userProfiles: SelectUserProfiles(profiles: [UserProfile(userID: person.userID, displayName: "Ольга Соколова")]))
         
         model.query = "@" + person.nick
         try await deferFulfillment(model.observe(\.searchResults)) { !$0.isEmpty }.fulfill()
         
         #expect(apiClient.searchPeopleQueryLimitReceivedArguments?.query == person.nick)
-        #expect(model.searchResults.first?.canMessage == false)
+        #expect(model.searchResults.map(\.name) == ["Ольга Соколова", "@nameless"])
+        #expect(model.searchResults.map(\.canMessage) == [false, true])
     }
 }

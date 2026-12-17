@@ -42,10 +42,10 @@ struct SelectCityPickerSheet: View {
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .sheet(isPresented: $isEditingMyCities) {
-            SelectMyCitiesSheet(model: model)
+            SelectMyCitiesSheet(model: model) { isEditingMyCities = false }
         }
         .presentationDetents([.fraction(0.8), .large])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
         .presentationCornerRadius(Radius.sheet)
         .task { await model.load() }
     }
@@ -55,7 +55,8 @@ struct SelectCityPickerSheet: View {
     }
     
     private var header: some View {
-        VStack(spacing: Spacing.s12) {
+        VStack(spacing: Spacing.s8) {
+            SelectCitySheetHandle()
             HStack(spacing: Spacing.s12) {
                 Text(SL10n.screenSelectCityTitle)
                     .font(.select.titleSection)
@@ -64,11 +65,12 @@ struct SelectCityPickerSheet: View {
                     .accessibilityAddTraits(.isHeader)
                 SelectHeaderButton(title: SL10n.actionSelectDone) { dismiss() }
             }
+            .frame(minHeight: 44)
             .padding(.horizontal, Spacing.s4)
+            .padding(.top, Spacing.s4)
             SelectSearchField(prompt: SL10n.screenSelectCitySearch, text: $query)
         }
         .padding(.horizontal, Spacing.s16)
-        .padding(.top, Spacing.s24)
         .padding(.bottom, Spacing.s8)
     }
     
@@ -124,7 +126,7 @@ struct SelectCityPickerSheet: View {
                 Button(section.letter) { proxy.scrollTo(section.letter, anchor: .top) }
                     .font(.select.captionEmphasis)
                     .foregroundStyle(.select.accent)
-                    .frame(width: 32, height: 22)
+                    .frame(width: 20, height: 22)
                     .contentShape(Rectangle())
                     .buttonStyle(.plain)
             }
@@ -134,13 +136,27 @@ struct SelectCityPickerSheet: View {
     }
 }
 
+/// The handle of the city sheets, as in `SelectBottomSheet`.
+private struct SelectCitySheetHandle: View {
+    var body: some View {
+        Capsule(style: .circular)
+            .fill(.select.borderDivider)
+            .frame(width: 40, height: 6)
+            .padding(.top, Spacing.s8)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Orders the user's cities and takes them out (Figma «Чаты: мои города, редактирование» 1:4963).
 struct SelectMyCitiesSheet: View {
     @Environment(\.dismiss) private var dismiss
     let model: SelectCitiesModel
+    /// Shows all the cities, where the star adds one.
+    let onAddCity: () -> Void
     
     var body: some View {
         VStack(spacing: 0) {
+            SelectCitySheetHandle()
             header
             List {
                 ForEach(model.myCities, id: \.id, content: row)
@@ -156,7 +172,7 @@ struct SelectMyCitiesSheet: View {
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .presentationDetents([.fraction(0.87), .large])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
         .presentationCornerRadius(Radius.sheet)
     }
     
@@ -165,15 +181,15 @@ struct SelectMyCitiesSheet: View {
             .font(.select.bodyEmphasis)
             .foregroundStyle(.select.textPrimary)
             .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .overlay(alignment: .trailing) {
-                SelectHeaderButton(title: SL10n.actionSelectDone) { dismiss() }
+                SelectHeaderButton(title: SL10n.actionSelectDone, font: .select.bodyEmphasis) { dismiss() }
             }
             // As the system's bars: the title and the button share one line.
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .padding(.horizontal, Spacing.s24)
-            .padding(.top, Spacing.s32)
-            .padding(.bottom, Spacing.s16)
+            .padding(.top, Spacing.s12)
+            .padding(.bottom, Spacing.s8)
     }
     
     private func row(_ city: SelectCity) -> some View {
@@ -186,7 +202,7 @@ struct SelectMyCitiesSheet: View {
                 Text(city.name)
                     .font(.select.bodyEmphasis)
                     .foregroundStyle(.select.textPrimary)
-                Text(SL10n.screenSelectCityGroups(city.groupCount))
+                Text(city.groupCount == 0 ? SL10n.screenSelectCityNoGroups : SL10n.screenSelectCityGroups(city.groupCount))
                     .font(.select.caption)
                     .foregroundStyle(.select.textSecondary)
             }
@@ -195,9 +211,9 @@ struct SelectMyCitiesSheet: View {
             Button {
                 Task { await model.toggleMine(city.id) }
             } label: {
-                SelectIconView(.minus, size: 16)
+                SelectIconView(.minus, size: 14)
                     .foregroundStyle(.select.textOnAccent)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 21, height: 21)
                     .background(.select.danger, in: Circle())
                     .dynamicTypeSize(.large)
                     .frame(width: 44, height: 44)
@@ -210,14 +226,13 @@ struct SelectMyCitiesSheet: View {
         .cityListRow()
     }
     
-    /// Back to all the cities, where the star adds one.
     private var addRow: some View {
-        Button { dismiss() } label: {
+        Button(action: onAddCity) {
             HStack(spacing: Spacing.s12) {
                 SelectIconView(.plusCircle)
                     .frame(width: 44)
                 Text(SL10n.actionSelectAddCity)
-                    .font(.select.body)
+                    .font(.select.bodyMedium)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(.select.accent)
@@ -225,8 +240,7 @@ struct SelectMyCitiesSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .cityListRow()
-        .listRowSeparator(.hidden)
+        .cityListRow(showsDivider: false)
         .moveDisabled(true)
     }
 }
@@ -239,7 +253,7 @@ private struct SelectCityListHeader<Accessory: View>: View {
     var body: some View {
         HStack(spacing: Spacing.s8) {
             Text(title)
-                .font(.select.caption)
+                .font(.select.captionMedium)
                 .foregroundStyle(.select.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
@@ -258,26 +272,33 @@ private extension SelectCityListHeader where Accessory == EmptyView {
 }
 
 private struct SelectCityRowLabel: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let name: String
     let detail: String
     var isEmphasised = false
     let isSelected: Bool
     
     var body: some View {
+        // At the accessibility sizes the number goes under the name, which would break in half a line.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
         HStack(spacing: Spacing.s8) {
-            Text(name)
-                .font(isEmphasised ? .select.bodyEmphasis : .select.body)
-                .foregroundStyle(.select.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(detail)
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.textSecondary)
+            layout {
+                Text(name)
+                    .font(isEmphasised ? .select.bodyMedium : .select.body)
+                    .foregroundStyle(.select.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(detail)
+                    .font(.select.bodySecondary)
+                    .foregroundStyle(.select.textSecondary)
+            }
             if isSelected {
                 SelectIconView(.check, size: 20)
                     .foregroundStyle(.select.accent)
             }
         }
-        .padding(.trailing, Spacing.s16)
+        .padding(.trailing, Spacing.s20)
+        .padding(.vertical, isStacked ? Spacing.s4 : 0)
         .frame(minHeight: 52)
         .contentShape(Rectangle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -293,8 +314,8 @@ private struct SelectCityStar: View {
         Button(action: action) {
             Image(systemName: isMine ? "star.fill" : "star")
                 .foregroundStyle(isMine ? Color.select.badgeAdmin : Color.select.textSecondary)
-                .frame(minWidth: 24, minHeight: 44)
-                .contentShape(Rectangle())
+                .frame(minWidth: 20, minHeight: 44)
+                .contentShape(Rectangle().inset(by: -Spacing.s12))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isMine ? SL10n.a11ySelectCityRemoveMine(name) : SL10n.a11ySelectCityAddMine(name))
@@ -313,11 +334,15 @@ private extension View {
         overlay(alignment: .bottom) { SelectDivider() }
     }
     
-    func cityListRow() -> some View {
-        listRowInsets(EdgeInsets(top: 0, leading: Spacing.s16, bottom: 0, trailing: Spacing.s16))
-            .listRowBackground(Color.select.bgScreen)
-            .listRowSeparatorTint(.select.borderDivider)
-            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+    /// The divider is in the background: it goes from edge to edge, under the reorder handle too.
+    func cityListRow(showsDivider: Bool = true) -> some View {
+        listRowInsets(EdgeInsets(top: 0, leading: Spacing.s16, bottom: 0, trailing: Spacing.s32))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.select.bgScreen.overlay(alignment: .bottom) {
+                if showsDivider {
+                    SelectDivider()
+                }
+            })
     }
 }
 
@@ -335,7 +360,7 @@ struct SelectCityPickerSheet_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         SelectCityPickerSheet(model: allCities)
             .previewDisplayName("Cities")
-        SelectMyCitiesSheet(model: myCities)
+        SelectMyCitiesSheet(model: myCities) { }
             .previewDisplayName("My cities")
     }
     
