@@ -273,7 +273,8 @@ struct SelectTimelineMessage<Content: View>: View {
         }
         let viewState = context.viewState
         let target = SelectReportTarget(targetUserID: item.sender.id,
-                                        name: item.sender.displayName,
+                                        // A message may come without its sender's profile; the chat's members have it.
+                                        name: item.sender.displayName ?? viewState.members[item.sender.id]?.displayName,
                                         roomID: viewState.roomID,
                                         eventID: item.id.eventID,
                                         messages: item.id.eventID.map { SelectReportModel.messages(reporting: $0, in: viewState.timelineState.itemViewStates) } ?? [])

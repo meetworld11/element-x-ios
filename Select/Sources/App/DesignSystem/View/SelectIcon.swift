@@ -88,6 +88,13 @@ enum SelectIcon: String, CaseIterable {
         Image("SelectIcons/\(rawValue)")
     }
     
+    /// The icon drawn at `size` points, a template for the tint. A tab bar shows an image at its own size, 256 pt for a Phosphor SVG.
+    func uiImage(size: CGFloat) -> UIImage? {
+        guard let icon = UIImage(named: "SelectIcons/\(rawValue)") else { return nil }
+        let bounds = CGRect(origin: .zero, size: CGSize(width: size, height: size))
+        return UIGraphicsImageRenderer(bounds: bounds).image { _ in icon.draw(in: bounds) }.withRenderingMode(.alwaysTemplate)
+    }
+    
     /// Arrows and carets point the other way in right-to-left layouts.
     var isDirectional: Bool {
         switch self {

@@ -192,15 +192,24 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             // Like a push or a tap in the list: the route of the invited direct chat.
             flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
         case .superuserModeration:
-            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
-                // The people of the contract examples.
-                let names = ["@uaaaaaaaaaaaaaaaaaaaa:select.test": "Анна Смирнова",
-                             "@ubbbbbbbbbbbbbbbbbbbb:select.test": "Виталий Зуев",
-                             "@udddddddddddddddddddd:select.test": "Максим Громов"]
-                clientProxy.profileForClosure = { .success(UserProfile(userID: $0, displayName: names[$0])) }
-            }
+            // The people of the contract examples.
+            name(["@uaaaaaaaaaaaaaaaaaaaa:select.test": "Анна Смирнова",
+                  "@ubbbbbbbbbbbbbbbbbbbb:select.test": "Виталий Зуев",
+                  "@udddddddddddddddddddd:select.test": "Максим Громов"], in: userSession)
+        case .whoCanDmMe:
+            // Two blocked people with Russian names, as in the preview, not the mock's English «Some user».
+            name(["@vitaly:select.test": "Виталий Зуев", "@maxim:select.test": "Максим Громов"], in: userSession, blocked: true)
         default:
             break
+        }
+    }
+    
+    /// Gives the session's profiles these names; `blocked` makes their owners the blocked users.
+    private func name(_ names: [String: String], in userSession: UserSessionProtocol, blocked: Bool = false) {
+        guard let clientProxy = userSession.clientProxy as? ClientProxyMock else { return }
+        clientProxy.profileForClosure = { .success(UserProfile(userID: $0, displayName: names[$0])) }
+        if blocked {
+            clientProxy.ignoredUsersPublisher = .init(names.keys.sorted())
         }
     }
     
@@ -215,6 +224,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         
         let callbacks = PassthroughSubject<UserSessionManagerCallback, Never>()
         let userSessionManager = UserSessionManagerMock(.init(callbacksPublisher: callbacks.eraseToAnyPublisher()))
+        // The login hands over this session, so what the flow records for the user is found later.
+        userSessionManager.userSessionForSessionDirectoriesPassphraseReturnValue = .success(userSession)
         userSessionManager.sessionForClosure = { userID in
             userSessionManager.sessionsPublisher.value.first { $0.clientProxy.userID == userID }
         }

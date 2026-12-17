@@ -6,6 +6,7 @@
 
 import Combine
 @testable import ElementX
+import SwiftUI
 import Testing
 
 struct SelectHomeTabsTests {
@@ -107,5 +108,12 @@ struct SelectHomeTabsTests {
                        settings: NavigationStackCoordinator(),
                        context: SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)),
                        runtime: SelectRuntime())
+    }
+    
+    @Test("A tab icon is drawn at 24 pt: the tab bar shows an image at its own size", arguments: [SelectIcon.chatsCircle, .houseLineFill, .gearSix])
+    func tabIconSize(icon: SelectIcon) throws {
+        let image = try #require(icon.uiImage(size: 24))
+        #expect(image.size == CGSize(width: 24, height: 24))
+        #expect(image.renderingMode == .alwaysTemplate)
     }
 }

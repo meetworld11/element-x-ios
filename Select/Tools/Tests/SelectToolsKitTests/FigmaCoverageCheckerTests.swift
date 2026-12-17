@@ -33,6 +33,14 @@ struct FigmaCoverageCheckerTests {
     }
     
     @Test
+    func aUITestReferenceCoversAFrame() throws {
+        let fixture = try CoverageFixture(rows: ["| `1:2` | Дата рождения | `BirthDatePicker` | `UI: testRegistration-1` | done | |",
+                                                 "| `1:3` | Лист | `Sheet` | `UI: testMissing-2` | done | |"])
+        
+        #expect(try fixture.check() == ["1:3 «Лист»: нет эталона UI-теста testMissing-2"])
+    }
+    
+    @Test
     func pendingFailsOnlyWhenStrict() throws {
         let fixture = try CoverageFixture(rows: ["| `1:2` | Чаты | `HomeScreen` | `SelectHomeScreen/Chats` | pending | |",
                                                  "| `1:3` | Опрос | — | | pending | Нет в приложении |"])
@@ -67,7 +75,7 @@ struct FigmaCoverageCheckerTests {
     }
 }
 
-/// A repository with one preview, `SelectHomeScreen`, in the states «Chats» and «My cities».
+/// A repository with one preview, `SelectHomeScreen`, in the states «Chats» and «My cities», and one UI test reference.
 private final class CoverageFixture {
     private let root = FileManager.default.temporaryDirectory.appending(path: "figma-coverage-\(UUID().uuidString)")
     
@@ -78,6 +86,7 @@ private final class CoverageFixture {
         for state in ["Chats", "My-cities"] {
             try write("", to: "\(FigmaCoverageChecker.snapshotsDirectory)/selectHomeScreen.\(state)-light-ru-RU.png")
         }
+        try write("", to: "\(FigmaCoverageChecker.uiSnapshotsDirectory)/selectUITests.testRegistration-1.png")
     }
     
     deinit {

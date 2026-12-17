@@ -17,6 +17,7 @@ struct SelectRecoveryKeyScreen: View {
     @Bindable var context: SecureBackupRecoveryKeyScreenViewModel.Context
     /// Copies the key instead of the upstream `copyKey`, whose toast is in English only.
     let onCopy: () -> Void
+    private static let keyFieldID = "keyField"
     @FocusState private var isKeyFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
@@ -125,35 +126,11 @@ struct SelectRecoveryKeyScreen: View {
                            message: SL10n.screenSelectRecoveryKeyEnterMessage,
                            horizontalPadding: Spacing.s24,
                            topPadding: 0) {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                // At accessibility sizes the groups take more than the screen, and an error below them wouldn't be seen.
-                if dynamicTypeSize.isAccessibilitySize {
-                    keyError
-                }
-                ZStack {
-                    // The real input: invisible, so the boxes show the groups; a pasted key fills them all.
-                    TextField("", text: $context.confirmationRecoveryKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($isKeyFocused)
-                        // The key would show through between the boxes.
-                        .foregroundStyle(.clear)
-                        .tint(.clear)
-                        .opacity(0.02)
-                        .accessibilityLabel(SL10n.screenSelectRecoveryKeyEnterTitle)
-                        .accessibilityIdentifier(SelectA11yIdentifiers.recoveryKeyField)
-                        .onChange(of: context.confirmationRecoveryKey) {
-                            context.send(viewAction: .checkedKeyChanged)
-                        }
-                    KeyEntryBoxes(groups: Self.groups(of: context.confirmationRecoveryKey), isFocused: isKeyFocused)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-                .onTapGesture { isKeyFocused = true }
-                
-                if !dynamicTypeSize.isAccessibilitySize {
-                    keyError
-                }
+            ScrollViewReader { scrollView in
+                keyField
+                    // Above the keyboard the last groups, those being typed or just pasted, would be under the button.
+                    .onChange(of: context.confirmationRecoveryKey) { scrollToKeyEnd(scrollView) }
+                    .onChange(of: isKeyFocused) { scrollToKeyEnd(scrollView) }
             }
         } buttons: {
             Button(context.viewState.selectConfirmTitle) {
@@ -164,6 +141,49 @@ struct SelectRecoveryKeyScreen: View {
             .disabled(context.confirmationRecoveryKey.isEmpty)
             .accessibilityIdentifier(SelectA11yIdentifiers.recoveryKeyConfirm)
         }
+        // Scrolled to the key above the keyboard, the title goes under the bar, not through the back button.
+        // Only then: an empty bar with a background would take its height and lower the title of the frame.
+        .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
+        .toolbarBackground(isKeyFocused ? .visible : .automatic, for: .navigationBar)
+    }
+    
+    private var keyField: some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            // At accessibility sizes the groups take more than the screen, and an error below them wouldn't be seen.
+            if dynamicTypeSize.isAccessibilitySize {
+                keyError
+            }
+            ZStack {
+                // The real input: invisible, so the boxes show the groups; a pasted key fills them all.
+                TextField("", text: $context.confirmationRecoveryKey)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($isKeyFocused)
+                    // The key would show through between the boxes.
+                    .foregroundStyle(.clear)
+                    .tint(.clear)
+                    .opacity(0.02)
+                    .accessibilityLabel(SL10n.screenSelectRecoveryKeyEnterTitle)
+                    .accessibilityIdentifier(SelectA11yIdentifiers.recoveryKeyField)
+                    .onChange(of: context.confirmationRecoveryKey) {
+                        context.send(viewAction: .checkedKeyChanged)
+                    }
+                KeyEntryBoxes(groups: Self.groups(of: context.confirmationRecoveryKey), isFocused: isKeyFocused)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .onTapGesture { isKeyFocused = true }
+            
+            if !dynamicTypeSize.isAccessibilitySize {
+                keyError
+            }
+        }
+        .id(Self.keyFieldID)
+    }
+    
+    private func scrollToKeyEnd(_ scrollView: ScrollViewProxy) {
+        guard isKeyFocused else { return }
+        withElementAnimation { scrollView.scrollTo(Self.keyFieldID, anchor: .bottom) }
     }
     
     @ViewBuilder

@@ -94,43 +94,43 @@ enum SelectTabKind: CaseIterable {
 /// The tab icons: Regular, and Fill for the selected tab (Figma 1:191, 1:1013, 1:1225, 1:1589).
 private extension CompoundIcons {
     var selectChats: Image {
-        SelectIcon.chatsCircle.image
+        SelectIcon.chatsCircle.tabImage
     }
     
     var selectChatsFill: Image {
-        SelectIcon.chatsCircleFill.image
+        SelectIcon.chatsCircleFill.tabImage
     }
     
     var selectGroups: Image {
-        SelectIcon.houseLine.image
+        SelectIcon.houseLine.tabImage
     }
     
     var selectGroupsFill: Image {
-        SelectIcon.houseLineFill.image
+        SelectIcon.houseLineFill.tabImage
     }
     
     var selectMyGroups: Image {
-        SelectIcon.storefront.image
+        SelectIcon.storefront.tabImage
     }
     
     var selectMyGroupsFill: Image {
-        SelectIcon.storefrontFill.image
+        SelectIcon.storefrontFill.tabImage
     }
     
     var selectManagement: Image {
-        SelectIcon.squaresFour.image
+        SelectIcon.squaresFour.tabImage
     }
     
     var selectManagementFill: Image {
-        SelectIcon.squaresFourFill.image
+        SelectIcon.squaresFourFill.tabImage
     }
     
     var selectSettings: Image {
-        SelectIcon.gearSix.image
+        SelectIcon.gearSix.tabImage
     }
     
     var selectSettingsFill: Image {
-        SelectIcon.gearSixFill.image
+        SelectIcon.gearSixFill.tabImage
     }
 }
 
@@ -170,5 +170,12 @@ struct SelectTabRoots {
                 mirrorBadge(of: source, to: target)
             }
         }
+    }
+}
+
+private extension SelectIcon {
+    /// 24 pt, as upstream's Compound tab icons.
+    var tabImage: Image {
+        uiImage(size: 24).map { Image(uiImage: $0) } ?? image
     }
 }

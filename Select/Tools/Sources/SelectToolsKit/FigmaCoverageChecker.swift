@@ -41,6 +41,8 @@ public struct FigmaFrame: Equatable, Sendable {
 public struct FigmaCoverageChecker {
     public static let coveragePath = "Select/Docs/figma-coverage.md"
     public static let snapshotsDirectory = "Select/PreviewTests/Sources/__Snapshots__/SelectPreviewTests"
+    /// The references of the UI tests: a frame without a preview, such as a system sheet, can be compared with one (`UI: testName-1`).
+    public static let uiSnapshotsDirectory = "Select/UITests/Sources/__Snapshots__/SelectApplication"
     
     private let root: URL
     
@@ -55,6 +57,7 @@ public struct FigmaCoverageChecker {
         
         let generatedPreviewTests = try read(TestMatrixChecker.generatedPreviewTestsPath)
         let snapshots = try FileManager.default.contentsOfDirectory(atPath: root.appending(path: Self.snapshotsDirectory).path(percentEncoded: false))
+        let uiSnapshots = (try? FileManager.default.contentsOfDirectory(atPath: root.appending(path: Self.uiSnapshotsDirectory).path(percentEncoded: false))) ?? []
         var problems: [String] = []
         
         for id in Set(frames.map(\.id)) where frames.count(where: { $0.id == id }) > 1 {
@@ -80,6 +83,10 @@ public struct FigmaCoverageChecker {
                     problems.append("\(title): done без превью")
                 } else if status == .pending, frame.reason.isEmpty {
                     problems.append("\(title): нет ни превью, ни причины")
+                }
+            } else if let step = frame.preview.wholeMatch(of: /UI: (test\w+(?:-\d+)?)/)?.output.1 {
+                if !uiSnapshots.contains("selectUITests.\(step).png") {
+                    problems.append("\(title): нет эталона UI-теста \(step)")
                 }
             } else if let preview = FigmaFrame.Preview(frame.preview) {
                 if generatedPreviewTests.range(of: "\\b\(preview.view)_Previews\\b", options: .regularExpression) == nil {
