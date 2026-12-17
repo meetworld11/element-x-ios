@@ -324,12 +324,25 @@ private extension View {
 // MARK: - Previews
 
 struct SelectCityPickerSheet_Previews: PreviewProvider, TestablePreview {
-    static let model = SelectGroupFixtures.citiesModel(apiClient: SelectAPIClientMock(.existingUser))
+    static let allCities = model(cities: SelectGroupFixtures.figmaCities + [SelectCity(id: "amsterdam", name: "Амстердам", groupCount: 2)],
+                                 myCityIDs: ["moscow", "spb", "london"])
+    static let myCities = model(cities: [SelectCity(id: "moscow", name: "Москва", groupCount: 12),
+                                         SelectCity(id: "spb", name: "Петербург", groupCount: 7),
+                                         SelectCity(id: "london", name: "Лондон", groupCount: 5),
+                                         SelectCity(id: "dubai", name: "Дубай", groupCount: 0)],
+                                myCityIDs: ["moscow", "spb", "london", "dubai"])
     
     static var previews: some View {
-        SelectCityPickerSheet(model: model)
+        SelectCityPickerSheet(model: allCities)
             .previewDisplayName("Cities")
-        SelectMyCitiesSheet(model: model)
+        SelectMyCitiesSheet(model: myCities)
             .previewDisplayName("My cities")
+    }
+    
+    static func model(cities: [SelectCity], myCityIDs: [String]) -> SelectCitiesModel {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.citiesReturnValue = .success(cities)
+        apiClient.myCitiesReturnValue = .success(myCityIDs)
+        return SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false, cities: cities, myCityIDs: myCityIDs)
     }
 }

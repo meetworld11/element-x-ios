@@ -230,6 +230,8 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
     static let directChat = JoinRoomScreenPreviewWrapper(mode: .invited(isDM: true))
     static let group = JoinRoomScreenPreviewWrapper(mode: .joinable)
     static let runtime = SelectRuntime()
+    /// 13:30 in any time zone: asking again is possible from 14:30, as in Figma.
+    static let now = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_800_014_400)).addingTimeInterval(13.5 * 3600)
     static let groupRuntime: SelectRuntime = {
         let runtime = SelectRuntime()
         runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser), mediaProvider: MediaProviderMock(.init())))
@@ -257,22 +259,25 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
         .previewDisplayName("Not a Select group")
         .snapshotPreferences(expect: group.viewModel.context.$viewState.map { $0.roomDetails != nil })
         
-        preview(.none, adminNick: "ekaterina")
+        preview(.none)
             .previewDisplayName("Group")
-        preview(.knocked, adminNick: "ekaterina")
+        preview(.knocked)
             .previewDisplayName("Group requested")
-        preview(.rejected, adminNick: "ekaterina")
+        preview(.rejected)
             .previewDisplayName("Group rejected")
+        preview(.rejected, reason: "Нет заполненного профиля")
+            .previewDisplayName("Group rejected with reason")
     }
     
-    static func preview(_ status: SelectMyGroupStatus, adminNick: String) -> some View {
-        let summary = SelectGroupFixtures.figmaCatalogue[1]
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
+    static func preview(_ status: SelectMyGroupStatus, reason: String? = nil) -> some View {
+        let summary = SelectGroupSummary(groupID: "closed", roomID: "!closed:select.test", kind: .closed, name: "Ужины в центре", cityID: "moscow",
+                                         description: "Ужины и встречи в центре Москвы. Ищем ресторан на вечер, бронируем вместе и делимся находками.",
+                                         cover: .mockMXCAvatar, memberCount: 128, myStatus: status)
         let details = SelectGroup(groupID: summary.groupID, roomID: summary.roomID, kind: .closed, name: summary.name, cityID: summary.cityID,
                                   description: summary.description, cover: summary.cover, memberCount: summary.memberCount, myStatus: status,
-                                  reason: status == .rejected ? "Нет заполненного профиля" : nil,
+                                  reason: reason,
                                   rejoinAllowedAt: status == .rejected ? now.addingTimeInterval(3600) : nil)
-        let model = SelectGroupPreviewModel(summary: summary, apiClient: SelectAPIClientMock(.existingUser), group: details, adminNick: adminNick) { now }
+        let model = SelectGroupPreviewModel(summary: summary, apiClient: SelectAPIClientMock(.existingUser), group: details, adminNick: "ekaterina_sokolova") { now }
         return NavigationStack {
             SelectGroupPreview(context: group.viewModel.context, model: model, runtime: groupRuntime)
         }

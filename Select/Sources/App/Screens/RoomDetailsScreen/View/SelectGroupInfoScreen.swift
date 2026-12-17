@@ -160,12 +160,17 @@ struct SelectLeaveGroupSheet: View {
 
 struct SelectGroupInfoScreen_Previews: PreviewProvider, TestablePreview {
     static let viewModel = makeViewModel()
+    static let description = """
+    Общий чат для тех, кто живёт в Москве и любит встречаться за столом. Ужины по центру, прогулки по выходным и новые знакомства без лишних формальностей.
+    
+    Правила простые: уважайте друг друга, не публикуйте чужие контакты без спроса и предупреждайте, если не сможете прийти на записанную встречу.
+    """
     
     static var previews: some View {
         NavigationStack {
             SelectGroupInfoScreen(context: viewModel.context,
                                   group: SelectGroupSummary(groupID: "group", roomID: "group", kind: .open, name: "Москва — общий чат", cityID: "moscow",
-                                                            description: "Общий чат для тех, кто живёт в Москве и любит встречаться за столом.",
+                                                            description: description,
                                                             cover: .mockMXCImage, memberCount: 214, myStatus: .joined),
                                   cityName: "Москва")
         }

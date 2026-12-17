@@ -37,6 +37,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectManagementScreens_Previews": SelectManagementScreens_Previews.self,
         "SelectManagementSettingsScreen_Previews": SelectManagementSettingsScreen_Previews.self,
         "SelectManagementUsersScreen_Previews": SelectManagementUsersScreen_Previews.self,
+        "SelectMediaUploadPreview_Previews": SelectMediaUploadPreview_Previews.self,
         "SelectMessageBubble_Previews": SelectMessageBubble_Previews.self,
         "SelectMyGroupsScreen_Previews": SelectMyGroupsScreen_Previews.self,
         "SelectMyRequestsScreen_Previews": SelectMyRequestsScreen_Previews.self,
@@ -73,6 +74,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectTimelineItems_Previews": SelectTimelineItems_Previews.self,
         "SelectToast_Previews": SelectToast_Previews.self,
         "SelectToggleStyle_Previews": SelectToggleStyle_Previews.self,
+        "SelectUpstreamSettings_Previews": SelectUpstreamSettings_Previews.self,
         "SelectWarningBanner_Previews": SelectWarningBanner_Previews.self,
         "SelectWritePrivatelyButton_Previews": SelectWritePrivatelyButton_Previews.self,
     ]

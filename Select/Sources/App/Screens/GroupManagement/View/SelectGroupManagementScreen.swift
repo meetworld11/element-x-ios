@@ -411,17 +411,34 @@ struct SelectGroupManagementScreen_Previews: PreviewProvider, TestablePreview {
         screen(.moderators)
             .previewDisplayName("Moderators")
         screen(.settings)
+            .previewLayout(.fixed(width: 402, height: 1070))
             .previewDisplayName("Settings")
     }
     
     static func screen(_ section: SelectGroupManagementScreen.Section, hasRequests: Bool = true) -> some View {
-        let model = SelectGroupManagementModel(roomProxy: SelectGroupFixtures.managedRoom(hasRequests: hasRequests), ownUserID: "@alice:select.test",
-                                               apiClient: nil, group: SelectGroupFixtures.figmaCatalogue[1], groupRooms: nil)
+        // No description, as in the Figma settings.
+        let group = SelectGroupSummary(groupID: "closed", roomID: "!closed:select.test", kind: .closed, name: "Ужины в центре", cityID: "moscow",
+                                       memberCount: 214, myStatus: .joined)
+        let model = SelectGroupManagementModel(roomProxy: room(hasRequests: hasRequests), ownUserID: "@alice:select.test",
+                                               apiClient: nil, group: group, groupRooms: nil)
         return NavigationStack {
             SelectGroupManagementScreen(model: model,
                                         cities: SelectGroupFixtures.citiesModel(apiClient: SelectAPIClientMock(.existingUser)),
                                         mediaProvider: MediaProviderMock(.init()),
                                         section: section)
         }
+    }
+    
+    /// The fixture's room with the 214 members of the Figma header, which counts the loaded ones.
+    static func room(hasRequests: Bool) -> JoinedRoomProxyMock {
+        let fixture = SelectGroupFixtures.managedRoom(hasRequests: hasRequests)
+        let members = fixture.membersPublisher.value.compactMap { $0 as? RoomMemberProxyMock }
+        let others = (members.count..<214).map { index in
+            RoomMemberProxyMock(with: .init(userID: "@member\(index):select.test",
+                                            displayName: index == members.count ? "Татьяна Аксёнова" : "Юлия Миронова",
+                                            membership: .join))
+        }
+        return JoinedRoomProxyMock(.init(id: fixture.id, name: "Ужины в центре", avatarURL: .mockMXCAvatar, members: members + others,
+                                         knockRequestsState: fixture.knockRequestsStatePublisher.value, ownUserID: fixture.ownUserID))
     }
 }

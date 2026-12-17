@@ -175,11 +175,68 @@ struct SelectStartChatScreen_Previews: PreviewProvider, TestablePreview {
     static let denied = SelectStartChatModel(apiClient: SelectAPIClientMock(.existingUser),
                                              contactsStore: SelectFixedContactsStore(access: .denied),
                                              defaultCountry: .russia)
+    static let foundByNick = searchModel(query: "olga_sokolova", results: [
+        SelectPersonResult(userID: "@olga:select.test", nick: "olga_sokolova", role: .model, matchedBy: .nick, canMessage: true)
+    ])
+    static let nothingFound = searchModel(query: "olga_sokolova", results: [])
+    static let syncing = {
+        let contactsStore = SelectFixedContactsStore(access: .authorized)
+        let model = SelectStartChatModel(apiClient: SelectAPIClientMock(.existingUser), contactsStore: contactsStore, defaultCountry: .russia)
+        // `load()` does nothing without access, so the sync stays unfinished.
+        contactsStore.access = .denied
+        return model
+    }()
+    
+    static let contacts = contactsModel()
     
     static var previews: some View {
         NavigationStack { SelectStartChatScreen(context: viewModel.context, model: notRequested) }
             .previewDisplayName("Access not requested")
         NavigationStack { SelectStartChatScreen(context: viewModel.context, model: denied) }
             .previewDisplayName("Access denied")
+        NavigationStack { SelectStartChatScreen(context: viewModel.context, model: foundByNick) }
+            .snapshotPreferences(expect: foundByNick.observe(\.searchResults.isEmpty).map { !$0 })
+            .previewDisplayName("Found by nick")
+        NavigationStack { SelectStartChatScreen(context: viewModel.context, model: nothingFound) }
+            .snapshotPreferences(expect: nothingFound.observe(\.isSearching).map { !$0 })
+            .previewDisplayName("Nothing found")
+        NavigationStack { SelectStartChatScreen(context: viewModel.context, model: syncing) }
+            .previewLayout(.fixed(width: 402, height: 900))
+            .previewDisplayName("Syncing")
+        NavigationStack { SelectStartChatScreen(context: viewModel.context, model: contacts) }
+            .snapshotPreferences(expect: contacts.observe(\.onSelect.isEmpty).map { !$0 })
+            .previewDisplayName("Contacts")
+    }
+    
+    static func searchModel(query: String, results: [SelectPersonResult]) -> SelectStartChatModel {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.searchPeopleQueryLimitReturnValue = .success(results)
+        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: SelectFixedContactsStore(access: .denied), defaultCountry: .russia)
+        model.query = query
+        return model
+    }
+    
+    /// The address book of the Figma frame, matched before the snapshot.
+    static func contactsModel() -> SelectStartChatModel {
+        let onSelect = [("elena", "Елена Новикова", "+79161112201"), ("artem", "Артём Федотов", "+79161112202"),
+                        ("irina", "Ирина Лебедева", "+79161112203"), ("maxim", "Максим Громов", "+79161112204")]
+        let notOnSelect = [("natalia", "Наталья Кузьмина", "+79161112205"), ("oleg", "Олег Тихонов", "+79161112206"),
+                           ("daria", "Дарья Королёва", "+79161112207")]
+        let configuration = SelectContactsConfiguration(pepperVersion: 1, pepper: Data("previews".utf8))
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.contactsConfigurationReturnValue = .success(configuration)
+        apiClient.matchContactsPepperVersionHashesReturnValue = .success(onSelect.map { id, _, phone in
+            SelectContactMatch(hash: SelectContactsService.hash(phone, pepper: configuration.pepper), userID: "@\(id):select.test")
+        })
+        let contactsStore = SelectFixedContactsStore(access: .authorized, contacts: (onSelect + notOnSelect).map { id, name, phone in
+            SelectDeviceContact(id: id, name: name, phones: [phone])
+        })
+        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: contactsStore, defaultCountry: .russia)
+        Task {
+            await model.load()
+            // Without access the screen doesn't sync again when it appears in the snapshot window.
+            contactsStore.access = .denied
+        }
+        return model
     }
 }

@@ -8,8 +8,8 @@ extension SelectPreviewTests {
     {% for type in types.types where (type.implements.TestablePreview or type.based.TestablePreview or type|annotated:"TestablePreview") and type.name != "TestablePreview" %}
     @Test
     func {{ type.name|replace:"_Previews", ""| lowerFirstLetter }}() async throws {
-        for (index, preview) in {{ type.name }}._allPreviews.enumerated() {
-            try await assertSnapshots(matching: preview, step: index)
+        for index in {{ type.name }}._allPreviews.indices {
+            try await assertSnapshots(matching: { {{ type.name }}._allPreviews }, step: index)
         }
     }
     {%- if not forloop.last %}

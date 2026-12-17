@@ -192,19 +192,3 @@ struct SelectComposerToolbar: View {
         }
     }
 }
-
-// MARK: - Previews
-
-struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
-    static let viewModels = RoomScreen_Previews.makeViewModels()
-    static let composerViewModel = ComposerToolbarViewModel.mock()
-    
-    static var previews: some View {
-        NavigationStack {
-            SelectRoomScreen(context: viewModels.room.context,
-                             timelineContext: viewModels.timeline.context,
-                             composerContext: composerViewModel.context,
-                             runtime: SelectRuntime())
-        }
-    }
-}

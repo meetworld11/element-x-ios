@@ -136,31 +136,71 @@ struct SelectHomeScreen: View {
 // MARK: - Previews
 
 struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
-    static let loadedViewModel = viewModel(.loaded(.mockRooms))
-    static let emptyViewModel = viewModel(.loaded([]))
-    static let pinnedModel = {
-        let model = SelectChatListModel(userID: "@alice:select.test", userDefaults: UserDefaults(suiteName: "select.previews") ?? .standard, notificationSettings: nil)
-        if let roomID = [RoomSummary].mockRooms.dropFirst().first?.id {
-            model.setPinned(true, roomID: roomID)
-        }
-        return model
-    }()
+    static let commonChat = room("Москва — общий чат", message: "Ольга: Ужин сегодня в 21:00, центр", time: "12:41", unreadCount: 3)
+    static let anna = room("Анна Смирнова", isDirect: true, message: "Договорились, буду в 19:30", time: "12:20")
+    static let dmitry = room("Дмитрий Орлов", isDirect: true)
+    static let dinners = room("Ужины в центре", message: "Пятница, 20:00, бронь на 6", time: "Вчера")
+    static let otherChats = [room("Санкт-Петербург — выходные", message: "Маша: Кто в субботу на Фонтанке?", time: "Пн"),
+                             room("Ольга Соколова", isDirect: true, message: "Спасибо за рекомендацию ресторана", time: "Пн"),
+                             room("Лондон — вечерние встречи", message: "Ставлю в список на пятницу, 19:00", time: "09:15", unreadCount: 1)]
+    
+    static let chatsViewModel = viewModel(rooms: [commonChat, anna, dmitry, dinners] + otherChats)
+    static let darkChatsViewModel = viewModel(rooms: [commonChat, anna, dinners] + otherChats)
+    static let pinnedViewModel = viewModel(rooms: [
+        room("Москва — общий чат", message: "Ольга: Ужин сегодня в 21:00, центр", time: "12:41", unreadCount: 3, isPinned: true),
+        room("Анна Смирнова", isDirect: true, message: "Договорились, буду в 19:30", time: "12:20", isPinned: true),
+        dmitry, dinners
+    ] + otherChats)
+    static let mutedViewModel = viewModel(rooms: [
+        room("Москва — общий чат", message: "Ольга: Ужин сегодня в 21:00, центр", time: "12:41", unreadCount: 3, isMuted: true),
+        anna, dmitry, dinners
+    ] + otherChats)
+    // The query alone doesn't filter the upstream list: that takes `isSearchFieldFocused`, which the screen never sets.
+    static let searchViewModel = viewModel(rooms: [
+        dinners,
+        room("Екатерина Соколова", isDirect: true, message: "Ужин сегодня в 21:00", time: "10:14"),
+        commonChat, anna
+    ] + otherChats, searchQuery: "Ужин")
+    static let emptyViewModel = emptyListViewModel()
     
     static var previews: some View {
-        SelectHomeScreen(context: loadedViewModel.context, runtime: SelectRuntime(), listModel: pinnedModel)
-            .snapshotPreferences(expect: loadedViewModel.context.$viewState.map { $0.roomListMode == .rooms })
+        screen(chatsViewModel)
+            .previewLayout(.fixed(width: 402, height: 977))
             .previewDisplayName("Chats")
-        SelectHomeScreen(context: emptyViewModel.context, runtime: SelectRuntime(), listModel: makeListModel())
+        screen(darkChatsViewModel)
+            .previewLayout(.fixed(width: 402, height: 887))
+            .previewDisplayName("Chats dark")
+        screen(pinnedViewModel)
+            .previewLayout(.fixed(width: 402, height: 1001))
+            .previewDisplayName("Pinned")
+        screen(mutedViewModel)
+            .previewLayout(.fixed(width: 402, height: 977))
+            .previewDisplayName("Muted")
+        screen(searchViewModel)
+            .previewDisplayName("Search")
+        screen(emptyViewModel)
             .snapshotPreferences(expect: emptyViewModel.context.$viewState.map { $0.roomListMode == .empty })
             .previewDisplayName("Empty")
+    }
+    
+    static func screen(_ viewModel: HomeScreenViewModelType) -> SelectHomeScreen {
+        SelectHomeScreen(context: viewModel.context, runtime: SelectRuntime(), listModel: makeListModel())
     }
     
     static func makeListModel() -> SelectChatListModel {
         SelectChatListModel(userID: "@alice:select.test", userDefaults: UserDefaults(suiteName: "select.previews.empty") ?? .standard, notificationSettings: nil)
     }
     
-    static func viewModel(_ state: RoomSummaryProviderMockConfigurationState) -> HomeScreenViewModel {
-        let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test", roomSummaryProvider: RoomSummaryProviderMock(.init(state: state))))
+    /// A list with fixed times: `HomeScreenViewModel` formats them relative to today.
+    static func viewModel(rooms: [HomeScreenRoom], searchQuery: String = "") -> HomeScreenViewModelType {
+        HomeScreenViewModelType(initialViewState: HomeScreenViewState(userProfile: UserProfile(userID: "@alice:select.test"),
+                                                                      rooms: rooms,
+                                                                      roomListMode: .rooms,
+                                                                      bindings: .init(filtersState: .init(userSettings: .mock()), searchQuery: searchQuery)))
+    }
+    
+    static func emptyListViewModel() -> HomeScreenViewModel {
+        let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test", roomSummaryProvider: RoomSummaryProviderMock(.init(state: .loaded([])))))
         let userSession = UserSessionMock(.init(clientProxy: clientProxy))
         return HomeScreenViewModel(userSession: userSession,
                                    availableSessionsPublisher: .init([.init(userSession: userSession)]),
@@ -168,5 +208,29 @@ struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
                                    analyticsService: AnalyticsServiceMock(.init()),
                                    bugReportService: BugReportServiceMock(.init()),
                                    userIndicatorController: UserIndicatorControllerMock())
+    }
+    
+    static func room(_ name: String,
+                     isDirect: Bool = false,
+                     message: String? = nil,
+                     time: String? = nil,
+                     unreadCount: UInt = 0,
+                     isPinned: Bool = false,
+                     isMuted: Bool = false) -> HomeScreenRoom {
+        HomeScreenRoom(id: name,
+                       roomID: name,
+                       type: .room,
+                       badges: .init(isDotShown: unreadCount > 0, notificationCount: unreadCount, isMentionShown: false, isMuteShown: isMuted, callBadgeType: .none),
+                       name: name,
+                       isDirect: isDirect,
+                       isHighlighted: unreadCount > 0 && !isMuted,
+                       isFavourite: isPinned,
+                       timestamp: time,
+                       lastMessage: message.map { AttributedString($0) },
+                       lastMessageState: nil,
+                       avatar: isDirect ? .heroes([UserProfile(userID: name, displayName: name)]) : .room(id: name, name: name, avatarURL: nil),
+                       statusEmoji: nil,
+                       canonicalAlias: nil,
+                       isTombstoned: false)
     }
 }

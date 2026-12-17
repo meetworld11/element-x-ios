@@ -67,21 +67,36 @@ struct SelectReauthCodeScreen: View {
 
 struct SelectReauthCodeScreen_Previews: PreviewProvider, TestablePreview {
     static let resetViewModel = makeViewModel(purpose: .resetKeys)
-    static let deleteViewModel = makeViewModel(purpose: .deleteAccount, code: "481097", error: .invalidCode)
+    static let deleteViewModel = makeViewModel(purpose: .deleteAccount)
+    static let wrongCodeViewModel = makeViewModel(purpose: .deleteAccount, error: .invalidCode)
     
     static var previews: some View {
         NavigationStack { SelectReauthCodeScreen(context: resetViewModel.context) }
             .snapshotPreferences(expect: resetViewModel.context.observe(\.viewState.phoneDisplayString).map { $0 != nil })
             .previewDisplayName("Reset keys")
         NavigationStack { SelectReauthCodeScreen(context: deleteViewModel.context) }
-            .snapshotPreferences(expect: deleteViewModel.context.observe(\.viewState.resendCountdown).map { $0 == 60 })
+            .snapshotPreferences(expect: deleteViewModel.context.observe(\.viewState.phoneDisplayString).map { $0 != nil })
+            .previewDisplayName("Delete account")
+        NavigationStack { SelectReauthCodeScreen(context: wrongCodeViewModel.context) }
+            .snapshotPreferences(expect: wrongCodeViewModel.context.observe(\.viewState.phoneDisplayString).map { $0 != nil })
             .previewDisplayName("Delete account, wrong code")
     }
     
-    static func makeViewModel(purpose: SelectReauthPurpose, code: String = "", error: SelectOTPScreenError? = nil) -> SelectReauthCodeScreenViewModel {
-        let viewModel = SelectReauthCodeScreenViewModel(purpose: purpose, apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", tick: nil)
-        viewModel.state.bindings.code = code
+    static func makeViewModel(purpose: SelectReauthPurpose, error: SelectOTPScreenError? = nil) -> SelectReauthCodeScreenViewModel {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.profileUserIDReturnValue = .success(SelectProfile(userID: "@alice:select.test",
+                                                                    phone: "+79161234567",
+                                                                    nick: "anna_smirnova",
+                                                                    cityID: "moscow",
+                                                                    role: .model,
+                                                                    status: .active,
+                                                                    canMessage: false))
+        // A requested code clears the typed one, so the request never finishes.
+        apiClient.requestReauthClosure = { await withUnsafeContinuation { _ in } }
+        let viewModel = SelectReauthCodeScreenViewModel(purpose: purpose, apiClient: apiClient, userID: "@alice:select.test", tick: nil)
+        viewModel.state.bindings.code = "481097"
         viewModel.state.error = error
+        viewModel.state.resendCountdown = 45
         return viewModel
     }
 }

@@ -179,16 +179,16 @@ struct SelectProfileView_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("Profile")
         screen(canMessage: false)
             .previewDisplayName("Messages restricted")
-        screen(canMessage: true, isBlocked: true)
+        screen(canMessage: true, role: .model, isBlocked: true)
             .previewDisplayName("Blocked")
         SelectBlockProfileSheet(onBlock: { }, onCancel: { })
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Block")
     }
     
-    static func screen(canMessage: Bool, isBlocked: Bool = false) -> some View {
+    static func screen(canMessage: Bool, role: SelectPlatformRole = .admin, isBlocked: Bool = false) -> some View {
         let profile = SelectProfile(userID: "@olga:select.test", phone: "+7 916 555-01-27", nick: "olga_sokol", cityID: "moscow",
-                                    role: .admin, status: .active, canMessage: canMessage)
+                                    role: role, status: .active, canMessage: canMessage)
         let apiClient = SelectAPIClientMock(.existingUser)
         apiClient.profileUserIDReturnValue = .success(profile)
         let runtime = SelectRuntime()

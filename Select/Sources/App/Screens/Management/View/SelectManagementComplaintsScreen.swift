@@ -122,7 +122,8 @@ private struct SelectComplaintCard: View {
 struct SelectManagementComplaintsScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         NavigationStack {
-            SelectManagementComplaintsScreen(model: SelectManagementFixtures.model())
+            SelectManagementComplaintsScreen(model: SelectManagementFrames.model())
         }
+        .previewLayout(.fixed(width: 402, height: 1048))
     }
 }

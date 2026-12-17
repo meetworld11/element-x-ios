@@ -276,11 +276,17 @@ struct SelectSettingsScreen_Previews: PreviewProvider, TestablePreview {
 }
 
 struct SelectDMPolicyScreen_Previews: PreviewProvider, TestablePreview {
+    static let apiClient: SelectAPIClientMock = {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.dmPolicyReturnValue = .success(.sharedGroups)
+        return apiClient
+    }()
+    
     static var previews: some View {
-        SelectDMPolicyScreen(model: SelectDMPolicyModel(apiClient: SelectAPIClientMock(.existingUser),
+        SelectDMPolicyScreen(model: SelectDMPolicyModel(apiClient: apiClient,
                                                         contactsStore: SelectFixedContactsStore(access: .authorized),
                                                         userID: "@alice:select.test",
                                                         userDefaults: UserDefaults(suiteName: "previews") ?? .standard,
-                                                        policy: .everyone))
+                                                        policy: .sharedGroups))
     }
 }

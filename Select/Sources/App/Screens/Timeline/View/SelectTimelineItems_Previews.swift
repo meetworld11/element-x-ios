@@ -46,6 +46,12 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
             .environment(\.timelineContext, viewModel.context)
             .background(Color.select.bgTimeline)
             .previewDisplayName("Not sent")
+        
+        // The timeline table gets the names asynchronously, too late for a snapshot of the whole screen.
+        TypingIndicatorView(typingMembers: TypingMembersObservableObject(members: ["Анна Смирнова"]))
+            .background(Color.select.bgTimeline)
+            .previewLayout(.sizeThatFits)
+            .previewDisplayName("Typing")
     }
     
     static func item(_ type: RoomTimelineItemType) -> some View {

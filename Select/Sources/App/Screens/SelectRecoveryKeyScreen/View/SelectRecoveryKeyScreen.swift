@@ -179,6 +179,7 @@ struct SelectRecoveryKeyScreen: View {
 struct SelectRecoveryKeyScreen_Previews: PreviewProvider, TestablePreview {
     static let key = "EsTM njec uHYA vtFh rzWF 6ofo z3kC 4XeH Z4bD sbe3 swPA Lgxh"
     static let setupViewModel = makeViewModel(recoveryState: .disabled, key: key)
+    static let emptyEntryViewModel = makeViewModel(recoveryState: .incomplete)
     static let entryViewModel = makeViewModel(recoveryState: .incomplete, enteredKey: "EsTMnjecuHYAvtFh")
     static let invalidViewModel = makeViewModel(recoveryState: .enabled, isCheckingKey: true, enteredKey: "EsTM", checkResult: .failure(.failedConfirmingRecoveryKey))
     static let completedViewModel = makeViewModel(recoveryState: .enabled, isCheckingKey: true, enteredKey: key)
@@ -187,6 +188,8 @@ struct SelectRecoveryKeyScreen_Previews: PreviewProvider, TestablePreview {
         NavigationStack { SelectRecoveryKeyScreen(context: setupViewModel.context) }
             .snapshotPreferences(expect: setupViewModel.context.observe(\.viewState.recoveryKey).map { $0 != nil })
             .previewDisplayName("Created")
+        NavigationStack { SelectRecoveryKeyScreen(context: emptyEntryViewModel.context) }
+            .previewDisplayName("Empty entry")
         NavigationStack { SelectRecoveryKeyScreen(context: entryViewModel.context) }
             .previewDisplayName("Entry")
         NavigationStack { SelectRecoveryKeyScreen(context: invalidViewModel.context) }

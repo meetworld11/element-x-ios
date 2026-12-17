@@ -150,14 +150,17 @@ struct SelectGroupsCatalogScreen: View {
 struct SelectGroupsCatalogScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         screen(groups: SelectGroupFixtures.figmaCatalogue)
+            .previewLayout(.fixed(width: 402, height: 1306))
             .previewDisplayName("Groups")
         screen(groups: [])
             .previewDisplayName("Empty city")
         screen(groups: [], query: "йога")
             .previewDisplayName("Not found")
+        screen(groups: SelectGroupFixtures.figmaCatalogue) { }
+            .previewDisplayName("Admin")
     }
     
-    static func screen(groups: [SelectGroupSummary], query: String = "") -> some View {
+    static func screen(groups: [SelectGroupSummary], query: String = "", onCreateGroup: (() -> Void)? = nil) -> some View {
         let apiClient = SelectAPIClientMock(.existingUser)
         apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: groups))
         let runtime = SelectRuntime()
@@ -166,8 +169,7 @@ struct SelectGroupsCatalogScreen_Previews: PreviewProvider, TestablePreview {
             SelectGroupsCatalogScreen(runtime: runtime,
                                       catalog: SelectGroupsCatalogModel(apiClient: apiClient, page: .init(cityID: "moscow", query: query, groups: groups)),
                                       cities: SelectGroupFixtures.citiesModel(apiClient: apiClient, selectedCityID: "moscow"),
-                                      onCreateGroup: { },
-                                      onMyRequests: { })
+                                      onCreateGroup: onCreateGroup) { }
         }
     }
 }

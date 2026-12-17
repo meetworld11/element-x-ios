@@ -148,13 +148,19 @@ enum SelectGroupRejoin {
 // MARK: - Previews
 
 struct SelectMyRequestsScreen_Previews: PreviewProvider, TestablePreview {
-    static let now = Date(timeIntervalSince1970: 1_800_000_000)
+    /// 13:30 in any time zone: asking again is possible from 14:30, as in Figma.
+    static let now = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_800_014_400)).addingTimeInterval(13.5 * 3600)
+    static let catalogue = SelectGroupFixtures.figmaCatalogue
+    static let bookClub = SelectGroupSummary(groupID: "nevsky", roomID: "!nevsky:select.test", kind: .closed, name: "Невский книжный клуб",
+                                             cityID: "spb", memberCount: 128, myStatus: .joined)
     
     static var previews: some View {
-        screen(requests: [request(1, .knocked), request(3, .knocked),
-                          request(2, .rejected, reason: "Нет заполненного профиля", rejoinAllowedAt: now.addingTimeInterval(3600)),
-                          request(4, .joined)])
+        screen(requests: [request(catalogue[1], .knocked), request(catalogue[3], .knocked),
+                          request(catalogue[2], .rejected, rejoinAllowedAt: now.addingTimeInterval(3600)),
+                          request(bookClub, .joined)])
             .previewDisplayName("Requests")
+        screen(requests: [request(catalogue[2], .rejected, reason: "Нет заполненного профиля", rejoinAllowedAt: now.addingTimeInterval(3600))])
+            .previewDisplayName("Rejected with reason")
         screen(requests: [])
             .previewDisplayName("Empty")
     }
@@ -167,7 +173,7 @@ struct SelectMyRequestsScreen_Previews: PreviewProvider, TestablePreview {
         }
     }
     
-    static func request(_ group: Int, _ status: SelectJoinRequest.Status, reason: String? = nil, rejoinAllowedAt: Date? = nil) -> SelectJoinRequest {
-        SelectJoinRequest(group: SelectGroupFixtures.figmaCatalogue[group], status: status, reason: reason, updatedAt: now, rejoinAllowedAt: rejoinAllowedAt)
+    static func request(_ group: SelectGroupSummary, _ status: SelectJoinRequest.Status, reason: String? = nil, rejoinAllowedAt: Date? = nil) -> SelectJoinRequest {
+        SelectJoinRequest(group: group, status: status, reason: reason, updatedAt: now, rejoinAllowedAt: rejoinAllowedAt)
     }
 }

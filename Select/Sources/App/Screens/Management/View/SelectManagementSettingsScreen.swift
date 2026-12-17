@@ -195,13 +195,17 @@ struct SelectCitySheet: View {
 struct SelectManagementSettingsScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         NavigationStack {
-            SelectManagementSettingsScreen(model: SelectManagementFixtures.model())
+            SelectManagementSettingsScreen(model: SelectManagementFrames.model())
         }
         .previewDisplayName("Settings")
+        NavigationStack {
+            SelectManagementSettingsScreen(model: SelectManagementFixtures.model())
+        }
+        .previewDisplayName("Hidden city")
         SelectCitySheet(city: nil, onSave: { _, _, _ in }, onCancel: { })
             .previewLayout(.sizeThatFits)
             .previewDisplayName("New city")
-        SelectCitySheet(city: SelectManagementFixtures.cities[0], onSave: { _, _, _ in }, onCancel: { })
+        SelectCitySheet(city: SelectManagementFrames.cities[0], onSave: { _, _, _ in }, onCancel: { })
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Edit city")
     }

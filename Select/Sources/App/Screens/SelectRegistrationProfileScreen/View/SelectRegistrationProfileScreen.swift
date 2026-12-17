@@ -277,21 +277,26 @@ struct SelectRegistrationProfileScreen_Previews: PreviewProvider, TestablePrevie
     static let today = SelectCalendarDate(year: 2026, month: 12, day: 14)
     static let emptyViewModel = makeViewModel()
     static let filledViewModel = makeViewModel(birthDate: SelectCalendarDate(year: 1997, month: 3, day: 14))
-    static let underageViewModel = makeViewModel(birthDate: SelectCalendarDate(year: 2012, month: 3, day: 14))
+    static let underageViewModel = makeViewModel(birthDate: SelectCalendarDate(year: 2012, month: 3, day: 14), acceptsConsents: false)
     static let nickTakenViewModel = makeViewModel(birthDate: SelectCalendarDate(year: 1997, month: 3, day: 14), isNickTaken: true)
     
     static var previews: some View {
         SelectRegistrationProfileScreen(context: emptyViewModel.context)
+            .previewLayout(.fixed(width: 402, height: 878))
             .previewDisplayName("Empty")
         SelectRegistrationProfileScreen(context: filledViewModel.context)
+            .previewLayout(.fixed(width: 402, height: 878))
             .previewDisplayName("Filled")
         SelectRegistrationProfileScreen(context: underageViewModel.context)
+            .previewLayout(.fixed(width: 402, height: 878))
             .previewDisplayName("Under 18")
         SelectRegistrationProfileScreen(context: nickTakenViewModel.context)
             .previewDisplayName("Nick taken")
     }
     
-    static func makeViewModel(birthDate: SelectCalendarDate? = nil, isNickTaken: Bool = false) -> SelectRegistrationProfileScreenViewModel {
+    static func makeViewModel(birthDate: SelectCalendarDate? = nil,
+                              acceptsConsents: Bool = true,
+                              isNickTaken: Bool = false) -> SelectRegistrationProfileScreenViewModel {
         let viewModel = SelectRegistrationProfileScreenViewModel(token: SelectRegistrationToken(registrationToken: "token", expiresAt: .distantFuture),
                                                                  role: .model,
                                                                  apiClient: SelectAPIClientMock(.newUser),
@@ -303,8 +308,8 @@ struct SelectRegistrationProfileScreen_Previews: PreviewProvider, TestablePrevie
             viewModel.context.nick = "anna_smirnova"
             viewModel.context.cityID = "moscow"
             viewModel.context.birthDate = birthDate
-            viewModel.context.acceptsTerms = true
-            viewModel.context.acceptsPersonalData = true
+            viewModel.context.acceptsTerms = acceptsConsents
+            viewModel.context.acceptsPersonalData = acceptsConsents
             viewModel.state.cities = SelectContract.response(SelectCitiesResponse.self, of: .cities).cities
         }
         viewModel.state.isNickTaken = isNickTaken

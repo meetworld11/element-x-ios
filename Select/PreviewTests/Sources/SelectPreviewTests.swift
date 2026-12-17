@@ -34,10 +34,12 @@ struct SelectPreviewTests {
         SelectTheme.apply()
     }
     
-    func assertSnapshots(matching preview: _Preview,
+    /// `previews` is evaluated for every variant of a screen: a navigation stack hosted again keeps the traits of the first time.
+    func assertSnapshots(matching previews: () -> [_Preview],
                          step: Int,
                          testName: String = #function,
                          sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let preview = previews()[step]
         let preferences = SnapshotPreferences()
         
         let preferenceReadingView = preview.content
@@ -45,11 +47,14 @@ struct SelectPreviewTests {
             .onPreferenceChange(SnapshotPerceptualPrecisionPreferenceKey.self) { preferences.perceptualPrecision = $0 }
             .onPreferenceChange(SnapshotFulfillmentPreferenceKey.self) { preferences.fulfillmentSource = $0?.source }
         
-        // Rendering once triggers the preference updates. The renderer lives until the end of the test, as upstream:
-        // released right away, it tears down appearance effects (onAppear, focus) outside an update and SwiftUI traps.
-        let imageRenderer = ImageRenderer(content: preferenceReadingView)
+        // Rendering once triggers the preference updates. The renderer is emptied by another rendering before it goes: released
+        // with the screen in it, it tears down appearance effects (onAppear, focus) outside an update and SwiftUI traps.
+        let imageRenderer = ImageRenderer(content: AnyView(preferenceReadingView))
         _ = imageRenderer.uiImage
-        defer { withExtendedLifetime(imageRenderer) { } }
+        defer {
+            imageRenderer.content = AnyView(EmptyView())
+            _ = imageRenderer.uiImage
+        }
         
         switch preferences.fulfillmentSource {
         case .publisher(let publisher):
@@ -67,9 +72,8 @@ struct SelectPreviewTests {
         default: nil
         }
         let baseName = preview.displayName ?? "\(step)"
-        // One window for all the variants: a navigation stack hosted again keeps the traits of the first time.
-        let window = screenSize.map { ScreenWindow(content: preview.content, size: $0) }
-        defer { window?.close() }
+        var windows: [ScreenWindow] = []
+        defer { windows.forEach { $0.close() } }
         
         for variant in variants {
             let traits = UITraitCollection { traits in
@@ -79,9 +83,14 @@ struct SelectPreviewTests {
             }
             let name = "\(baseName)-\(variant.name)-\(localeCode)"
             
+            let window = screenSize.map { ScreenWindow(content: previews()[step].content, size: $0, traits: traits) }
+            if let window {
+                windows.append(window)
+            }
+            
             let failure = withSnapshotTesting(record: recordMode) {
                 if let window {
-                    verifySnapshot(of: window.image(traits: traits),
+                    verifySnapshot(of: window.image(format: .init(for: traits)),
                                    as: .image(precision: preferences.precision, perceptualPrecision: preferences.perceptualPrecision, scale: traits.displayScale),
                                    named: name,
                                    testName: suiteName)
@@ -142,10 +151,13 @@ private final class ScreenWindow: UIWindow {
         .init(top: 56, left: 0, bottom: 32, right: 0)
     }
     
-    init(content: some SwiftUI.View, size: CGSize) {
+    init(content: some SwiftUI.View, size: CGSize, traits: UITraitCollection) {
         super.init(frame: CGRect(origin: .zero, size: size))
         // Without a scene a navigation stack never hides its bar and leaves a gap for the large title.
         windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        traitOverrides.displayScale = traits.displayScale
+        traitOverrides.userInterfaceStyle = traits.userInterfaceStyle
+        traitOverrides.preferredContentSizeCategory = traits.preferredContentSizeCategory
         rootViewController = UIHostingController(rootView: content)
         isHidden = false
     }
@@ -155,15 +167,12 @@ private final class ScreenWindow: UIWindow {
         fatalError("init(coder:) has not been implemented")
     }
     
-    func image(traits: UITraitCollection) -> UIImage {
-        traitOverrides.displayScale = traits.displayScale
-        traitOverrides.userInterfaceStyle = traits.userInterfaceStyle
-        traitOverrides.preferredContentSizeCategory = traits.preferredContentSizeCategory
+    func image(format: UIGraphicsImageRendererFormat) -> UIImage {
         layoutIfNeeded()
         // A navigation bar is laid out for a large title first, over the content, and gets its size in the next pass.
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
         layoutIfNeeded()
-        return UIGraphicsImageRenderer(bounds: bounds, format: .init(for: traits)).image { context in
+        return UIGraphicsImageRenderer(bounds: bounds, format: format).image { context in
             layer.render(in: context.cgContext)
         }
     }
@@ -179,7 +188,8 @@ private extension Snapshotting where Value: SwiftUI.View, Format == UIImage {
         SimplySnapshotting<UIImage>(pathExtension: "png",
                                     diffing: .image(precision: precision, perceptualPrecision: perceptualPrecision, scale: traits.displayScale))
             .asyncPullback { view in
-                let hostingController = UIHostingController(rootView: view)
+                // The text size is in the environment too: the size is measured outside a window, without the traits.
+                let hostingController = UIHostingController(rootView: view.environment(\.dynamicTypeSize, DynamicTypeSize(traits.preferredContentSizeCategory) ?? .large))
                 // iOS 27 applies the window's safe area when rendering, which sizeThatFits ignores, clipping the content.
                 hostingController.safeAreaRegions = []
                 // The 1pt safe area stops SnapshotTesting from rendering the origin at (10000, 10000).

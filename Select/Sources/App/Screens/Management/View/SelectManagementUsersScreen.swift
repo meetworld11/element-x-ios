@@ -293,7 +293,8 @@ struct SelectBlockUserSheet: View {
 // MARK: - Previews
 
 struct SelectManagementUsersScreen_Previews: PreviewProvider, TestablePreview {
-    static let model = SelectManagementFixtures.model()
+    static let model = SelectManagementFrames.model()
+    static let blockedModel = SelectManagementFixtures.model()
     
     static var previews: some View {
         NavigationStack {
@@ -301,13 +302,17 @@ struct SelectManagementUsersScreen_Previews: PreviewProvider, TestablePreview {
         }
         .previewDisplayName("Users")
         NavigationStack {
-            SelectManagementUserScreen(model: model, user: SelectManagementFixtures.users[0])
+            SelectManagementUsersScreen(model: blockedModel) { _ in }
+        }
+        .previewDisplayName("Users, blocked")
+        NavigationStack {
+            SelectManagementUserScreen(model: model, user: SelectManagementFrames.users[0])
         }
         .previewDisplayName("User")
         SelectUserFiltersSheet(role: .model) { _ in }
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Filters")
-        SelectChangeRoleSheet(user: SelectManagementFixtures.users[0], onConfirm: { _ in }, onCancel: { })
+        SelectChangeRoleSheet(user: SelectManagementFrames.users[0], onConfirm: { _ in }, onCancel: { })
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Role")
         SelectBlockUserSheet(onBlock: { _ in }, onCancel: { })

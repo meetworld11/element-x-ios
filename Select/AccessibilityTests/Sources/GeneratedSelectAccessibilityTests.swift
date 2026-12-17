@@ -117,6 +117,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectManagementUsersScreen_Previews")
     }
 
+    func testSelectMediaUploadPreview() async throws {
+        try await performAccessibilityAudit(named: "SelectMediaUploadPreview_Previews")
+    }
+
     func testSelectMessageBubble() async throws {
         try await performAccessibilityAudit(named: "SelectMessageBubble_Previews")
     }
@@ -259,6 +263,10 @@ extension AccessibilityTests {
 
     func testSelectToggleStyle() async throws {
         try await performAccessibilityAudit(named: "SelectToggleStyle_Previews")
+    }
+
+    func testSelectUpstreamSettings() async throws {
+        try await performAccessibilityAudit(named: "SelectUpstreamSettings_Previews")
     }
 
     func testSelectWarningBanner() async throws {

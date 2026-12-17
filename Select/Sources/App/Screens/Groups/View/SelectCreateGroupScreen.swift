@@ -179,8 +179,10 @@ struct SelectCreateGroupScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         screen(model: SelectCreateGroupModel(apiClient: apiClient, groupRooms: nil), cityID: nil)
             .previewDisplayName("New")
-        screen(model: filledModel(), cityID: "moscow")
+        screen(model: filledModel(kind: .open), cityID: "moscow")
             .previewDisplayName("Filled")
+        screen(model: filledModel(kind: .closed), cityID: "moscow")
+            .previewDisplayName("Closed")
     }
     
     static func screen(model: SelectCreateGroupModel, cityID: String?) -> some View {
@@ -192,12 +194,12 @@ struct SelectCreateGroupScreen_Previews: PreviewProvider, TestablePreview {
         }
     }
     
-    static func filledModel() -> SelectCreateGroupModel {
+    static func filledModel(kind: SelectGroupKind) -> SelectCreateGroupModel {
         let model = SelectCreateGroupModel(apiClient: apiClient, groupRooms: nil)
         model.name = "Ужины в центре"
         model.cityID = "moscow"
         model.description = "Ужины и встречи в центре города"
-        model.kind = .closed
+        model.kind = kind
         return model
     }
 }

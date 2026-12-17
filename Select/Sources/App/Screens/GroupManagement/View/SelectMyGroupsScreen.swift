@@ -110,8 +110,11 @@ struct SelectMyGroupsScreen: View {
 // MARK: - Previews
 
 struct SelectMyGroupsScreen_Previews: PreviewProvider, TestablePreview {
+    static let walks = SelectGroupSummary(groupID: "walks", roomID: "!walks:select.test", kind: .closed, name: "Москва — утренние прогулки",
+                                          cityID: "moscow", memberCount: 86, myStatus: .joined)
+    
     static var previews: some View {
-        screen(groups: [SelectGroupFixtures.figmaCatalogue[1], SelectGroupFixtures.figmaCatalogue[3]])
+        screen(groups: [SelectGroupFixtures.figmaCatalogue[1], walks])
             .previewDisplayName("Groups")
         screen(groups: [])
             .previewDisplayName("Empty")
