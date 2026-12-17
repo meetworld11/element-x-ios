@@ -1,0 +1,71 @@
+//
+// Copyright 2026 Select
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+import SwiftUI
+
+extension View {
+    /// Says why an action of «Управление» failed. `isCovered` while a sheet is open: the sheet shows the alert then.
+    func selectManagementFailureAlert(_ model: SelectManagementModel, isCovered: Bool = false) -> some View {
+        modifier(SelectManagementFailureAlert(model: model, isCovered: isCovered))
+    }
+    
+    /// A sheet that stays open until its action succeeds: nothing to tap meanwhile, then the alert if it failed.
+    func selectManagementSheet(_ model: SelectManagementModel) -> some View {
+        allowsHitTesting(!model.isWorking)
+            .interactiveDismissDisabled(model.isWorking)
+            .selectManagementFailureAlert(model)
+    }
+}
+
+private struct SelectManagementFailureAlert: ViewModifier {
+    let model: SelectManagementModel
+    let isCovered: Bool
+    
+    func body(content: Content) -> some View {
+        content
+            .alert(model.actionFailure ?? SL10n.screenSelectGroupManagementFailed, isPresented: isPresented) {
+                Button(SL10n.actionSelectDone) { }
+            }
+    }
+    
+    private var isPresented: Binding<Bool> {
+        Binding { model.actionFailure != nil && !isCovered } set: { isPresented in
+            if !isPresented, !isCovered {
+                model.dismissActionFailure()
+            }
+        }
+    }
+}
+
+/// In place of a list that didn't load.
+struct SelectManagementLoadError: View {
+    let onRetry: () async -> Void
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage)
+            Button(SL10n.actionSelectRetry) { Task { await onRetry() } }
+                .buttonStyle(.select())
+        }
+        .selectCenteredInScreen()
+    }
+}
+
+/// Inside a card that shows only a part of what it should.
+struct SelectManagementRetry: View {
+    let title: String
+    let onRetry: () async -> Void
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text(title)
+                .font(.select.bodySecondary)
+                .foregroundStyle(.select.danger)
+            Button(SL10n.actionSelectRetry) { Task { await onRetry() } }
+                .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
+        }
+    }
+}

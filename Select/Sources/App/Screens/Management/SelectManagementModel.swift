@@ -11,6 +11,17 @@ import Observation
 /// платформы»): users and their roles, complaints, the audit log, cities and platform limits.
 @MainActor @Observable
 final class SelectManagementModel {
+    /// What loads by itself, each with its own failure.
+    enum Item: Hashable {
+        case users
+        case complaints
+        case complaintDetails(String)
+        case groups
+        case auditLog
+        case cities
+        case settings
+    }
+    
     /// What the screens show, all empty until it loads.
     struct Content {
         var users: [SelectAdminUser] = []
@@ -20,8 +31,12 @@ final class SelectManagementModel {
         var auditEntries: [SelectAuditEntry] = []
         var cities: [SelectAdminCity] = []
         var settings = SelectPlatformSettings()
+        /// The catalogue's groups, for the complaints about their members.
+        var groups: [SelectGroupSummary] = []
         /// The nicks of the people in complaints and the audit log, by user ID.
         var nicks: [String: String] = [:]
+        var loadedItems: Set<Item> = []
+        var failedItems: Set<Item> = []
     }
     
     private(set) var users: [SelectAdminUser]
@@ -30,51 +45,104 @@ final class SelectManagementModel {
     private(set) var auditEntries: [SelectAuditEntry]
     private(set) var cities: [SelectAdminCity]
     var settings: SelectPlatformSettings
-    private(set) var hasFailed = false
+    /// An empty list says so only once it has loaded.
+    private(set) var loadedItems: Set<Item>
+    private(set) var failedItems: Set<Item>
+    /// Why the last action failed, until the alert with it closes.
+    private(set) var actionFailure: String?
+    private var runningActionCount = 0
+    /// The catalogue's groups by room ID: a complaint carries only the room.
+    private var groups: [String: SelectGroupSummary]
     private var nicks: [String: String]
-    /// The people asked for already: rows load at the same time.
+    /// The people whose nicks are asked for already: rows load at the same time.
     @ObservationIgnored private var requestedNicks: Set<String> = []
     
     var userQuery = ""
     var roleFilter: SelectPlatformRole?
     
     @ObservationIgnored let apiClient: SelectAPIClientProtocol
+    @ObservationIgnored let userProfiles: SelectUserProfiles
+    @ObservationIgnored let now: () -> Date
     
     /// `content` is what shows before loading, for previews.
-    init(apiClient: SelectAPIClientProtocol, content: Content = .init()) {
+    init(apiClient: SelectAPIClientProtocol,
+         userProfiles: SelectUserProfiles = .init(),
+         content: Content = .init(),
+         now: @escaping () -> Date = { .now }) {
         self.apiClient = apiClient
+        self.userProfiles = userProfiles
+        self.now = now
         users = content.users
         complaints = content.complaints
         complaintDetails = content.complaintDetails
         auditEntries = content.auditEntries
         cities = content.cities
         settings = content.settings
+        groups = Self.byRoomID(content.groups)
         nicks = content.nicks
+        loadedItems = content.loadedItems
+        failedItems = content.failedItems
+        updateNicks(of: content.users)
     }
     
-    var newComplaintCount: Int {
-        complaints.count { $0.status != .resolved }
+    /// `nil` until the complaints load: no complaints and not knowing aren't the same.
+    var newComplaintCount: Int? {
+        guard loadedItems.contains(.complaints) || !complaints.isEmpty else { return nil }
+        return complaints.count { $0.status != .resolved }
+    }
+    
+    var isWorking: Bool {
+        runningActionCount > 0
+    }
+    
+    /// Every group is in a city, and the cities carry their counts; `nil` until they load.
+    var groupCount: Int? {
+        guard loadedItems.contains(.cities) || !cities.isEmpty else { return nil }
+        return cities.map(\.groupCount).reduce(0, +)
+    }
+    
+    var hasDashboardFailed: Bool {
+        !failedItems.isDisjoint(with: [.complaints, .cities, .auditLog])
     }
     
     // MARK: Names
     
-    /// «@olga_sokol», or the user ID until `loadNicks` knows the nick.
+    /// «Ольга Соколова» from the Matrix profile, «@olga_sokol» without one, the user ID until either is known.
     func name(of userID: String) -> String {
-        nicks[userID].map { "@\($0)" } ?? userID
+        userProfiles.name(of: userID) ?? nicks[userID].map { "@\($0)" } ?? userID
     }
     
     func cityName(_ id: String?) -> String? {
         cities.first { $0.id == id }?.name
     }
     
-    /// What an audit entry says: «Роль «Админ» выдана: @olga_sokol». A target without a name, e.g. a room, is left out.
-    func text(of entry: SelectAuditEntry) -> String {
-        let target: String? = if let targetID = entry.targetID {
-            targetID.hasPrefix("@") ? name(of: targetID) : entry.action.hasPrefix("city.") ? cityName(targetID) ?? targetID : nil
-        } else {
-            nil
+    /// Whom or what an audit entry is about; `nil` for a target without a name, e.g. a room.
+    func target(of entry: SelectAuditEntry) -> String? {
+        guard let targetID = entry.targetID else { return nil }
+        if targetID.hasPrefix("@") {
+            return name(of: targetID)
         }
-        return [entry.title, target].compactMap(\.self).joined(separator: ": ")
+        return entry.action.hasPrefix("city.") ? cityName(targetID) ?? targetID : nil
+    }
+    
+    /// What an audit entry says: «Роль «Админ» выдана: Ольга Соколова».
+    func text(of entry: SelectAuditEntry) -> String {
+        [entry.title, target(of: entry)].compactMap(\.self).joined(separator: ": ")
+    }
+    
+    /// The group a complaint comes from; `nil` for a direct chat, a profile, and until the details and the groups load.
+    func group(of complaint: SelectComplaintSummary) -> SelectGroupSummary? {
+        complaintDetails[complaint.complaintID]?.roomID.flatMap { groups[$0] }
+    }
+    
+    /// Who complains about whom, and in which group.
+    func text(of complaint: SelectComplaintSummary) -> String {
+        let author = name(of: complaint.authorID)
+        let target = name(of: complaint.targetUserID)
+        guard let group = group(of: complaint) else {
+            return SL10n.screenSelectManagementComplaintFrom(author, target)
+        }
+        return SL10n.screenSelectManagementComplaintFromGroup(author, target, group.name)
     }
     
     // MARK: Loading
@@ -87,40 +155,93 @@ final class SelectManagementModel {
     }
     
     func loadCities() async {
-        await handle(apiClient.adminCities()) { self.cities = $0 }
+        await finish(.cities, apiClient.adminCities()) { self.cities = $0 }
+    }
+    
+    /// The backend finds a phone only by its exact E.164 form, and the list shows it with spaces. A nick is stored without
+    /// the «@» it shows with.
+    static func searchQuery(from text: String) -> String {
+        let query = text.trimmingCharacters(in: .whitespaces)
+        if query.hasPrefix("@") {
+            return String(query.dropFirst())
+        }
+        let compact = query.filter { !" ()-\u{00A0}\u{2011}".contains($0) }
+        if compact.hasPrefix("+"), compact.dropFirst().allSatisfy(\.isNumber) {
+            return compact
+        }
+        // A Russian number the way people write it: «8 916 …» or «7 916 …».
+        if compact.count == 11, compact.allSatisfy(\.isNumber), compact.hasPrefix("8") || compact.hasPrefix("7") {
+            return "+7\(compact.dropFirst())"
+        }
+        return query
     }
     
     func loadUsers() async {
-        let query = userQuery.trimmingCharacters(in: .whitespaces)
-        await handle(apiClient.adminUsers(query: query.isEmpty ? nil : query, role: roleFilter, status: nil, cursor: nil, limit: 50)) { self.users = $0.users }
-        for user in users {
-            nicks[user.userID] = user.nick
-        }
+        let query = Self.searchQuery(from: userQuery)
+        let result = await apiClient.adminUsers(query: query.isEmpty ? nil : query, role: roleFilter, status: nil, cursor: nil, limit: 50)
+        // The answer to the previous search.
+        guard !Task.isCancelled else { return }
+        finish(.users, result) { self.users = $0.users }
+        updateNicks(of: users)
+        await userProfiles.load(users.map(\.userID))
     }
     
     func loadComplaints() async {
-        await handle(apiClient.adminComplaints(status: nil, cursor: nil, limit: 50)) { self.complaints = $0.complaints }
+        await finish(.complaints, apiClient.adminComplaints(status: nil, cursor: nil, limit: 50)) { self.complaints = $0.complaints }
     }
     
     func loadAuditLog() async {
-        await handle(apiClient.adminAuditLog(actorID: nil, cursor: nil, limit: 50)) { self.auditEntries = $0.entries }
+        await finish(.auditLog, apiClient.adminAuditLog(actorID: nil, cursor: nil, limit: 50)) { self.auditEntries = $0.entries }
     }
     
     func loadSettings() async {
         await loadCities()
-        await handle(apiClient.adminSettings()) { self.settings = $0 }
+        await finish(.settings, apiClient.adminSettings()) { self.settings = $0 }
     }
     
     /// Loads the messages attached to a complaint, once.
     func loadDetails(of complaintID: String) async {
         guard complaintDetails[complaintID] == nil else { return }
-        await handle(apiClient.adminComplaint(id: complaintID)) { self.complaintDetails[complaintID] = $0 }
+        await finish(.complaintDetails(complaintID), apiClient.adminComplaint(id: complaintID)) { self.complaintDetails[complaintID] = $0 }
     }
     
-    /// Complaints and audit entries carry user IDs: each row asks for its people's nicks once it shows. A deleted
-    /// account keeps its ID.
-    func loadNicks(_ userIDs: [String]) async {
-        for userID in userIDs where userID.hasPrefix("@") && nicks[userID] == nil && requestedNicks.insert(userID).inserted {
+    /// The whole catalogue: the backend has no way to ask for a group by its room.
+    func loadGroups() async {
+        var cursor: String?
+        repeat {
+            let result = await apiClient.groups(cityID: nil, query: nil, cursor: cursor, limit: 100)
+            var nextCursor: String?
+            finish(.groups, result) { page in
+                groups.merge(Self.byRoomID(page.groups)) { _, new in new }
+                nextCursor = page.nextCursor
+            }
+            // The same cursor again would never end.
+            cursor = nextCursor == cursor ? nil : nextCursor
+        } while cursor != nil
+    }
+    
+    /// Whether a complaint shows without its messages, or without the group it may come from, because they didn't load.
+    func isIncomplete(_ complaint: SelectComplaintSummary) -> Bool {
+        guard let details = complaintDetails[complaint.complaintID] else {
+            return failedItems.contains(.complaintDetails(complaint.complaintID))
+        }
+        return details.roomID != nil && group(of: complaint) == nil && failedItems.contains(.groups)
+    }
+    
+    /// Loads what is missing in an incomplete complaint.
+    func reload(_ complaint: SelectComplaintSummary) async {
+        await loadDetails(of: complaint.complaintID)
+        if failedItems.contains(.groups) {
+            await loadGroups()
+        }
+    }
+    
+    /// Complaints and audit entries carry user IDs: each row asks for its people once it shows. The nick takes a request
+    /// of its own, so only people without a name are asked for it. A deleted account keeps its ID.
+    func loadNames(_ userIDs: [String]) async {
+        let userIDs = userIDs.filter { $0.hasPrefix("@") }
+        await userProfiles.load(userIDs)
+        for userID in userIDs where userProfiles.name(of: userID) == nil && nicks[userID] == nil && requestedNicks.insert(userID).inserted {
             switch await apiClient.adminUser(id: userID) {
             case .success(let user):
                 nicks[userID] = user.nick
@@ -134,27 +255,34 @@ final class SelectManagementModel {
     
     // MARK: Actions
     
-    func setRole(_ role: SelectSelfAssignedRole, of user: SelectAdminUser) async {
-        await handle(apiClient.adminSetUserRole(userID: user.userID, role: role), then: replace)
+    // Each tells whether it succeeded; `actionFailure` says why not.
+    
+    @discardableResult
+    func setRole(_ role: SelectSelfAssignedRole, of user: SelectAdminUser) async -> Bool {
+        await perform({ await self.apiClient.adminSetUserRole(userID: user.userID, role: role) }, then: replace)
     }
     
-    func block(_ user: SelectAdminUser, reason: String) async {
-        await handle(apiClient.adminBlockUser(id: user.userID, reason: reason), then: replace)
+    @discardableResult
+    func block(_ user: SelectAdminUser, reason: String) async -> Bool {
+        await perform({ await self.apiClient.adminBlockUser(id: user.userID, reason: reason) }, then: replace)
     }
     
-    func unblock(_ user: SelectAdminUser) async {
-        await handle(apiClient.adminUnblockUser(id: user.userID), then: replace)
+    @discardableResult
+    func unblock(_ user: SelectAdminUser) async -> Bool {
+        await perform({ await self.apiClient.adminUnblockUser(id: user.userID) }, then: replace)
     }
     
     /// Closes a complaint, blocking its target first when `blocksTarget`.
-    func resolve(_ complaint: SelectComplaintSummary, resolution: String, blocksTarget: Bool) async {
+    @discardableResult
+    func resolve(_ complaint: SelectComplaintSummary, resolution: String, blocksTarget: Bool) async -> Bool {
         if blocksTarget {
-            guard case .success = await apiClient.adminBlockUser(id: complaint.targetUserID, reason: complaint.reason) else {
-                hasFailed = true
-                return
-            }
+            // The user reads the reason.
+            let reason = SelectReportModel.Reason(rawValue: complaint.reason)?.title ?? complaint.reason
+            guard await perform({ await self.apiClient.adminBlockUser(id: complaint.targetUserID, reason: reason) }, then: replace) else { return false }
         }
-        await handle(apiClient.adminUpdateComplaint(id: complaint.complaintID, status: .resolved, resolution: resolution)) { updated in
+        return await perform {
+            await self.apiClient.adminUpdateComplaint(id: complaint.complaintID, status: .resolved, resolution: resolution)
+        } then: { updated in
             self.complaints = self.complaints.map { summary in
                 summary.complaintID == updated.complaintID
                     ? SelectComplaintSummary(complaintID: summary.complaintID, status: updated.status, authorID: summary.authorID,
@@ -164,35 +292,78 @@ final class SelectManagementModel {
         }
     }
     
-    /// A city with the given code, or a Latin one made from its name.
-    func addCity(name: String, code: String = "", visible: Bool = true) async {
+    /// Removes the complaint's target from its group, then closes the complaint.
+    @discardableResult
+    func removeFromGroup(_ complaint: SelectComplaintSummary) async -> Bool {
+        guard let group = group(of: complaint) else { return false }
+        let isRemoved = await perform {
+            let result = await self.apiClient.adminRemoveGroupMember(groupID: group.groupID, userID: complaint.targetUserID, reason: SL10n.screenSelectManagementRemoveReason)
+            // Not in the group any more: they left, or the complaint didn't close after removing them.
+            if case .failure(.server(let error)) = result, error.code == .notFound {
+                return .success(())
+            }
+            return result
+        } then: { _ in }
+        guard isRemoved else { return false }
+        return await resolve(complaint, resolution: "removed", blocksTarget: false)
+    }
+    
+    /// A city with the given code, or a Latin one made from its name. The backend refuses a code that is taken.
+    @discardableResult
+    func addCity(name: String, code: String = "", visible: Bool = true) async -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty else { return false }
         let code = Self.cityID(for: code)
         let id = code.isEmpty ? Self.cityID(for: name) : code
-        await handle(apiClient.adminCreateCity(id: id, name: name, visible: visible)) { city in
-            // The backend answers an existing ID with that city: show it once.
-            if let index = self.cities.firstIndex(where: { $0.id == city.id }) {
-                self.cities[index] = city
+        return await perform {
+            await self.apiClient.adminCreateCity(id: id, name: name, visible: visible)
+        } then: {
+            self.cities.append($0)
+        } failureMessage: { error in
+            if case .server(let error) = error, error.code == .conflict {
+                SL10n.screenSelectManagementCityTaken(id)
             } else {
-                self.cities.append(city)
+                SL10n.screenSelectGroupManagementFailed
             }
         }
     }
     
-    func setVisible(_ visible: Bool, of city: SelectAdminCity) async {
+    @discardableResult
+    func setVisible(_ visible: Bool, of city: SelectAdminCity) async -> Bool {
         await updateCity(city, name: nil, visible: visible)
     }
     
     /// Renames a city, shows it in the catalogue or hides it; `nil` leaves the name.
-    func updateCity(_ city: SelectAdminCity, name: String?, visible: Bool) async {
-        await handle(apiClient.adminUpdateCity(id: city.id, name: name?.trimmingCharacters(in: .whitespacesAndNewlines), visible: visible)) { updated in
+    @discardableResult
+    func updateCity(_ city: SelectAdminCity, name: String?, visible: Bool) async -> Bool {
+        await perform {
+            await self.apiClient.adminUpdateCity(id: city.id, name: name?.trimmingCharacters(in: .whitespacesAndNewlines), visible: visible)
+        } then: { updated in
             self.cities = self.cities.map { $0.id == updated.id ? updated : $0 }
         }
     }
     
-    func saveSettings() async {
-        await handle(apiClient.adminUpdateSettings(settings)) { self.settings = $0 }
+    @discardableResult
+    func saveSettings() async -> Bool {
+        await perform {
+            await self.apiClient.adminUpdateSettings(self.settings)
+        } then: {
+            self.settings = $0
+        }
+    }
+    
+    /// After the alert.
+    func dismissActionFailure() {
+        actionFailure = nil
+    }
+    
+    /// Cuts a block reason to what the backend takes: 500 code points, not characters.
+    static func limitedReason(_ reason: String) -> String {
+        var length = 0
+        return String(reason.prefix { character in
+            length += character.unicodeScalars.count
+            return length <= 500
+        })
     }
     
     /// «Санкт-Петербург» → `sankt-peterburg`.
@@ -206,18 +377,47 @@ final class SelectManagementModel {
             .joined(separator: "-")
     }
     
+    private static func byRoomID(_ groups: [SelectGroupSummary]) -> [String: SelectGroupSummary] {
+        Dictionary(groups.map { ($0.roomID, $0) }) { _, last in last }
+    }
+    
+    private func updateNicks(of users: [SelectAdminUser]) {
+        for user in users {
+            nicks[user.userID] = user.nick
+        }
+    }
+    
     private func replace(_ user: SelectAdminUser) {
         users = users.map { $0.userID == user.userID ? user : $0 }
     }
     
-    private func handle<Value>(_ result: Result<Value, SelectAPIError>, then onSuccess: (Value) -> Void) {
+    private func finish<Value>(_ item: Item, _ result: Result<Value, SelectAPIError>, then onSuccess: (Value) -> Void) {
         switch result {
         case .success(let value):
-            hasFailed = false
+            loadedItems.insert(item)
+            failedItems.remove(item)
             onSuccess(value)
         case .failure(let error):
-            MXLog.error("Management request failed: \(error)")
-            hasFailed = true
+            // A request cancelled with its screen didn't fail.
+            guard !Task.isCancelled else { return }
+            MXLog.error("Failed loading \(item) for the management: \(error)")
+            failedItems.insert(item)
+        }
+    }
+    
+    private func perform<Value>(_ action: () async -> Result<Value, SelectAPIError>,
+                                then onSuccess: (Value) -> Void,
+                                failureMessage: (SelectAPIError) -> String = { _ in SL10n.screenSelectGroupManagementFailed }) async -> Bool {
+        runningActionCount += 1
+        defer { runningActionCount -= 1 }
+        switch await action() {
+        case .success(let value):
+            onSuccess(value)
+            return true
+        case .failure(let error):
+            MXLog.error("Management action failed: \(error)")
+            actionFailure = failureMessage(error)
+            return false
         }
     }
 }
@@ -250,16 +450,33 @@ extension SelectAuditEntry {
     }
 }
 
-extension Date {
-    /// «Сегодня, 12:41», «Вчера, 21:37», then «14 дек., 13:00»: the backend keeps the log for a year.
-    var selectManagementFormatted: String {
-        let time = formatted(date: .omitted, time: .shortened)
-        if Calendar.current.isDateInToday(self) {
-            return "\(SL10n.commonSelectToday), \(time)"
-        } else if Calendar.current.isDateInYesterday(self) {
-            return "\(SL10n.commonSelectYesterday), \(time)"
+/// When something happened, as «Управление» shows it.
+struct SelectManagementDate {
+    /// «Сегодня», «Вчера», then «14 дек.»: the backend keeps the log for a year.
+    let day: String
+    /// «12:41».
+    let time: String
+    let isToday: Bool
+    
+    init(_ date: Date, now: Date) {
+        time = date.formatted(date: .omitted, time: .shortened)
+        isToday = Calendar.current.isDate(date, inSameDayAs: now)
+        day = if isToday {
+            SL10n.commonSelectToday
+        } else if let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now), Calendar.current.isDate(date, inSameDayAs: yesterday) {
+            SL10n.commonSelectYesterday
         } else {
-            return formatted(.dateTime.day().month(.abbreviated).hour().minute())
+            date.formatted(.dateTime.day().month(.abbreviated))
         }
+    }
+    
+    /// «Сегодня, 12:41».
+    var full: String {
+        "\(day), \(time)"
+    }
+    
+    /// «12:41» today, «Вчера, 21:37» before.
+    var short: String {
+        isToday ? time : full
     }
 }

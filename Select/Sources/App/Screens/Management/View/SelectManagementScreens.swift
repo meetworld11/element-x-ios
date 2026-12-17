@@ -6,65 +6,117 @@
 
 import SwiftUI
 
-/// The root of «Управление» (Figma «Главная управления» 1:1225): open complaints, the sections, the latest actions.
+/// The root of «Управление» (Figma «Главная управления» 1:1225): the numbers, the sections, the latest actions.
 struct SelectManagementHomeScreen: View {
     let model: SelectManagementModel
     let onOpen: (SelectManagementSection) -> Void
     
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                // Figma also counts groups, models and admins: the backend has no such numbers.
-                HStack(spacing: Spacing.s12) {
-                    tile(SL10n.screenSelectManagementComplaints, value: model.newComplaintCount)
-                    tile(SL10n.screenSelectManagementActions, value: model.auditEntries.count)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 0) {
-                    ForEach(SelectManagementSection.allCases, id: \.self) { section in
-                        SelectListRow(title: section.title,
-                                      icon: section.icon,
-                                      accessory: section == .complaints && model.newComplaintCount > 0 ? .detail("\(model.newComplaintCount)") : .chevron) {
-                            onOpen(section)
-                        }
+        VStack(spacing: 0) {
+            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabManagement, action: nil))
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s24) {
+                    // Figma also counts models and admins: the backend has no such numbers.
+                    HStack(spacing: Spacing.s12) {
+                        tile(SL10n.screenSelectManagementGroups, value: model.groupCount)
+                        tile(SL10n.screenSelectManagementComplaints, value: model.newComplaintCount)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    if model.hasDashboardFailed {
+                        SelectManagementRetry(title: SL10n.screenSelectGroupsErrorTitle) { await model.loadDashboard() }
+                            .padding(Spacing.s16)
+                            .selectCard()
+                    }
+                    sections
+                        .padding(.top, Spacing.s4)
+                    if !model.auditEntries.isEmpty {
+                        latestActions
+                            .padding(.top, Spacing.s4)
                     }
                 }
-                .selectCard()
-                if !model.auditEntries.isEmpty {
-                    VStack(alignment: .leading, spacing: Spacing.s12) {
-                        Text(SL10n.screenSelectManagementRecent)
-                            .font(.select.titleSection)
-                            .foregroundStyle(.select.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-                        SelectCardRows(data: model.auditEntries.prefix(3), id: \.id) { entry in
-                            SelectAuditRow(model: model, entry: entry)
-                        }
-                    }
-                }
+                .padding(.horizontal, Spacing.s16)
+                .padding(.vertical, Spacing.s8)
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s8)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
+        // Only for the back button of the sections: the title on the screen is the bar above.
         .navigationTitle(SL10n.screenSelectTabManagement)
-        .navigationBarTitleDisplayMode(.large)
+        .toolbar(.hidden, for: .navigationBar)
         .task { await model.loadDashboard() }
     }
     
-    private func tile(_ title: String, value: Int) -> some View {
+    private func tile(_ title: String, value: Int?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             Text(title)
-                .font(.select.caption)
+                .font(.select.captionMedium)
                 .foregroundStyle(.select.textSecondary)
-            Text(value, format: .number)
+                .padding(.bottom, Spacing.s2)
+            Text(value?.formatted() ?? "—")
                 .font(.select.titleScreen)
                 .foregroundStyle(.select.textPrimary)
         }
         // As tall as its neighbour when the title wraps.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Spacing.s16)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s16 + Spacing.s2)
         .selectCard()
         .accessibilityElement(children: .combine)
+    }
+    
+    private var sections: some View {
+        VStack(spacing: 0) {
+            ForEach(SelectManagementSection.allCases, id: \.self) { section in
+                SelectListRow(title: section.title,
+                              icon: section.icon,
+                              accessory: accessory(of: section),
+                              minHeight: 56) {
+                    onOpen(section)
+                }
+            }
+        }
+        .selectCard()
+    }
+    
+    private func accessory(of section: SelectManagementSection) -> SelectListRow.Accessory {
+        if section == .complaints, let count = model.newComplaintCount, count > 0 {
+            .detail(count.formatted())
+        } else {
+            .chevron
+        }
+    }
+    
+    private var latestActions: some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            Text(SL10n.screenSelectManagementRecent)
+                .font(.select.titleSection)
+                .foregroundStyle(.select.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            SelectCardRows(data: model.auditEntries.prefix(3), id: \.id) { entry in
+                SelectLatestActionRow(model: model, entry: entry)
+            }
+        }
+    }
+}
+
+/// An action on the home screen: what happened, to whom, when.
+private struct SelectLatestActionRow: View {
+    let model: SelectManagementModel
+    let entry: SelectAuditEntry
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text(model.text(of: entry))
+                .font(.select.bodySecondary)
+                .foregroundStyle(.select.textPrimary)
+            Text(SelectManagementDate(entry.at, now: model.now()).full)
+                .font(.select.caption)
+                .foregroundStyle(.select.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s20)
+        .accessibilityElement(children: .combine)
+        .task { await model.loadNames([entry.targetID].compactMap(\.self)) }
     }
 }
 
@@ -93,46 +145,85 @@ enum SelectManagementSection: CaseIterable {
     }
 }
 
-/// The audit log (Figma «Журнал действий» 1:1514).
+/// The audit log (Figma «Журнал действий» 1:1514). Figma's filters aren't there: the backend filters only by the actor.
 struct SelectManagementAuditLogScreen: View {
     let model: SelectManagementModel
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabManagement, title: SL10n.screenSelectManagementAuditLog) {
-            if !model.auditEntries.isEmpty {
+        SelectNestedScreen(parentTitle: SL10n.screenSelectTabManagement, title: SL10n.screenSelectManagementAuditLogTitle, style: .plain) {
+            if model.auditEntries.isEmpty, model.failedItems.contains(.auditLog) {
+                SelectManagementLoadError { await model.loadAuditLog() }
+            } else {
                 LazyVStack(spacing: 0) {
                     ForEach(model.auditEntries, id: \.id) { entry in
-                        if entry.id != model.auditEntries.first?.id {
-                            SelectDivider()
-                        }
                         SelectAuditRow(model: model, entry: entry)
+                        SelectDivider()
                     }
                 }
-                .selectCard()
             }
         }
         .task { await model.loadAuditLog() }
     }
 }
 
-/// An audit entry: what happened, to whom, when.
-struct SelectAuditRow: View {
+/// An audit entry: when, who did what, to whom.
+private struct SelectAuditRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .footnote) private var dateWidth: CGFloat = 56
+    
     let model: SelectManagementModel
     let entry: SelectAuditEntry
     
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(model.text(of: entry))
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.textPrimary)
-            Text(entry.at.selectManagementFormatted)
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.s12))
+        layout {
+            date(isStacked: isStacked)
                 .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
+                .frame(width: isStacked ? nil : dateWidth, alignment: .leading)
+            Text(text)
+                .font(.select.bodySecondary)
+                .lineSpacing(Spacing.s3)
+                .foregroundStyle(.select.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s16)
+        // Figma's 12 and 13 pt, and the difference between its line height and SF Pro's.
+        .padding(.top, Spacing.s14)
+        .padding(.bottom, Spacing.s10 + Spacing.s3)
         .accessibilityElement(children: .combine)
-        .task { await model.loadNicks([entry.targetID].compactMap(\.self)) }
+        .task { await model.loadNames([entry.actorID, entry.targetID].compactMap(\.self)) }
+    }
+    
+    /// A column of the day and the time: Figma shows only the day of older entries, but the log has no other place for the time.
+    @ViewBuilder
+    private func date(isStacked: Bool) -> some View {
+        let date = SelectManagementDate(entry.at, now: model.now())
+        if isStacked || date.isToday {
+            Text(date.short)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(date.day)
+                Text(date.time)
+            }
+        }
+    }
+    
+    /// «Максим Громов · Роль «Админ» выдана: Ольга Соколова» with the names emphasised. Not Figma's «выдал»: the
+    /// backend doesn't know the actor's gender.
+    private var text: AttributedString {
+        var text = emphasised(model.name(of: entry.actorID)) + AttributedString(" · \(entry.title)")
+        if let target = model.target(of: entry) {
+            text += AttributedString(": ") + emphasised(target)
+        }
+        return text
+    }
+    
+    private func emphasised(_ name: String) -> AttributedString {
+        var name = AttributedString(name)
+        name.font = .select.bodySecondaryEmphasis
+        return name
     }
 }
 
@@ -167,6 +258,10 @@ struct SelectManagementScreens_Previews: PreviewProvider, TestablePreview {
         }
         .previewDisplayName("Home")
         NavigationStack {
+            SelectManagementHomeScreen(model: SelectManagementFixtures.failingModel(complaintsLoad: false)) { _ in }
+        }
+        .previewDisplayName("Home, not loaded")
+        NavigationStack {
             SelectManagementAuditLogScreen(model: model)
         }
         .previewDisplayName("Audit log")
@@ -184,6 +279,8 @@ enum SelectManagementFrames {
                         user("anna", nick: "anna_smirnova", phone: "+79165550418", role: .model),
                         user("igor", nick: "igor_lebedev", phone: "+79165550652", role: .model)]
     
+    static let settings = SelectPlatformSettings(otpPerPhonePerHour: 5, otpResendSeconds: 60, otpMaxInvalidAttempts: 5, contactsMatchDailyLimit: 1000)
+    
     private static let complaints = [complaint("minor", reason: "minor", from: "marina", on: "vitaly", at: date(day: 14, hour: 12, minute: 10)),
                                      complaint("spam", reason: "spam", from: "denis", on: "kristina", at: date(day: 13, hour: 21, minute: 37))]
     
@@ -197,12 +294,17 @@ enum SelectManagementFrames {
                                        auditEntry("4", at: date(day: 13, hour: 18, minute: 0), action: "user.role", target: "@anna:select.test", details: ["role": .string("model")]),
                                        auditEntry("5", at: date(day: 13, hour: 17, minute: 0), action: "settings.update")]
     
-    private static let nicks = ["marina": "marina_bel", "vitaly": "vitaly_z", "denis": "denis_orlov", "kristina": "kris_lavrova", "olga": "olga_sokol", "anna": "anna_smirnova"]
+    private static let names = ["marina": "Марина Белова", "vitaly": "Виталий Зуев", "denis": "Денис Орлов", "kristina": "Кристина Лаврова",
+                                "olga": "Ольга Соколова", "anna": "Анна Смирнова", "igor": "Игорь Лебедев", "maxim": "Максим Громов"]
+    
+    /// The groups the complaints come from, by complaint ID.
+    private static let groups = ["minor": SelectGroupFixtures.closedGroup, "spam": SelectGroupFixtures.joinedGroup]
     
     /// «Главная управления»: 7 complaints and one latest action.
     static func homeModel() -> SelectManagementModel {
         makeModel(complaints: (1...7).map { complaint("\($0)", reason: "spam", from: "denis", on: "kristina", at: date(day: 13, hour: 21, minute: 37)) },
-                  auditEntries: Array(auditEntries.prefix(1)))
+                  auditEntries: Array(auditEntries.prefix(1)),
+                  cities: [SelectAdminCity(id: "moscow", name: "Москва", groupCount: 96, visible: true)])
     }
     
     /// The frames of the sections.
@@ -211,30 +313,34 @@ enum SelectManagementFrames {
     }
     
     /// A model that shows its content at once and gets the same from the backend.
-    private static func makeModel(complaints: [SelectComplaintSummary], auditEntries: [SelectAuditEntry]) -> SelectManagementModel {
+    private static func makeModel(complaints: [SelectComplaintSummary],
+                                  auditEntries: [SelectAuditEntry],
+                                  cities: [SelectAdminCity] = SelectManagementFrames.cities) -> SelectManagementModel {
         let details = complaints.map { complaint in
             let messages = (messages[complaint.complaintID] ?? []).enumerated().map { index, body in
                 SelectComplaintMessage(eventID: "$\(complaint.complaintID)\(index)", senderID: complaint.targetUserID, sentAt: complaint.createdAt, body: body)
             }
             return SelectComplaint(complaintID: complaint.complaintID, status: complaint.status, authorID: complaint.authorID, targetUserID: complaint.targetUserID,
-                                   reason: complaint.reason, createdAt: complaint.createdAt, messages: messages, attachments: [])
+                                   reason: complaint.reason, createdAt: complaint.createdAt, roomID: groups[complaint.complaintID]?.roomID,
+                                   messages: messages, attachments: [])
         }
-        let settings = SelectPlatformSettings(otpPerPhonePerHour: 5, otpResendSeconds: 60, otpMaxInvalidAttempts: 5, contactsMatchDailyLimit: 1000)
-        
         let apiClient = SelectAPIClientMock(.existingUser)
         apiClient.adminUsersQueryRoleStatusCursorLimitReturnValue = .success(SelectAdminUserPage(users: users))
         apiClient.adminComplaintsStatusCursorLimitReturnValue = .success(SelectComplaintPage(complaints: complaints))
         apiClient.adminAuditLogActorIDCursorLimitReturnValue = .success(SelectAuditLogPage(entries: auditEntries))
         apiClient.adminCitiesReturnValue = .success(cities)
         apiClient.adminSettingsReturnValue = .success(settings)
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: Array(groups.values)))
+        let profiles = names.map { UserProfile(userID: "@\($0.key):select.test", displayName: $0.value, avatarURL: .mockMXCUserAvatar) }
         return SelectManagementModel(apiClient: apiClient,
+                                     userProfiles: SelectUserProfiles(profiles: profiles),
                                      content: .init(users: users,
                                                     complaints: complaints,
                                                     complaintDetails: Dictionary(uniqueKeysWithValues: details.map { ($0.complaintID, $0) }),
                                                     auditEntries: auditEntries,
                                                     cities: cities,
                                                     settings: settings,
-                                                    nicks: Dictionary(uniqueKeysWithValues: nicks.map { ("@\($0.key):select.test", $0.value) })))
+                                                    groups: Array(groups.values))) { date(day: 14, hour: 15, minute: 0) }
     }
     
     private static func user(_ id: String, nick: String, phone: String, role: SelectPlatformRole) -> SelectAdminUser {
@@ -249,7 +355,7 @@ enum SelectManagementFrames {
         SelectAuditEntry(id: id, at: date, actorID: "@maxim:select.test", action: action, targetID: target, details: details)
     }
     
-    /// The frames' time on a day long ago: a recent one would read «Сегодня» and change the next day.
+    /// The frames' times; the model's «now» is the same day, so that they read «Сегодня» and «Вчера» on any day.
     private static func date(day: Int, hour: Int, minute: Int) -> Date {
         Calendar.current.date(from: DateComponents(year: 2026, month: 5, day: day, hour: hour, minute: minute)) ?? .distantPast
     }
@@ -260,12 +366,13 @@ enum SelectManagementFrames {
 enum SelectManagementTab {
     static func makeRoot(context: SelectSessionContext) -> NavigationStackCoordinator {
         let stack = NavigationStackCoordinator()
-        let model = SelectManagementModel(apiClient: context.apiClient)
+        let model = SelectManagementModel(apiClient: context.apiClient, userProfiles: context.userProfiles)
         let home = SelectManagementHomeScreen(model: model) { [weak stack] section in
             let screen = switch section {
             case .users:
-                AnyView(SelectManagementUsersScreen(model: model) { user in
-                    stack?.push(SelectHostingCoordinator(view: AnyView(SelectManagementUserScreen(model: model, user: user))))
+                AnyView(SelectManagementUsersScreen(model: model, mediaProvider: context.mediaProvider) { user in
+                    let screen = SelectManagementUserScreen(model: model, user: user, mediaProvider: context.mediaProvider)
+                    stack?.push(SelectHostingCoordinator(view: AnyView(screen)))
                 })
             case .complaints: AnyView(SelectManagementComplaintsScreen(model: model))
             case .settings: AnyView(SelectManagementSettingsScreen(model: model))

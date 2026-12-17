@@ -26,7 +26,7 @@ final class SelectManagementUITests: XCTestCase {
         try await app.assertScreenshot(step: 1)
         
         open("Пользователи и роли", in: app)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "@anna_k")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Анна Смирнова")).firstMatch.waitForExistence(timeout: 10))
         back(app)
         
         open("Жалобы", in: app)
@@ -35,7 +35,7 @@ final class SelectManagementUITests: XCTestCase {
         back(app)
         
         open("Журнал действий", in: app)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Пользователь заблокирован")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Максим Громов · Пользователь заблокирован")).firstMatch.waitForExistence(timeout: 10))
         back(app)
         
         open("Настройки платформы", in: app)

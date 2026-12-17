@@ -48,6 +48,8 @@ struct SelectManagementTests {
         await model.resolve(complaint, resolution: "blocked", blocksTarget: true)
         
         #expect(apiClient.adminBlockUserIdReasonReceivedArguments?.id == complaint.targetUserID)
+        // The user reads the reason, so it's the title, not the code.
+        #expect(apiClient.adminBlockUserIdReasonReceivedArguments?.reason == SelectReportModel.Reason(rawValue: complaint.reason)?.title)
         #expect(apiClient.adminUpdateComplaintIdStatusResolutionReceivedArguments?.status == .resolved)
         #expect(model.newComplaintCount == 0)
     }
@@ -64,15 +66,73 @@ extension SelectManagementTests {
             .success(SelectAdminUser(userID: id, nick: user.nick, role: user.role, status: .blocked, blockedReason: reason, createdAt: user.createdAt))
         }
         
-        await model.block(user, reason: "Спам")
+        #expect(await model.block(user, reason: "Спам"))
         #expect(apiClient.adminBlockUserIdReasonReceivedArguments?.reason == "Спам")
         #expect(model.users.first?.status == .blocked)
-        await model.unblock(user)
+        #expect(await model.unblock(user))
         #expect(apiClient.adminUnblockUserIdCallsCount == 1)
+        #expect(model.actionFailure == nil)
         
-        apiClient.adminUsersQueryRoleStatusCursorLimitReturnValue = .failure(.network)
+        apiClient.adminUnblockUserIdReturnValue = .failure(.network)
+        #expect(await !model.unblock(user))
+        #expect(model.actionFailure == SL10n.screenSelectGroupManagementFailed)
+        #expect(!model.isWorking)
+        
+        model.dismissActionFailure()
+        #expect(model.actionFailure == nil)
+    }
+    
+    @Test("Every refused action says so and changes nothing")
+    func refusedActions() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectManagementModel(apiClient: apiClient)
         await model.loadUsers()
-        #expect(model.hasFailed)
+        await model.loadSettings()
+        let user = try #require(model.users.first)
+        let cities = model.cities
+        let city = try #require(cities.first)
+        apiClient.adminSetUserRoleUserIDRoleReturnValue = .failure(.network)
+        apiClient.adminBlockUserIdReasonReturnValue = .failure(.network)
+        apiClient.adminUpdateCityIdNameVisibleReturnValue = .failure(.network)
+        apiClient.adminUpdateSettingsReturnValue = .failure(.network)
+        let actions: [() async -> Bool] = [{ await model.setRole(.admin, of: user) },
+                                           { await model.block(user, reason: "Спам") },
+                                           { await model.setVisible(false, of: city) },
+                                           { await model.updateCity(city, name: "Москва и область", visible: true) },
+                                           { await model.saveSettings() }]
+        
+        for action in actions {
+            #expect(await !action())
+            #expect(model.actionFailure != nil)
+            model.dismissActionFailure()
+        }
+        #expect(model.users.first == user)
+        #expect(model.cities == cities)
+    }
+    
+    @Test("A list that didn't load isn't an empty one, until it loads")
+    func failedLoad() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.adminUsersQueryRoleStatusCursorLimitReturnValue = .failure(.network)
+        let model = SelectManagementModel(apiClient: apiClient)
+        
+        await model.loadUsers()
+        #expect(model.failedItems == [.users])
+        #expect(!model.loadedItems.contains(.users))
+        #expect(model.actionFailure == nil, "The screen says so itself")
+        
+        apiClient.adminUsersQueryRoleStatusCursorLimitReturnValue = .success(SelectAdminUserPage(users: []))
+        await model.loadUsers()
+        #expect(model.failedItems.isEmpty)
+        #expect(model.loadedItems.contains(.users))
+    }
+    
+    @Test("A block reason is cut to 500 code points without splitting a character")
+    func blockReason() {
+        let reason = String(repeating: "а", count: 500)
+        #expect(SelectManagementModel.limitedReason(reason) == reason)
+        #expect(SelectManagementModel.limitedReason(reason + "б") == reason)
+        #expect(SelectManagementModel.limitedReason(String(repeating: "а", count: 499) + "🇷🇺") == String(repeating: "а", count: 499))
     }
     
     @Test("The dashboard, the audit log and a complaint's details load")
@@ -83,8 +143,30 @@ extension SelectManagementTests {
         
         #expect(model.auditEntries.map(\.action) == ["user.block"])
         #expect(model.newComplaintCount == 1)
+        #expect(model.groupCount == 12, "The groups of every city")
         #expect(model.cityName("moscow") == "Москва")
         #expect(model.cityName(nil) == nil)
+    }
+    
+    @Test("The numbers are unknown, not zero, until they load")
+    func dashboardFailure() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let cities = apiClient.adminCitiesReturnValue
+        apiClient.adminCitiesReturnValue = .failure(.network)
+        apiClient.adminComplaintsStatusCursorLimitReturnValue = .failure(.network)
+        let model = SelectManagementModel(apiClient: apiClient)
+        
+        await model.loadDashboard()
+        #expect(model.groupCount == nil)
+        #expect(model.newComplaintCount == nil)
+        #expect(model.hasDashboardFailed)
+        
+        apiClient.adminCitiesReturnValue = cities
+        apiClient.adminComplaintsStatusCursorLimitReturnValue = .success(SelectComplaintPage(complaints: []))
+        await model.loadDashboard()
+        #expect(model.groupCount == 12)
+        #expect(model.newComplaintCount == 0)
+        #expect(!model.hasDashboardFailed)
     }
     
     @Test("A complaint's messages load once")
@@ -101,29 +183,153 @@ extension SelectManagementTests {
         #expect(apiClient.adminComplaintIdCallsCount == 1)
     }
     
-    @Test("People show by nick once the backend gives it, by user ID before and when it can't")
-    func nicks() async {
+    @Test("A complaint from a group names it, and removing its target closes the complaint")
+    func removeFromGroup() async throws {
         let apiClient = SelectAPIClientMock(.existingUser)
-        apiClient.adminUserIdClosure = { id in
-            id == "@gone:select.test" ? .failure(.network) : .success(SelectAdminUser(userID: id, nick: "olga_sokol", role: .admin, status: .active, createdAt: .now))
+        let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadComplaints()
+        let complaint = try #require(model.complaints.first)
+        #expect(model.group(of: complaint) == nil)
+        #expect(model.text(of: complaint) == "От: \(complaint.authorID), на: \(complaint.targetUserID)")
+        
+        await model.loadDetails(of: complaint.complaintID)
+        await model.loadGroups()
+        
+        let group = try #require(model.group(of: complaint))
+        #expect(model.text(of: complaint) == "От: \(complaint.authorID), на: \(complaint.targetUserID), в группе «\(group.name)»")
+        apiClient.adminUpdateComplaintIdStatusResolutionReturnValue = .success(SelectContract.response(SelectComplaint.self, of: .adminUpdateComplaint).resolved)
+        
+        #expect(await model.removeFromGroup(complaint))
+        
+        #expect(apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReceivedArguments?.groupID == group.groupID)
+        #expect(apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReceivedArguments?.userID == complaint.targetUserID)
+        #expect(apiClient.adminUpdateComplaintIdStatusResolutionReceivedArguments?.status == .resolved)
+        #expect(model.newComplaintCount == 0)
+        #expect(model.actionFailure == nil)
+    }
+    
+    @Test("A refused removal leaves the complaint open and says so")
+    func removeFromGroupFailure() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReturnValue = .failure(.network)
+        let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadComplaints()
+        let complaint = try #require(model.complaints.first)
+        await model.loadDetails(of: complaint.complaintID)
+        await model.loadGroups()
+        
+        #expect(await !model.removeFromGroup(complaint))
+        
+        #expect(model.actionFailure != nil)
+        #expect(model.newComplaintCount == 1)
+        #expect(apiClient.adminUpdateComplaintIdStatusResolutionCallsCount == 0)
+    }
+    
+    @Test("A complaint that didn't close after the removal closes the next time, when the person isn't in the group any more")
+    func removeFromGroupAgain() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.adminUpdateComplaintIdStatusResolutionReturnValue = .failure(.network)
+        let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadComplaints()
+        let complaint = try #require(model.complaints.first)
+        await model.loadDetails(of: complaint.complaintID)
+        await model.loadGroups()
+        #expect(await !model.removeFromGroup(complaint))
+        #expect(model.newComplaintCount == 1)
+        
+        apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReturnValue = .failure(.server(SelectAPIServerError(status: 404, code: .notFound)))
+        apiClient.adminUpdateComplaintIdStatusResolutionReturnValue = .success(SelectContract.response(SelectComplaint.self, of: .adminUpdateComplaint).resolved)
+        
+        #expect(await model.removeFromGroup(complaint))
+        #expect(model.newComplaintCount == 0)
+    }
+    
+    @Test("A complaint whose messages or group didn't load says so until they load")
+    func incompleteComplaint() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let details = apiClient.adminComplaintIdReturnValue
+        let groups = apiClient.groupsCityIDQueryCursorLimitReturnValue
+        apiClient.adminComplaintIdReturnValue = .failure(.network)
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .failure(.network)
+        let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadComplaints()
+        let complaint = try #require(model.complaints.first)
+        #expect(!model.isIncomplete(complaint), "Still loading")
+        
+        await model.loadDetails(of: complaint.complaintID)
+        await model.loadGroups()
+        #expect(model.isIncomplete(complaint))
+        
+        apiClient.adminComplaintIdReturnValue = details
+        await model.reload(complaint)
+        #expect(model.isIncomplete(complaint), "The group is still unknown")
+        
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = groups
+        await model.reload(complaint)
+        #expect(!model.isIncomplete(complaint))
+        #expect(model.group(of: complaint) != nil)
+    }
+    
+    @Test("The group of a complaint is found on any page of the catalogue, each page asked for once")
+    func groupPages() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let group = try #require(SelectContract.response(SelectGroupPage.self, of: .groups).groups.first)
+        apiClient.groupsCityIDQueryCursorLimitClosure = { _, _, cursor, _ in
+            .success(cursor == nil ? SelectGroupPage(groups: [], nextCursor: "2") : SelectGroupPage(groups: [group]))
         }
         let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadComplaints()
+        let complaint = try #require(model.complaints.first)
+        await model.loadDetails(of: complaint.complaintID)
+        
+        await model.loadGroups()
+        
+        #expect(model.group(of: complaint)?.groupID == group.groupID)
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 2)
+    }
+    
+    @Test("People show by their Matrix name, by nick without one, by user ID when neither loads")
+    func names() async {
+        let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test"))
+        clientProxy.profileForClosure = { $0 == "@olga:select.test" ? .success(UserProfile(userID: $0, displayName: "Ольга Соколова")) : .failure(.forbiddenAccess) }
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.adminUserIdClosure = { id in
+            id == "@gone:select.test" ? .failure(.network) : .success(SelectAdminUser(userID: id, nick: "denis_orlov", role: .model, status: .active, createdAt: .now))
+        }
+        let model = SelectManagementModel(apiClient: apiClient, userProfiles: SelectUserProfiles(clientProxy: clientProxy))
         #expect(model.name(of: "@olga:select.test") == "@olga:select.test")
         
-        await model.loadNicks(["@olga:select.test", "@gone:select.test", "room"])
-        await model.loadNicks(["@olga:select.test"])
+        await model.loadNames(["@olga:select.test", "@denis:select.test", "@gone:select.test", "room"])
         
-        #expect(model.name(of: "@olga:select.test") == "@olga_sokol")
+        #expect(model.name(of: "@olga:select.test") == "Ольга Соколова")
+        #expect(model.name(of: "@denis:select.test") == "@denis_orlov")
         #expect(model.name(of: "@gone:select.test") == "@gone:select.test")
-        #expect(apiClient.adminUserIdCallsCount == 2, "Only people, each once")
+        #expect(Set(clientProxy.profileForReceivedInvocations) == ["@olga:select.test", "@denis:select.test", "@gone:select.test"], "Only people")
+        #expect(apiClient.adminUserIdCallsCount == 2, "The nick is for people without a name")
         
-        await model.loadNicks(["@gone:select.test"])
-        #expect(apiClient.adminUserIdCallsCount == 3, "Again after a network failure")
+        await model.loadNames(["@denis:select.test", "@gone:select.test"])
+        #expect(apiClient.adminUserIdCallsCount == 3, "Again only after a network failure")
+    }
+    
+    @Test("The list shows nicks until the names of its people load")
+    func userNames() async throws {
+        let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test"))
+        clientProxy.profileForReturnValue = .failure(.forbiddenAccess)
+        let model = SelectManagementModel(apiClient: SelectAPIClientMock(.existingUser), userProfiles: SelectUserProfiles(clientProxy: clientProxy))
+        
+        await model.loadUsers()
+        let user = try #require(model.users.first)
+        #expect(model.name(of: user.userID) == "@anna_k")
+        
+        clientProxy.profileForReturnValue = .success(UserProfile(userID: user.userID, displayName: "Анна Смирнова"))
+        await model.loadUsers()
+        #expect(model.name(of: user.userID) == "Анна Смирнова")
     }
     
     @Test("An audit entry says what happened to whom", arguments: [
-        ("user.role", "@olga:select.test", "Роль «Админ» выдана: @olga_sokol"),
-        ("user.block", "@denis:select.test", "Пользователь заблокирован: @denis:select.test"),
+        ("user.role", "@olga:select.test", "Роль «Админ» выдана: Ольга Соколова"),
+        ("user.block", "@denis:select.test", "Пользователь заблокирован: @denis_orlov"),
+        ("user.unblock", "@gone:select.test", "Пользователь разблокирован: @gone:select.test"),
         ("city.create", "moscow", "Город добавлен: Москва"),
         ("city.update", "kazan", "Город изменён: kazan"),
         ("group.create", "!room:select.test", "Группа создана"),
@@ -131,8 +337,9 @@ extension SelectManagementTests {
     ])
     func auditText(action: String, targetID: String, text: String) {
         let model = SelectManagementModel(apiClient: SelectAPIClientMock(.existingUser),
+                                          userProfiles: SelectUserProfiles(profiles: [UserProfile(userID: "@olga:select.test", displayName: "Ольга Соколова")]),
                                           content: .init(cities: [SelectAdminCity(id: "moscow", name: "Москва", groupCount: 1, visible: true)],
-                                                         nicks: ["@olga:select.test": "olga_sokol"]))
+                                                         nicks: ["@denis:select.test": "denis_orlov"]))
         let entry = SelectAuditEntry(id: "1", at: .now, actorID: "@maxim:select.test", action: action, targetID: targetID.isEmpty ? nil : targetID,
                                      details: ["role": .string("admin")])
         
@@ -148,10 +355,18 @@ extension SelectManagementTests {
     }
     
     @Test("Recent dates are relative, older ones have the day")
-    func dates() {
-        #expect(Date.now.selectManagementFormatted.hasPrefix("Сегодня, "))
-        #expect(Date.now.addingTimeInterval(-24 * 3600).selectManagementFormatted.hasPrefix("Вчера, "))
-        #expect(Date(timeIntervalSince1970: 1_700_000_000).selectManagementFormatted.contains("нояб"))
+    func dates() throws {
+        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 5, day: 14, hour: 15)))
+        let today = SelectManagementDate(now.addingTimeInterval(-3600), now: now)
+        let yesterday = SelectManagementDate(now.addingTimeInterval(-24 * 3600), now: now)
+        let older = SelectManagementDate(now.addingTimeInterval(-48 * 3600), now: now)
+        
+        #expect(today.full == "Сегодня, 14:00")
+        #expect(today.short == "14:00")
+        #expect(yesterday.full == "Вчера, 15:00")
+        #expect(yesterday.short == "Вчера, 15:00")
+        #expect(older.day == "12 мая")
+        #expect(older.full == "12 мая, 15:00")
     }
     
     @Test("Cities: a new one, hidden, and the limits saved")
@@ -165,8 +380,6 @@ extension SelectManagementTests {
         
         await model.addCity(name: "  ")
         #expect(apiClient.adminCreateCityIdNameVisibleCallsCount == 0)
-        await model.addCity(name: "Тбилиси")
-        #expect(model.cities.map(\.id) == ["moscow", "tbilisi"], "An existing city shows once")
         await model.addCity(name: "Казань")
         #expect(model.cities.last?.id == "kazan")
         await model.addCity(name: "Нижний Новгород", code: "NN", visible: false)
@@ -180,6 +393,27 @@ extension SelectManagementTests {
         model.settings.otpResendSeconds = 90
         await model.saveSettings()
         #expect(apiClient.adminUpdateSettingsReceivedSettings?.otpResendSeconds == 90)
+    }
+    
+    @Test("A city with a taken code isn't added, and the code is named")
+    func takenCity() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.adminCreateCityIdNameVisibleReturnValue = .failure(.server(SelectAPIServerError(status: 409, code: .conflict, field: "id")))
+        let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadCities()
+        let cities = model.cities
+        
+        #expect(await !model.addCity(name: "Тбилиси"))
+        
+        #expect(model.cities == cities)
+        #expect(model.actionFailure == SL10n.screenSelectManagementCityTaken("tbilisi"))
+    }
+    
+    @Test("Phones and nicks are searched as the backend stores them, anything else as typed",
+          arguments: [(" +7 916 555-01-27 ", "+79165550127"), ("+7 (916) 555\u{2011}01\u{2011}27", "+79165550127"), ("8 916 555-01-27", "+79165550127"), ("79165550127", "+79165550127"),
+                      ("89165550", "89165550"), ("olga_sokol", "olga_sokol"), ("@olga_sokol", "olga_sokol"), ("@", ""), ("ужин 21", "ужин 21"), ("", "")])
+    func searchQuery(text: String, query: String) {
+        #expect(SelectManagementModel.searchQuery(from: text) == query)
     }
     
     @Test("Every role and section has a title and a badge")
