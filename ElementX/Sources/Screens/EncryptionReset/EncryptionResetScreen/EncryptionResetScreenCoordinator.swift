@@ -65,6 +65,6 @@ final class EncryptionResetScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(EncryptionResetScreen(context: viewModel.context))
+        AnyView(EncryptionResetScreen(context: viewModel.context).screenOverridable())
     }
 }

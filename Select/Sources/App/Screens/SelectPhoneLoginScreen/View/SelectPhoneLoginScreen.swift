@@ -11,21 +11,23 @@ struct SelectPhoneLoginScreen: View {
     @Bindable var context: SelectPhoneLoginScreenViewModel.Context
     @FocusState private var isNumberFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isAboveHomeIndicator = true
     
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
+                // Closer at accessibility sizes, so that the error under the field stays on the first screen.
                 phoneField
-                    .padding(.top, Spacing.s32)
+                    .padding(.top, dynamicTypeSize.isAccessibilitySize ? Spacing.s24 : Spacing.s32 + Spacing.s16)
                 // At accessibility sizes the footer would take half the screen, so it scrolls with the content.
                 if dynamicTypeSize.isAccessibilitySize {
                     footer
                         .padding(.top, Spacing.s24)
                 }
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.top, Spacing.s32)
+            .padding(.horizontal, Spacing.s24)
+            .padding(.top, Spacing.s8)
             .padding(.bottom, Spacing.s24)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -33,10 +35,11 @@ struct SelectPhoneLoginScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !dynamicTypeSize.isAccessibilitySize {
                 footer
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.bottom, Spacing.s8)
+                    .padding(.horizontal, Spacing.s24)
+                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
             }
         }
+        .selectReadHomeIndicator($isAboveHomeIndicator)
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $context.isCountryPickerPresented) {
@@ -46,16 +49,17 @@ struct SelectPhoneLoginScreen: View {
     }
     
     private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            SelectIconView(.lockKey, size: 32)
-                .foregroundStyle(.select.accent)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            // A decoration: at accessibility sizes its place goes to the error under the field.
+            if !dynamicTypeSize.isAccessibilitySize {
+                Image(decorative: "SelectLogo")
+            }
             Text(SL10n.screenSelectLoginTitle)
                 .font(.select.titleLarge)
                 .foregroundStyle(.select.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(SL10n.screenSelectLoginMessage)
-                .font(.select.bodySecondary)
+                .font(.select.body)
                 .foregroundStyle(.select.textSecondary)
         }
     }
@@ -63,7 +67,7 @@ struct SelectPhoneLoginScreen: View {
     private var phoneField: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             Text(SL10n.screenSelectLoginPhoneLabel)
-                .font(.select.caption)
+                .font(.select.captionMedium)
                 .foregroundStyle(.select.textSecondary)
             
             // One layout switched in place, so the number field keeps its focus when the text size changes.
@@ -89,12 +93,15 @@ struct SelectPhoneLoginScreen: View {
                     .textContentType(.telephoneNumber)
                     .focused($isNumberFocused)
                     .selectInputField(isFocused: isNumberFocused, hasError: context.viewState.error != nil)
+                    // Unlike the country button, a disabled field doesn't fade by itself.
+                    .opacity(context.viewState.isLoading ? 0.6 : 1)
                     .accessibilityIdentifier(SelectA11yIdentifiers.loginPhoneField)
                     .onChange(of: context.nationalNumber) { context.send(viewAction: .numberChanged) }
             }
             .disabled(context.viewState.isLoading)
             
             hint
+                .padding(.top, Spacing.s4)
         }
     }
     
@@ -106,29 +113,45 @@ struct SelectPhoneLoginScreen: View {
             } icon: {
                 SelectIconView(.warningCircle, size: 16)
             }
-            .font(.select.caption)
+            .font(.select.captionMedium)
             .foregroundStyle(.select.danger)
             .accessibilityIdentifier(SelectA11yIdentifiers.loginError)
         } else {
             Label {
                 Text(SL10n.screenSelectLoginWhatsappHint)
             } icon: {
-                SelectIconView(.whatsappLogo, size: 16)
+                SelectIconView(.chatCircleText, size: 16)
                     .foregroundStyle(.select.accent)
             }
-            .font(.select.caption)
+            .font(.select.captionMedium)
             .foregroundStyle(.select.textSecondary)
         }
     }
     
     private var footer: some View {
         VStack(spacing: Spacing.s16) {
-            Button(SL10n.actionSelectGetCode) {
+            let isLoading = context.viewState.isLoading
+            Button {
                 isNumberFocused = false
                 context.send(viewAction: .requestCode)
+            } label: {
+                // Only the spinner while the code is on its way (Figma 1:5402); the hidden text keeps the height of the button.
+                Text(SL10n.actionSelectGetCode)
+                    .opacity(isLoading ? 0 : 1)
+                    .overlay {
+                        if isLoading {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.select.textOnAccent)
+                        }
+                    }
             }
-            .buttonStyle(.select(isLoading: context.viewState.isLoading, fillsWidth: true))
-            .disabled(!context.viewState.canRequestCode)
+            .buttonStyle(.select(fillsWidth: true))
+            .opacity(isLoading ? 0.7 : 1)
+            // Loading, the button keeps its colour and ignores the taps.
+            .allowsHitTesting(!isLoading)
+            .disabled(!isLoading && !context.viewState.canRequestCode)
+            .accessibilityLabel(SL10n.actionSelectGetCode)
             .accessibilityIdentifier(SelectA11yIdentifiers.loginRequestCode)
             
             Text(termsText)
@@ -144,6 +167,7 @@ struct SelectPhoneLoginScreen: View {
         var text = AttributedString(SL10n.screenSelectLoginTerms(SL10n.screenSelectLoginTermsLink))
         if let range = text.range(of: SL10n.screenSelectLoginTermsLink) {
             text[range].link = context.viewState.termsURL
+            text[range].font = .select.captionMedium
         }
         return text
     }
@@ -154,27 +178,40 @@ private struct SelectCountryPicker: View {
     @Bindable var context: SelectPhoneLoginScreenViewModel.Context
     
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
+        VStack(spacing: 0) {
+            Capsule(style: .circular)
+                .fill(.select.borderDivider)
+                .frame(width: 40, height: 6)
+                .padding(.top, Spacing.s8)
+                .padding(.bottom, Spacing.s24)
+                .accessibilityHidden(true)
+            
             HStack(spacing: Spacing.s12) {
                 Text(SL10n.screenSelectLoginCountryTitle)
-                    .font(.select.titleSection)
+                    .font(.select.titleSheet)
                     .foregroundStyle(.select.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button {
                     context.isCountryPickerPresented = false
                 } label: {
-                    SelectIconView(.x, size: 24)
+                    SelectIconView(.x, size: 22)
                         .foregroundStyle(.select.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(SL10n.actionSelectClose)
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.top, Spacing.s24)
+            .padding(.leading, Spacing.s24)
+            .padding(.trailing, Spacing.s16)
             
-            SelectSearchField(prompt: SL10n.screenSelectLoginCountrySearch, text: $context.countrySearch)
-                .padding(.horizontal, Spacing.s16)
+            SelectSearchField(prompt: SL10n.screenSelectLoginCountrySearch,
+                              text: $context.countrySearch,
+                              minHeight: 48,
+                              horizontalPadding: Spacing.s16)
+                .padding(.horizontal, Spacing.s24)
+                .padding(.vertical, Spacing.s12)
             
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -185,9 +222,11 @@ private struct SelectCountryPicker: View {
             }
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
-        .presentationDetents([.large])
+        // 640 pt with the home indicator; the whole screen for a large text.
+        .presentationDetents([.height(608), .large])
         .presentationCornerRadius(Radius.sheet)
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
+        .presentationBackground(Color.select.bgScreen)
     }
     
     private func row(_ country: SelectCountry) -> some View {
@@ -195,7 +234,7 @@ private struct SelectCountryPicker: View {
         return Button {
             context.send(viewAction: .selectCountry(country))
         } label: {
-            HStack(spacing: Spacing.s8) {
+            HStack(spacing: Spacing.s12) {
                 Text(country.name)
                     .font(isSelected ? .select.bodyEmphasis : .select.body)
                     .foregroundStyle(.select.textPrimary)
@@ -208,11 +247,13 @@ private struct SelectCountryPicker: View {
                         .foregroundStyle(.select.accent)
                 }
             }
-            .padding(.horizontal, Spacing.s16)
-            .frame(minHeight: 52)
-            .background(isSelected ? Color.select.bgSecondary : .clear)
+            .padding(.horizontal, Spacing.s24)
+            .frame(minHeight: 56)
+            .background(isSelected ? Color.select.accentSubtle : .clear)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(.select.borderDivider).frame(height: 1)
+                if country != context.viewState.countries.last {
+                    SelectDivider()
+                }
             }
             .contentShape(Rectangle())
         }
@@ -228,7 +269,7 @@ struct SelectPhoneLoginScreen_Previews: PreviewProvider, TestablePreview {
     static let initialViewModel = makeViewModel(number: "")
     static let filledViewModel = makeViewModel(number: "9161234567")
     static let loadingViewModel = makeViewModel(number: "9161234567", isLoading: true)
-    static let notOnWhatsAppViewModel = makeViewModel(number: "", error: .notOnWhatsApp)
+    static let notOnWhatsAppViewModel = makeViewModel(number: "9161234567", error: .notOnWhatsApp)
     
     static var previews: some View {
         NavigationStack { SelectPhoneLoginScreen(context: initialViewModel.context) }
@@ -240,6 +281,9 @@ struct SelectPhoneLoginScreen_Previews: PreviewProvider, TestablePreview {
         NavigationStack { SelectPhoneLoginScreen(context: notOnWhatsAppViewModel.context) }
             .previewDisplayName("Not on WhatsApp")
         SelectCountryPicker(context: filledViewModel.context)
+            // As in the sheet, which has no status bar above.
+            .ignoresSafeArea(edges: .top)
+            .previewLayout(.fixed(width: 402, height: 640))
             .previewDisplayName("Country picker")
     }
     

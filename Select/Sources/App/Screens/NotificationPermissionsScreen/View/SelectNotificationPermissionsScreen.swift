@@ -11,56 +11,37 @@ struct SelectNotificationPermissionsScreen: View {
     @ObservedObject var context: NotificationPermissionsScreenViewModel.Context
     
     var body: some View {
-        SelectStatusLayout(icon: .bell,
+        SelectStatusLayout(icon: .bellRinging,
                            title: SL10n.screenSelectNotificationsTitle,
-                           message: SL10n.screenSelectNotificationsMessage) {
+                           message: SL10n.screenSelectNotificationsMessage,
+                           topPadding: Spacing.s32,
+                           buttonSpacing: Spacing.s8) {
             VStack(spacing: 0) {
                 row(.chatCircleText, SL10n.screenSelectNotificationsNewMessages)
-                divider
+                SelectDivider()
                 row(.arrowBendUpLeft, SL10n.screenSelectNotificationsReplies)
-                divider
+                SelectDivider()
                 row(.userPlus, SL10n.screenSelectNotificationsJoinRequests)
             }
-            .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(Color.select.borderDivider, lineWidth: 1)
-            }
+            .selectCard()
         } buttons: {
             Button(SL10n.actionSelectContinue) {
                 context.send(viewAction: .enable)
             }
-            .buttonStyle(.select(fillsWidth: true))
+            .buttonStyle(.select(size: .medium, fillsWidth: true))
             .accessibilityIdentifier(SelectA11yIdentifiers.notificationsEnable)
             
             Button(SL10n.actionSelectNotNow) {
                 context.send(viewAction: .notNow)
             }
-            .buttonStyle(.select(.text, fillsWidth: true))
+            .buttonStyle(.select(.text, size: .medium, fillsWidth: true, isEmphasized: true))
             .accessibilityIdentifier(SelectA11yIdentifiers.notificationsNotNow)
         }
         .navigationBarBackButtonHidden()
     }
     
-    private var divider: some View {
-        Rectangle()
-            .fill(.select.borderDivider)
-            .frame(height: 1)
-    }
-    
     private func row(_ icon: SelectIcon, _ title: String) -> some View {
-        HStack(spacing: Spacing.s12) {
-            SelectIconView(icon, size: 18)
-                .foregroundStyle(.select.accent)
-                .frame(width: 32, height: 32)
-                .background(.select.bgSecondary, in: Circle())
-            Text(title)
-                .font(.select.body)
-                .foregroundStyle(.select.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, Spacing.s12)
-        .frame(minHeight: 56)
+        SelectIconNote(icon: icon, text: title, fill: .select.bgSecondary)
     }
 }
 

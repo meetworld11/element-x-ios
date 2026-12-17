@@ -90,6 +90,8 @@ final class SelectAuthenticationUITests: XCTestCase {
         let yearWheel = app.pickerWheels.element(boundBy: 2)
         XCTAssertTrue(yearWheel.waitForExistence(timeout: 10))
         yearWheel.adjust(toPickerWheelValue: "2012")
+        // The sheet has no preview, so its picture is here.
+        try await app.assertScreenshot(step: 1)
         app.buttons[SelectA11yIdentifiers.profileBirthDateDone].tap()
         
         XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.profileUnderage].waitForExistence(timeout: 10))
@@ -186,7 +188,12 @@ final class SelectAuthenticationUITests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 10))
         done.tap()
         
-        // The key is set up: the gate opens.
+        // The key is set up: the gate opens, and the new user is asked for the contacts once.
+        let skipContacts = app.buttons[SelectA11yIdentifiers.contactsAccessSkip]
+        XCTAssertTrue(skipContacts.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.contactsAccessAllow].exists)
+        skipContacts.tap()
+        XCTAssertTrue(skipContacts.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.homeScreen].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(setUp.exists)
         try await app.assertScreenshot(step: 2)

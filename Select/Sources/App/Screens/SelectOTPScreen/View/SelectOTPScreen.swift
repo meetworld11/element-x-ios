@@ -13,6 +13,7 @@ struct SelectOTPScreen: View {
     @FocusState private var isCodeFocused: Bool
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isAboveHomeIndicator = true
     
     var body: some View {
         ScrollView {
@@ -20,10 +21,13 @@ struct SelectOTPScreen: View {
                 Button(action: onBack) {
                     SelectIconView(.caretLeft, size: 24)
                         .foregroundStyle(.select.accent)
-                        .frame(width: 44, height: 44, alignment: .leading)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(SL10n.a11yBack)
+                .padding(.leading, -Spacing.s8)
+                .padding(.bottom, Spacing.s16)
                 
                 VStack(alignment: .leading, spacing: Spacing.s24) {
                     header
@@ -34,14 +38,17 @@ struct SelectOTPScreen: View {
                             Text(SL10n.actionSelectOpenWhatsapp)
                         } icon: {
                             SelectIconView(.whatsappLogo, size: 20)
+                                .foregroundStyle(.select.accent)
                         }
                     }
-                    .buttonStyle(.select(.secondary, fillsWidth: true))
+                    .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
                     
                     codeField
+                        // Closer at accessibility sizes, so that the error stays on the first screen.
+                        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : Spacing.s16)
                     resend
+                        .padding(.top, Spacing.s8)
                 }
-                .padding(.top, Spacing.s8)
                 
                 // At accessibility sizes the help would take half the screen, so it scrolls with the content.
                 if dynamicTypeSize.isAccessibilitySize {
@@ -49,7 +56,7 @@ struct SelectOTPScreen: View {
                         .padding(.top, Spacing.s24)
                 }
             }
-            .padding(.horizontal, Spacing.s16)
+            .padding(.horizontal, Spacing.s24)
             .padding(.bottom, Spacing.s24)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -57,10 +64,11 @@ struct SelectOTPScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !dynamicTypeSize.isAccessibilitySize {
                 help
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.bottom, Spacing.s8)
+                    .padding(.horizontal, Spacing.s24)
+                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
             }
         }
+        .selectReadHomeIndicator($isAboveHomeIndicator)
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
@@ -77,19 +85,19 @@ struct SelectOTPScreen: View {
         Text(SL10n.screenSelectOtpHelp)
             .font(.select.caption)
             .foregroundStyle(.select.textSecondary)
-            .padding(Spacing.s12)
+            .padding(Spacing.s16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
     
     private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
             Text(SL10n.screenSelectOtpTitle)
                 .font(.select.titleLarge)
                 .foregroundStyle(.select.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)
-                .font(.select.bodySecondary)
+                .font(.select.body)
                 .foregroundStyle(.select.textSecondary)
         }
     }
@@ -99,13 +107,12 @@ struct SelectOTPScreen: View {
         var text = AttributedString(SL10n.screenSelectOtpMessage(phone))
         if let range = text.range(of: phone) {
             text[range].foregroundColor = .select.textPrimary
-            text[range].font = .select.bodySecondaryEmphasis
         }
         return text
     }
     
     private var codeField: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
+        VStack(alignment: .leading, spacing: Spacing.s16) {
             SelectCodeField(code: $context.code,
                             hasError: context.viewState.error != nil,
                             isFocused: $isCodeFocused,
@@ -116,7 +123,7 @@ struct SelectOTPScreen: View {
             
             if let error = context.viewState.error {
                 Text(error.message)
-                    .font(.select.bodySecondaryEmphasis)
+                    .font(.select.bodySecondaryMedium)
                     .foregroundStyle(.select.danger)
                     .accessibilityIdentifier(SelectA11yIdentifiers.otpError)
             }
@@ -131,12 +138,26 @@ struct SelectOTPScreen: View {
                 .foregroundStyle(.select.textSecondary)
                 .accessibilityIdentifier(SelectA11yIdentifiers.otpResendCountdown)
         } else {
-            Button(SL10n.actionSelectResendCode) {
-                context.send(viewAction: .resend)
-            }
-            .buttonStyle(.select(.text))
-            .accessibilityIdentifier(SelectA11yIdentifiers.otpResend)
+            SelectResendCodeButton { context.send(viewAction: .resend) }
+                .accessibilityIdentifier(SelectA11yIdentifiers.otpResend)
         }
+    }
+}
+
+/// Takes the place of the countdown to the next code, so nothing around moves.
+struct SelectResendCodeButton: View {
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Text(SL10n.actionSelectResendCode)
+                .font(.select.bodySecondaryMedium)
+                .foregroundStyle(.select.accent)
+                .multilineTextAlignment(.leading)
+                // 44 pt to tap without a taller line.
+                .contentShape(Rectangle().inset(by: -Spacing.s12))
+        }
+        .buttonStyle(.plain)
     }
 }
 

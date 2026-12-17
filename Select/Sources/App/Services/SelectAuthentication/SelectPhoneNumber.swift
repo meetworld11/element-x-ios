@@ -30,6 +30,11 @@ nonisolated struct SelectCountry: Hashable, Identifiable, Sendable {
     
     /// The country name in the user's language.
     var name: String {
+        // The system's Russian name of the USA is the official one, too long for the list.
+        id == "US" ? SL10n.commonSelectCountryUs : systemName
+    }
+    
+    private var systemName: String {
         Locale.current.localizedString(forRegionCode: id) ?? id
     }
     
@@ -42,7 +47,7 @@ nonisolated struct SelectCountry: Hashable, Identifiable, Sendable {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return true }
         let digits = query.filter(\.isNumber)
-        return name.localizedCaseInsensitiveContains(query) || (!digits.isEmpty && dialCode.hasPrefix(digits))
+        return [name, systemName].contains { $0.localizedCaseInsensitiveContains(query) } || (!digits.isEmpty && dialCode.hasPrefix(digits))
     }
 }
 

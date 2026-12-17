@@ -71,10 +71,19 @@ private final class TabBarHider {
 
 /// The gate itself (Figma «Ключ восстановления: обязательная настройка» 2041:32, «… нужно подтвердить» 2041:58).
 struct SelectRecoveryGateView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     let state: SelectRecoveryGateState
     let perform: (SelectRecoveryGateAction) -> Void
     
     var body: some View {
+        content
+            // The gate hides the navigation bar, but its title stays as low as in Figma, under the room for the bar.
+            .safeAreaPadding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : 52)
+    }
+    
+    @ViewBuilder
+    private var content: some View {
         switch state {
         case .hidden:
             EmptyView()

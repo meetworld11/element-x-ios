@@ -36,6 +36,55 @@ struct SelectRecoveryKeyScreenTests {
         #expect(backupController.confirmRecoveryKeyReceivedKey == "EsTM")
     }
     
+    @Test("The button signs in at the sign-in and confirms the key anywhere else",
+          arguments: [(SecureBackupRecoveryState.incomplete, false, false, true),
+                      (.incomplete, true, false, false),
+                      (.enabled, false, true, false)])
+    func confirmTitle(recoveryState: SecureBackupRecoveryState, isModallyPresented: Bool, isCheckingKey: Bool, isSigningIn: Bool) {
+        let viewModel = SecureBackupRecoveryKeyScreenViewModel(secureBackupController: SecureBackupControllerMock(.init(recoveryState: recoveryState)),
+                                                               userIndicatorController: UserIndicatorControllerMock(),
+                                                               isModallyPresented: isModallyPresented,
+                                                               isCheckingKey: isCheckingKey)
+        #expect(viewModel.context.viewState.selectConfirmTitle == (isSigningIn ? SL10n.actionSelectSignIn : SL10n.actionSelectConfirm))
+    }
+    
+    @Test("A checked and a changed key have their own Select titles, and the end of signing out its button")
+    func completedTexts() {
+        let backupController = SecureBackupControllerMock(.init(recoveryState: .enabled))
+        backupController.generateRecoveryKeyReturnValue = "EsTM"
+        let changedKey = SecureBackupRecoveryKeyScreenViewModel(secureBackupController: backupController,
+                                                                userIndicatorController: UserIndicatorControllerMock(),
+                                                                isModallyPresented: false)
+        let checkedKey = SecureBackupRecoveryKeyScreenViewModel(secureBackupController: backupController,
+                                                                userIndicatorController: UserIndicatorControllerMock(),
+                                                                isModallyPresented: false,
+                                                                isCheckingKey: true,
+                                                                presentationContext: .deviceRemoval)
+        
+        #expect(changedKey.context.viewState.selectCompletedTitle == SL10n.screenSelectRecoveryKeyChangedTitle)
+        #expect(changedKey.context.viewState.selectCompletionButtonTitle == changedKey.context.viewState.completionButtonTitle)
+        #expect(checkedKey.context.viewState.selectCompletedTitle == SL10n.screenSelectRecoveryKeyCheckedTitle)
+        #expect(checkedKey.context.viewState.selectCompletionButtonTitle == SL10n.screenSelectRecoveryKeyContinueSignOut)
+    }
+    
+    @Test("Copying the key shows the Select toast and lets the user finish")
+    func copyKey() {
+        let backupController = SecureBackupControllerMock(.init(recoveryState: .disabled))
+        backupController.generateRecoveryKeyReturnValue = "EsTM"
+        let userIndicatorController = UserIndicatorControllerMock()
+        let coordinator = SelectRecoveryKeyScreenCoordinator(parameters: .init(secureBackupController: backupController,
+                                                                               userIndicatorController: userIndicatorController,
+                                                                               isModallyPresented: false),
+                                                             isCheckingKey: false,
+                                                             runtime: SelectRuntime())
+        #expect(!coordinator.viewModel.context.viewState.doneButtonEnabled)
+        
+        coordinator.copyKey()
+        
+        #expect(userIndicatorController.submitIndicatorDelayReceivedArguments?.indicator.title == SL10n.screenSelectRecoveryKeyCopied)
+        #expect(coordinator.viewModel.context.viewState.doneButtonEnabled)
+    }
+    
     @Test("The session hook keeps the user settings and leaves restored clients alone")
     func sessionHookDefaults() async {
         let hook = SelectUserSessionHook(runtime: SelectRuntime())

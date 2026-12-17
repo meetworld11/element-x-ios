@@ -104,6 +104,23 @@ struct SelectRegistrationProfileScreenViewModelTests {
         #expect(!context.viewState.isNickTaken)
     }
     
+    @Test("The nick is shown with «@» and kept without it")
+    mutating func nickText() {
+        setupViewModel()
+        #expect(context.nickText.isEmpty)
+        
+        context.nickText = "anna_k"
+        #expect(context.nickText == "@anna_k")
+        #expect(context.nick == "anna_k")
+        
+        context.nickText = "@anna_k2"
+        #expect(context.nick == "anna_k2")
+        
+        // Only «@» is left once the nick is deleted.
+        context.nickText = "@"
+        #expect(context.nickText.isEmpty)
+    }
+    
     @Test("An expired registration token restarts the sign-in")
     mutating func registrationExpired() async throws {
         setupViewModel()

@@ -9,9 +9,11 @@ import SwiftUI
 /// «Кто вы?» (Figma 1:2270): Модель, Менеджер or Админ.
 struct SelectRoleScreen: View {
     @Bindable var context: SelectRoleScreenViewModel.Context
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isAboveHomeIndicator = true
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
                     Text(SL10n.screenSelectRoleTitle)
@@ -19,67 +21,104 @@ struct SelectRoleScreen: View {
                         .foregroundStyle(.select.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     Text(SL10n.screenSelectRoleMessage)
-                        .font(.select.bodySecondary)
+                        .font(.select.body)
                         .foregroundStyle(.select.textSecondary)
-                        .padding(.bottom, Spacing.s12)
+                        .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? Spacing.s8 : Spacing.s20)
                     
                     ForEach(SelectSelfAssignedRole.allCases, id: \.self) { role in
-                        card(role)
+                        SelectRoleCard(role: role, isSelected: context.role == role) {
+                            context.role = role
+                        }
+                    }
+                    
+                    // Pinned, the button would cover the roles at accessibility sizes.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        continueButton
+                            .padding(.top, Spacing.s12)
                     }
                 }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.top, Spacing.s16)
+                .padding(.horizontal, Spacing.s20)
+                .padding(.bottom, Spacing.s16)
             }
             .scrollBounceBehavior(.basedOnSize)
             
-            Button(SL10n.actionSelectContinue) {
-                context.send(viewAction: .continue)
+            if !dynamicTypeSize.isAccessibilitySize {
+                continueButton
+                    .padding(.horizontal, Spacing.s20)
+                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
             }
-            .buttonStyle(.select(fillsWidth: true))
-            .disabled(!context.viewState.canContinue)
-            .accessibilityIdentifier(SelectA11yIdentifiers.roleContinue)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.bottom, Spacing.s8)
         }
+        .selectReadHomeIndicator($isAboveHomeIndicator)
         .background(Color.select.bgScreen.ignoresSafeArea())
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
     }
     
-    private func card(_ role: SelectSelfAssignedRole) -> some View {
-        let isSelected = context.role == role
-        return Button {
-            context.role = role
-        } label: {
-            HStack(spacing: Spacing.s12) {
-                SelectIconView(role.icon, size: 20)
-                    .foregroundStyle(.select.accent)
-                    .frame(width: 40, height: 40)
-                    .background(.select.bgSecondary, in: Circle())
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    Text(role.title)
-                        .font(.select.bodyEmphasis)
-                        .foregroundStyle(.select.textPrimary)
-                    Text(role.summary)
-                        .font(.select.caption)
-                        .foregroundStyle(.select.textSecondary)
+    private var continueButton: some View {
+        Button(SL10n.actionSelectContinue) {
+            context.send(viewAction: .continue)
+        }
+        .buttonStyle(.select(fillsWidth: true))
+        .disabled(!context.viewState.canContinue)
+        .accessibilityIdentifier(SelectA11yIdentifiers.roleContinue)
+    }
+}
+
+/// One of the roles; at accessibility sizes the text goes below the icon and the mark, where its words fit.
+private struct SelectRoleCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    let role: SelectSelfAssignedRole
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Spacing.s12) {
+                        HStack(spacing: 0) {
+                            icon
+                            Spacer()
+                            SelectCheckmark(isChecked: isSelected)
+                        }
+                        texts
+                    }
+                } else {
+                    HStack(spacing: Spacing.s16) {
+                        icon
+                        texts
+                        SelectCheckmark(isChecked: isSelected)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                SelectRadioMark(isSelected: isSelected)
             }
             .padding(Spacing.s16)
-            .background(isSelected ? Color.select.bgSecondary : .select.bgCard,
-                        in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(isSelected ? Color.select.accent : .select.borderDivider, lineWidth: isSelected ? 2 : 1)
-            }
+            // Half of `accent/subtle`, so that the circle of the icon stays visible.
+            .background(isSelected ? Color.select.accent.opacity(0.05) : .clear)
+            .selectCard(border: isSelected ? Color.select.accent : .select.borderDivider, lineWidth: 2)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(SelectA11yIdentifiers.role(role.rawValue))
+    }
+    
+    private var icon: some View {
+        SelectIconBackdrop(role.icon, size: 48, fill: .select.bgSecondary)
+    }
+    
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Text(role.title)
+                .font(.select.bodyEmphasis)
+                .foregroundStyle(.select.textPrimary)
+            Text(role.summary)
+                .font(.select.bodySecondary)
+                .foregroundStyle(.select.textSecondary)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

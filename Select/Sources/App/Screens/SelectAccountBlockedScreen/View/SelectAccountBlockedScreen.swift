@@ -29,10 +29,10 @@ struct SelectAccountBlockedScreen: View {
                     SelectIconView(.chatCircleText, size: 20)
                 }
             }
-            .buttonStyle(.select(fillsWidth: true))
+            .buttonStyle(.select(size: .medium, fillsWidth: true))
             
             Button(SL10n.actionSelectSignOut, action: onSignOut)
-                .buttonStyle(.select(.secondary, fillsWidth: true))
+                .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
                 .accessibilityIdentifier(SelectA11yIdentifiers.accountBlockedSignOut)
         }
         .toolbar(.hidden, for: .navigationBar)

@@ -66,6 +66,12 @@ struct SelectRegistrationProfileScreenViewStateBindings {
     var isCityPickerPresented = false
     var isBirthDatePickerPresented = false
     var alertInfo: AlertInfo<SelectRegistrationProfileScreenAlert>?
+    
+    /// The nick as people write it, with «@»; the backend takes it without.
+    var nickText: String {
+        get { nick.isEmpty ? "" : "@\(nick)" }
+        set { nick = newValue.filter { $0 != "@" } }
+    }
 }
 
 enum SelectRegistrationProfileScreenAlert {

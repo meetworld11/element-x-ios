@@ -5,6 +5,7 @@
 //
 
 @testable import ElementX
+import Foundation
 import Testing
 
 struct SelectPhoneLoginScreenViewModelTests {
@@ -100,6 +101,12 @@ struct SelectPhoneLoginScreenViewModelTests {
         context.countrySearch = "+97"
         
         #expect(context.viewState.countries.map(\.id) == ["AE"])
+        
+        // The USA has a shorter name than the system's, found by both.
+        context.countrySearch = SL10n.commonSelectCountryUs
+        #expect(context.viewState.countries.map(\.name) == [SL10n.commonSelectCountryUs])
+        context.countrySearch = Locale.current.localizedString(forRegionCode: "US") ?? ""
+        #expect(context.viewState.countries.map(\.id) == ["US"])
     }
     
     // MARK: - Helpers

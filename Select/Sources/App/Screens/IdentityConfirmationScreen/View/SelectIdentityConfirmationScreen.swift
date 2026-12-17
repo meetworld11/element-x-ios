@@ -15,7 +15,8 @@ struct SelectIdentityConfirmationScreen: View {
     
     var body: some View {
         SelectTitledLayout(title: SL10n.screenSelectIdentityConfirmationTitle,
-                           message: SL10n.screenSelectIdentityConfirmationMessage) {
+                           message: SL10n.screenSelectIdentityConfirmationMessage,
+                           topPadding: Spacing.s8) {
             if let availableActions = context.viewState.availableActions, context.viewState.isUnverified {
                 VStack(spacing: Spacing.s12) {
                     if availableActions.contains(.interactiveVerification) {
@@ -41,7 +42,7 @@ struct SelectIdentityConfirmationScreen: View {
             Button(SL10n.screenSelectIdentityConfirmationReset) {
                 context.send(viewAction: .reset)
             }
-            .buttonStyle(.select(.text, fillsWidth: true))
+            .buttonStyle(.select(.text, size: .medium, fillsWidth: true))
             .accessibilityIdentifier(SelectA11yIdentifiers.identityReset)
         }
         .navigationBarBackButtonHidden()
