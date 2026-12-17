@@ -56,7 +56,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 
 - **Строки:** `SL10n` из `Resources/*/Select.strings`, не `Untranslated.strings` и не Localazy. Таблица названа `Select`, а не `Localizable`, иначе файл совпадёт по имени с upstream в бандле.
 - **Заголовок файла:** `Copyright 2026 Select`, `SPDX-License-Identifier: AGPL-3.0-only` (лицензия — решение юриста до релиза).
-- **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`.
+- **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`. Экран рисуется 402 × 874, как кадры Figma, с безопасной зоной 56 сверху и 32 снизу; более высокий кадр — `.previewLayout(.fixed(width: 402, height: …))` у превью. Окно экрана одно на все варианты и привязано к сцене: иначе `NavigationStack` держит тему и размер шрифта первого снимка и оставляет место под крупный заголовок.
 - **Эталоны снимков** — Git LFS через вложенный `Select/.gitattributes`; корневой `.gitattributes` не трогаем.
 
 ## Дизайн-система

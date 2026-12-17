@@ -11,6 +11,9 @@ import Testing
 
 /// Snapshot harness for Select previews: iPhone in light, dark and an accessibility text size.
 ///
+/// A screen is drawn at the size of the Figma frames, 402 × 874. A preview of a taller frame asks for its height with
+/// `.previewLayout(.fixed(width: 402, height: …))`. Components (`.sizeThatFits`) take their own height.
+///
 /// A trimmed copy of the upstream `PreviewTests` helpers. It has to live in `Select/`, because SnapshotTesting
 /// stores references next to the file that calls `verifySnapshot`, and the upstream helper would write ours
 /// into `PreviewTests/Sources/__Snapshots__`.
@@ -58,12 +61,15 @@ struct SelectPreviewTests {
         }
         
         let suiteName = String(testName.dropLast(2))
-        let isScreen = if case .device = preview.layout {
-            true
-        } else {
-            false
+        let screenSize: CGSize? = switch preview.layout {
+        case .device: .figmaFrame
+        case .fixed(let width, let height): CGSize(width: width, height: height)
+        default: nil
         }
         let baseName = preview.displayName ?? "\(step)"
+        // One window for all the variants: a navigation stack hosted again keeps the traits of the first time.
+        let window = screenSize.map { ScreenWindow(content: preview.content, size: $0) }
+        defer { window?.close() }
         
         for variant in variants {
             let traits = UITraitCollection { traits in
@@ -71,15 +77,20 @@ struct SelectPreviewTests {
                 traits.userInterfaceStyle = variant.style
                 traits.preferredContentSizeCategory = variant.contentSize
             }
+            let name = "\(baseName)-\(variant.name)-\(localeCode)"
             
             let failure = withSnapshotTesting(record: recordMode) {
-                verifySnapshot(of: isScreen ? preview.content : AnyView(preview.content.frame(width: ViewImageConfig.iPhoneX.size?.width).fixedSize(horizontal: false, vertical: true)),
-                               as: .selectImage(precision: preferences.precision,
-                                                perceptualPrecision: preferences.perceptualPrecision,
-                                                isScreen: isScreen,
-                                                traits: traits),
-                               named: "\(baseName)-\(variant.name)-\(localeCode)",
-                               testName: suiteName)
+                if let window {
+                    verifySnapshot(of: window.image(traits: traits),
+                                   as: .image(precision: preferences.precision, perceptualPrecision: preferences.perceptualPrecision, scale: traits.displayScale),
+                                   named: name,
+                                   testName: suiteName)
+                } else {
+                    verifySnapshot(of: preview.content.frame(width: CGSize.figmaFrame.width).fixedSize(horizontal: false, vertical: true),
+                                   as: .componentImage(precision: preferences.precision, perceptualPrecision: preferences.perceptualPrecision, traits: traits),
+                                   named: name,
+                                   testName: suiteName)
+                }
             }
             
             if let failure {
@@ -120,24 +131,61 @@ private final class SnapshotPreferences {
     var fulfillmentSource: SnapshotFulfillmentPreferenceKey.Source?
 }
 
+private extension CGSize {
+    static let figmaFrame = CGSize(width: 402, height: 874)
+}
+
+/// The window a screen is drawn in: its size and safe area don't depend on the simulator.
+private final class ScreenWindow: UIWindow {
+    /// What the Figma frames leave for the status bar and the home indicator.
+    override var safeAreaInsets: UIEdgeInsets {
+        .init(top: 56, left: 0, bottom: 32, right: 0)
+    }
+    
+    init(content: some SwiftUI.View, size: CGSize) {
+        super.init(frame: CGRect(origin: .zero, size: size))
+        // Without a scene a navigation stack never hides its bar and leaves a gap for the large title.
+        windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        rootViewController = UIHostingController(rootView: content)
+        isHidden = false
+    }
+    
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    func image(traits: UITraitCollection) -> UIImage {
+        traitOverrides.displayScale = traits.displayScale
+        traitOverrides.userInterfaceStyle = traits.userInterfaceStyle
+        traitOverrides.preferredContentSizeCategory = traits.preferredContentSizeCategory
+        layoutIfNeeded()
+        // A navigation bar is laid out for a large title first, over the content, and gets its size in the next pass.
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        layoutIfNeeded()
+        return UIGraphicsImageRenderer(bounds: bounds, format: .init(for: traits)).image { context in
+            layer.render(in: context.cgContext)
+        }
+    }
+    
+    func close() {
+        isHidden = true
+        rootViewController = nil
+    }
+}
+
 private extension Snapshotting where Value: SwiftUI.View, Format == UIImage {
-    static func selectImage(precision: Float, perceptualPrecision: Float, isScreen: Bool, traits: UITraitCollection) -> Snapshotting {
-        // The 1pt safe area stops SnapshotTesting from rendering the origin at (10000, 10000).
-        let safeArea = UIEdgeInsets(top: 1, left: 1, bottom: 1, right: 1)
-        let screenSize = ViewImageConfig.iPhoneX.size
-        
-        return SimplySnapshotting<UIImage>(pathExtension: "png",
-                                           diffing: .image(precision: precision, perceptualPrecision: perceptualPrecision, scale: traits.displayScale))
+    static func componentImage(precision: Float, perceptualPrecision: Float, traits: UITraitCollection) -> Snapshotting {
+        SimplySnapshotting<UIImage>(pathExtension: "png",
+                                    diffing: .image(precision: precision, perceptualPrecision: perceptualPrecision, scale: traits.displayScale))
             .asyncPullback { view in
                 let hostingController = UIHostingController(rootView: view)
-                var config = ViewImageConfig(safeArea: safeArea, size: screenSize, traits: traits)
-                
-                if !isScreen {
-                    // iOS 27 applies the window's safe area when rendering, which sizeThatFits ignores, clipping the content.
-                    hostingController.safeAreaRegions = []
-                    config.size = hostingController.sizeThatFits(in: .zero)
-                }
-                
+                // iOS 27 applies the window's safe area when rendering, which sizeThatFits ignores, clipping the content.
+                hostingController.safeAreaRegions = []
+                // The 1pt safe area stops SnapshotTesting from rendering the origin at (10000, 10000).
+                let config = ViewImageConfig(safeArea: UIEdgeInsets(top: 1, left: 1, bottom: 1, right: 1),
+                                             size: hostingController.sizeThatFits(in: .zero),
+                                             traits: traits)
                 return snapshotView(config: config,
                                     drawHierarchyInKeyWindow: false,
                                     traits: traits,
