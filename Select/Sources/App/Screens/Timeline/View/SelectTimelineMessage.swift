@@ -51,7 +51,12 @@ struct SelectTimelineMessage<Content: View>: View {
                                     time: item.timestamp.formattedTime(),
                                     isEdited: item.properties.isEdited,
                                     isRead: item.isOutgoing && !item.properties.orderedReadReceipts.isEmpty) {
-                    content
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        if let replyDetails = item.properties.replyDetails {
+                            quote(replyDetails)
+                        }
+                        content
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous))
@@ -89,6 +94,13 @@ struct SelectTimelineMessage<Content: View>: View {
             if !item.isOutgoing {
                 Spacer(minLength: Spacing.s32 * 2)
             }
+        }
+    }
+    
+    private func quote(_ replyDetails: TimelineItemReplyDetails) -> some View {
+        SelectReplyQuote(preview: context.flatMap { SelectReplyPreview(replyDetails, in: $0.viewState) }) {
+            guard context?.viewState.timelineKind != .pinned else { return }
+            context?.send(viewAction: .focusOnEventID(replyDetails.eventID))
         }
     }
     
@@ -198,7 +210,7 @@ struct SelectTimelineMessage<Content: View>: View {
     }
     
     private var reactions: some View {
-        HStack(spacing: Spacing.s4) {
+        SelectFlowLayout(spacing: Spacing.s4, alignment: item.isOutgoing ? .trailing : .leading) {
             ForEach(item.properties.reactions, id: \.key) { reaction in
                 SelectReactionPill(emoji: reaction.key, count: reaction.count, isSelected: reaction.isHighlighted) {
                     context?.send(viewAction: .toggleReaction(key: reaction.key, itemID: item.id))

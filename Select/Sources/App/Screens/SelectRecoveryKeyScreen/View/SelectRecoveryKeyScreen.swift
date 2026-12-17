@@ -16,6 +16,7 @@ struct SelectRecoveryKeyScreen: View {
     
     @Bindable var context: SecureBackupRecoveryKeyScreenViewModel.Context
     @FocusState private var isKeyFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
         content
@@ -73,7 +74,8 @@ struct SelectRecoveryKeyScreen: View {
             }
         } buttons: {
             if let recoveryKey = context.viewState.recoveryKey {
-                HStack(spacing: Spacing.s12) {
+                let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+                layout {
                     Button {
                         context.send(viewAction: .copyKey)
                     } label: {
@@ -103,6 +105,10 @@ struct SelectRecoveryKeyScreen: View {
     private var keyEntry: some View {
         SelectTitledLayout(title: SL10n.screenSelectRecoveryKeyEnterTitle, message: SL10n.screenSelectRecoveryKeyEnterMessage) {
             VStack(alignment: .leading, spacing: Spacing.s12) {
+                // At accessibility sizes the groups take more than the screen, and an error below them wouldn't be seen.
+                if dynamicTypeSize.isAccessibilitySize {
+                    keyError
+                }
                 ZStack {
                     // The real input: invisible, so the boxes show the groups; a pasted key fills them all.
                     TextField("", text: $context.confirmationRecoveryKey)
@@ -121,10 +127,8 @@ struct SelectRecoveryKeyScreen: View {
                 }
                 .onTapGesture { isKeyFocused = true }
                 
-                if context.viewState.keyValidity == .invalid {
-                    Text(SL10n.screenSelectRecoveryKeyInvalid)
-                        .font(.select.bodySecondaryEmphasis)
-                        .foregroundStyle(.select.danger)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    keyError
                 }
             }
         } buttons: {
@@ -138,8 +142,17 @@ struct SelectRecoveryKeyScreen: View {
         }
     }
     
+    @ViewBuilder
+    private var keyError: some View {
+        if context.viewState.keyValidity == .invalid {
+            Text(SL10n.screenSelectRecoveryKeyInvalid)
+                .font(.select.bodySecondaryEmphasis)
+                .foregroundStyle(.select.danger)
+        }
+    }
+    
     private func groupGrid(_ groups: [String], isEditing: Bool) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: 3), spacing: Spacing.s8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: Spacing.s8) {
             ForEach(0..<Self.groupCount, id: \.self) { index in
                 HStack(spacing: Spacing.s4) {
                     Text("\(index + 1)")

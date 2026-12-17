@@ -11,6 +11,7 @@ import SwiftUI
 /// Titles, messages and the state machine stay upstream; only the look is Select's.
 struct SelectSessionVerificationScreen: View {
     @ObservedObject var context: SessionVerificationScreenViewModel.Context
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
         SelectTitledLayout(title: context.viewState.title ?? "", message: context.viewState.message) {
@@ -61,7 +62,7 @@ struct SelectSessionVerificationScreen: View {
     }
     
     private func emojiPanel(_ emojis: [SessionVerificationEmoji]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: 4), spacing: Spacing.s8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: Spacing.s8) {
             // By position: the same emoji can come twice.
             ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in
                 VStack(spacing: Spacing.s4) {
@@ -71,8 +72,9 @@ struct SelectSessionVerificationScreen: View {
                     Text(emoji.localizedDescription.capitalized)
                         .font(.select.caption)
                         .foregroundStyle(.select.textSecondary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                         .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
                 }
                 .padding(.vertical, Spacing.s8)
                 .frame(maxWidth: .infinity)

@@ -10,18 +10,33 @@ import SwiftUI
 struct SelectPhoneLoginScreen: View {
     @Bindable var context: SelectPhoneLoginScreenViewModel.Context
     @FocusState private var isNumberFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            phoneField
-                .padding(.top, Spacing.s32)
-            Spacer(minLength: Spacing.s24)
-            footer
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                phoneField
+                    .padding(.top, Spacing.s32)
+                // At accessibility sizes the footer would take half the screen, so it scrolls with the content.
+                if dynamicTypeSize.isAccessibilitySize {
+                    footer
+                        .padding(.top, Spacing.s24)
+                }
+            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.top, Spacing.s32)
+            .padding(.bottom, Spacing.s24)
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.top, Spacing.s32)
-        .padding(.bottom, Spacing.s8)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                footer
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.bottom, Spacing.s8)
+            }
+        }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $context.isCountryPickerPresented) {
@@ -51,7 +66,9 @@ struct SelectPhoneLoginScreen: View {
                 .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
             
-            HStack(spacing: Spacing.s8) {
+            // One layout switched in place, so the number field keeps its focus when the text size changes.
+            let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
+            layout {
                 Button {
                     context.isCountryPickerPresented = true
                 } label: {

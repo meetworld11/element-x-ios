@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 @testable import ElementX
 import Foundation
 import Testing
@@ -52,7 +53,79 @@ struct SelectChatListModelTests {
         #expect(model.sections(of: [room]).others.first?.isMuted == true)
     }
     
+    @Test("A search lists every match together: no pinned section, hidden chats included")
+    mutating func search() {
+        setupModel()
+        let rooms = [makeRoom("a", isFavourite: true), makeRoom("b")]
+        model.hide(rooms[1])
+        #expect(model.sections(of: rooms).others.isEmpty)
+        
+        let sections = model.sections(of: rooms, isSearching: true)
+        #expect(sections.pinned.isEmpty)
+        #expect(sections.others.map(\.id) == ["a", "b"])
+        #expect(sections.others.first?.isPinned == true)
+    }
+    
+    @Test("The visible range follows the upstream indices, whatever the sections and hidden rows")
+    func visibleRange() {
+        let rooms = (0..<6).map { makeRoom("r\($0)") }
+        var visible = SelectVisibleRows()
+        #expect(visible.range(in: rooms) == nil)
+        
+        // A pinned row far down the list shows first, then a row near the top.
+        visible.appeared("r4")
+        visible.appeared("r1")
+        #expect(visible.range(in: rooms) == 1..<5)
+        
+        visible.disappeared("r4")
+        #expect(visible.range(in: rooms) == 1..<2)
+        #expect(visible.range(in: Array(rooms.dropFirst(3))) == nil)
+    }
+    
+    @Test("A query focuses the upstream search so it filters; clearing it brings the full list back")
+    func searchFocusAndFilter() async throws {
+        let provider = RoomSummaryProviderMock(.init(state: .loaded([])))
+        let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test", roomSummaryProvider: provider))
+        let userSession = UserSessionMock(.init(clientProxy: clientProxy))
+        let viewModel = HomeScreenViewModel(userSession: userSession,
+                                            availableSessionsPublisher: .init([.init(userSession: userSession)]),
+                                            selectedRoomPublisher: CurrentValueSubject<String?, Never>(nil).asCurrentValuePublisher(),
+                                            analyticsService: AnalyticsServiceMock(.init()),
+                                            bugReportService: BugReportServiceMock(.init()),
+                                            userIndicatorController: UserIndicatorControllerMock())
+        
+        SelectHomeScreen.setSearchQuery("Ужин", in: viewModel.context)
+        #expect(viewModel.context.isSearchFieldFocused)
+        try await waitForFilter(of: provider) { filter in
+            if case .search(let query) = filter {
+                query == "Ужин"
+            } else {
+                false
+            }
+        }
+        
+        SelectHomeScreen.setSearchQuery("", in: viewModel.context)
+        #expect(!viewModel.context.isSearchFieldFocused)
+        try await waitForFilter(of: provider) { filter in
+            if case .all = filter {
+                true
+            } else {
+                false
+            }
+        }
+    }
+    
     // MARK: - Helpers
+    
+    private func waitForFilter(of provider: RoomSummaryProviderMock, where matches: (RoomSummaryProviderFilter) -> Bool) async throws {
+        for _ in 0..<100 {
+            if let filter = provider.setFilterReceivedFilter, matches(filter) {
+                return
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        Issue.record("The room list filter didn't change as expected: \(String(describing: provider.setFilterReceivedFilter))")
+    }
     
     private static let userDefaults = UserDefaults(suiteName: "select.chat.list.tests") ?? .standard
     

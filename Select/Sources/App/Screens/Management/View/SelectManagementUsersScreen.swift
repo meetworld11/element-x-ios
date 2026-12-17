@@ -100,7 +100,7 @@ struct SelectManagementUserScreen: View {
                             .font(.select.titleSection)
                             .foregroundStyle(.select.textPrimary)
                         if let phone = user.phone {
-                            Text(phone)
+                            Text(SelectPhoneNumber.display(e164: phone))
                                 .font(.select.bodySecondary)
                                 .foregroundStyle(.select.textSecondary)
                         }
@@ -186,7 +186,7 @@ private extension SelectAdminUser {
     
     /// The phone that wraps as a whole.
     var unbrokenPhone: String? {
-        phone?.replacing(" ", with: "\u{00A0}").replacing("-", with: "\u{2011}")
+        phone.map(SelectPhoneNumber.display(e164:))?.replacing(" ", with: "\u{00A0}").replacing("-", with: "\u{2011}")
     }
 }
 

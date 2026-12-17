@@ -136,6 +136,7 @@ private struct SelectGroupPreview: View {
     @ObservedObject var context: JoinRoomScreenViewModel.Context
     let model: SelectGroupPreviewModel
     let runtime: SelectRuntime
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
         ScrollView {
@@ -148,6 +149,10 @@ private struct SelectGroupPreview: View {
                         .compactMap(\.self).joined(separator: " · "))
                         .font(.select.bodySecondary)
                         .foregroundStyle(.select.textSecondary)
+                }
+                // Pinned, the status and the actions would take half the screen at accessibility sizes.
+                if dynamicTypeSize.isAccessibilitySize {
+                    status
                 }
                 if let description = model.description {
                     Text(description)
@@ -165,26 +170,43 @@ private struct SelectGroupPreview: View {
                 Text(SL10n.screenSelectGroupMembers(model.memberCount))
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
+                if dynamicTypeSize.isAccessibilitySize {
+                    actions
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Spacing.s16)
             .padding(.vertical, Spacing.s8)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
-        .selectBottomBar { actions }
+        .selectBottomBar(isPresented: !dynamicTypeSize.isAccessibilitySize) {
+            status
+            actions
+        }
         .alert(item: $context.alertInfo)
         .navigationBarTitleDisplayMode(.inline)
     }
     
+    private var isWaiting: Bool {
+        context.viewState.mode == .knocked || model.myStatus == .knocked
+    }
+    
     @ViewBuilder
-    private var actions: some View {
+    private var status: some View {
         if let rejoinText = model.rejoinText {
             banner([SL10n.screenSelectGroupRequestRejected, model.reason.map(SL10n.screenSelectGroupReason), rejoinText].compactMap(\.self).joined(separator: "\n"))
+        } else if isWaiting {
+            banner(SL10n.screenSelectGroupRequestWaiting)
+        }
+    }
+    
+    @ViewBuilder
+    private var actions: some View {
+        if model.rejoinText != nil {
             Button(model.kind == .open ? SL10n.actionSelectJoin : SL10n.actionSelectSendRequest) { }
                 .buttonStyle(.select(fillsWidth: true))
                 .disabled(true)
-        } else if context.viewState.mode == .knocked || model.myStatus == .knocked {
-            banner(SL10n.screenSelectGroupRequestWaiting)
+        } else if isWaiting {
             Button(SL10n.actionSelectWithdrawRequest) {
                 context.send(viewAction: .cancelKnock)
             }

@@ -81,7 +81,7 @@ struct SelectProfileView: View {
             if let profile {
                 Text("@\(profile.nick)")
                     .foregroundStyle(.select.textSecondary)
-                Text(profile.phone)
+                Text(SelectPhoneNumber.display(e164: profile.phone))
                     .foregroundStyle(.select.textPrimary)
                     .accessibilityIdentifier(SelectA11yIdentifiers.profilePhone)
                 SelectRoleBadge(role: profile.role.badge, isNeutral: true)
@@ -187,7 +187,7 @@ struct SelectProfileView_Previews: PreviewProvider, TestablePreview {
     }
     
     static func screen(canMessage: Bool, role: SelectPlatformRole = .admin, isBlocked: Bool = false) -> some View {
-        let profile = SelectProfile(userID: "@olga:select.test", phone: "+7 916 555-01-27", nick: "olga_sokol", cityID: "moscow",
+        let profile = SelectProfile(userID: "@olga:select.test", phone: "+79165550127", nick: "olga_sokol", cityID: "moscow",
                                     role: role, status: .active, canMessage: canMessage)
         let apiClient = SelectAPIClientMock(.existingUser)
         apiClient.profileUserIDReturnValue = .success(profile)

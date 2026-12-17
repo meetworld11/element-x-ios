@@ -17,10 +17,11 @@ struct SelectWritePrivatelyButton: View {
                 SelectIconView(.chatCircleText, size: 20)
                 Text(SL10n.actionWritePrivately)
                     .font(.select.button)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.leading)
             }
             .foregroundStyle(.select.accent)
             .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s4)
             .frame(minHeight: 40)
             .background(.select.bgCard, in: Capsule(style: .circular))
             .overlay {

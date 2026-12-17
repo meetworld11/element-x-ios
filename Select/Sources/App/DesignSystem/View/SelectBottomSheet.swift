@@ -95,7 +95,7 @@ struct SelectBottomSheet_Previews: PreviewProvider, TestablePreview {
                 .buttonStyle(.select(.text))
             }
         }
-        .frame(height: 420)
+        .frame(minHeight: 420)
         .background(Color.select.overlayScrim)
         .previewLayout(.sizeThatFits)
     }

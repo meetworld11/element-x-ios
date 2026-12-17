@@ -33,15 +33,20 @@ struct SelectManagementComplaintsScreen: View {
 }
 
 private struct SelectComplaintCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let model: SelectManagementModel
     let complaint: SelectComplaintSummary
     
     var body: some View {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let header = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s8) {
+            header {
                 reason
                     .layoutPriority(1)
-                Spacer(minLength: 0)
+                if !isStacked {
+                    Spacer(minLength: 0)
+                }
                 Text(complaint.createdAt.selectManagementFormatted)
                     .font(.select.caption)
                     .foregroundStyle(.select.textSecondary)

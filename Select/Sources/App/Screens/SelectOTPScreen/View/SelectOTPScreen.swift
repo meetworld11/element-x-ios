@@ -12,46 +12,55 @@ struct SelectOTPScreen: View {
     let onBack: () -> Void
     @FocusState private var isCodeFocused: Bool
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: onBack) {
-                SelectIconView(.caretLeft, size: 24)
-                    .foregroundStyle(.select.accent)
-                    .frame(width: 44, height: 44, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(SL10n.a11yBack)
-            
-            VStack(alignment: .leading, spacing: Spacing.s24) {
-                header
-                Button {
-                    openURL("whatsapp://")
-                } label: {
-                    Label {
-                        Text(SL10n.actionSelectOpenWhatsapp)
-                    } icon: {
-                        SelectIconView(.whatsappLogo, size: 20)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Button(action: onBack) {
+                    SelectIconView(.caretLeft, size: 24)
+                        .foregroundStyle(.select.accent)
+                        .frame(width: 44, height: 44, alignment: .leading)
                 }
-                .buttonStyle(.select(.secondary, fillsWidth: true))
+                .buttonStyle(.plain)
+                .accessibilityLabel(SL10n.a11yBack)
                 
-                codeField
-                resend
+                VStack(alignment: .leading, spacing: Spacing.s24) {
+                    header
+                    Button {
+                        openURL("whatsapp://")
+                    } label: {
+                        Label {
+                            Text(SL10n.actionSelectOpenWhatsapp)
+                        } icon: {
+                            SelectIconView(.whatsappLogo, size: 20)
+                        }
+                    }
+                    .buttonStyle(.select(.secondary, fillsWidth: true))
+                    
+                    codeField
+                    resend
+                }
+                .padding(.top, Spacing.s8)
+                
+                // At accessibility sizes the help would take half the screen, so it scrolls with the content.
+                if dynamicTypeSize.isAccessibilitySize {
+                    help
+                        .padding(.top, Spacing.s24)
+                }
             }
-            .padding(.top, Spacing.s8)
-            
-            Spacer(minLength: Spacing.s24)
-            
-            Text(SL10n.screenSelectOtpHelp)
-                .font(.select.caption)
-                .foregroundStyle(.select.textSecondary)
-                .padding(Spacing.s12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .padding(.horizontal, Spacing.s16)
+            .padding(.bottom, Spacing.s24)
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.bottom, Spacing.s8)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                help
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.bottom, Spacing.s8)
+            }
+        }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
@@ -62,6 +71,15 @@ struct SelectOTPScreen: View {
                 isCodeFocused = true
             }
         }
+    }
+    
+    private var help: some View {
+        Text(SL10n.screenSelectOtpHelp)
+            .font(.select.caption)
+            .foregroundStyle(.select.textSecondary)
+            .padding(Spacing.s12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
     
     private var header: some View {

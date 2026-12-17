@@ -21,6 +21,7 @@ struct SelectMessageBubble<Content: View>: View {
         var role: SelectRoleBadge.Role?
     }
     
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let direction: Direction
     var sender: Sender?
     let time: String
@@ -57,11 +58,14 @@ struct SelectMessageBubble<Content: View>: View {
     }
     
     private func senderView(_ sender: Sender) -> some View {
-        HStack(spacing: Spacing.s4) {
+        // At accessibility sizes the badge would leave no room for the name.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s4))
+        return layout {
             Text(sender.name)
                 .font(.select.captionEmphasis)
                 .foregroundStyle(.select.accent)
-                .lineLimit(1)
+                .lineLimit(isStacked ? 2 : 1)
             
             if let role = sender.role {
                 SelectRoleBadge(role: role)

@@ -190,8 +190,8 @@ screens:
     ui: [dmMessageMenu, writePrivately]
 
   - id: RoomScreen
-    unit: [SelectRoomScreenTests]
-    previews: [SelectRoomScreen]
+    unit: [SelectRoomScreenTests, SelectIdentityWarningTests, SelectNewMessagesCounterTests, SelectReplyPreviewTests, SelectGalleryLayoutTests]
+    previews: [SelectRoomScreen, SelectScrollToBottomButton]
     ui: [composerNoPollsLocation, recoveryGateDeepLink, messagingBasics, callEntry]
   - id: RoomDetailsScreen
     unit: "n/a: no logic of its own, the upstream view model's actions"

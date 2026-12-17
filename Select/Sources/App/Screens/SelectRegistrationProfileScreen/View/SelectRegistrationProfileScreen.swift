@@ -13,34 +13,45 @@ import SwiftUI
 struct SelectRegistrationProfileScreen: View {
     @Bindable var context: SelectRegistrationProfileScreenViewModel.Context
     @State private var photoItem: PhotosPickerItem?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    Text(SL10n.screenSelectProfileTitle)
-                        .font(.select.titleLarge)
-                        .foregroundStyle(.select.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                    avatar
-                        .frame(maxWidth: .infinity)
-                    fields
-                    consents
+            ScrollViewReader { scrollView in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.s16) {
+                        Text(SL10n.screenSelectProfileTitle)
+                            .font(.select.titleLarge)
+                            .foregroundStyle(.select.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        avatar
+                            .frame(maxWidth: .infinity)
+                        fields
+                        consents
+                        // Pinned, the button would cover the errors at accessibility sizes.
+                        if dynamicTypeSize.isAccessibilitySize {
+                            continueButton
+                        }
+                    }
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.top, Spacing.s16)
+                    .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? Spacing.s16 : 0)
                 }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.top, Spacing.s16)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
+                // With a large text the error can be below the screen. A task, so the error is laid out by the time of the scroll.
+                .task(id: errorField) {
+                    if let errorField {
+                        scrollView.scrollTo(errorField, anchor: .bottom)
+                    }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
             
-            Button(SL10n.actionSelectContinue) {
-                context.send(viewAction: .continue)
+            if !dynamicTypeSize.isAccessibilitySize {
+                continueButton
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.bottom, Spacing.s8)
             }
-            .buttonStyle(.select(isLoading: context.viewState.isSubmitting, fillsWidth: true))
-            .disabled(!context.viewState.canContinue)
-            .accessibilityIdentifier(SelectA11yIdentifiers.profileContinue)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.bottom, Spacing.s8)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -50,6 +61,15 @@ struct SelectRegistrationProfileScreen: View {
         }
         .alert(item: $context.alertInfo)
         .onChange(of: photoItem) { Task { await loadPhoto() } }
+    }
+    
+    private var continueButton: some View {
+        Button(SL10n.actionSelectContinue) {
+            context.send(viewAction: .continue)
+        }
+        .buttonStyle(.select(isLoading: context.viewState.isSubmitting, fillsWidth: true))
+        .disabled(!context.viewState.canContinue)
+        .accessibilityIdentifier(SelectA11yIdentifiers.profileContinue)
     }
     
     private var avatar: some View {
@@ -98,6 +118,7 @@ struct SelectRegistrationProfileScreen: View {
                 }
                 if context.viewState.isNickTaken {
                     errorText(SL10n.screenSelectProfileErrorNickTaken)
+                        .id(ErrorField.nick)
                 }
                 divider
                 Button {
@@ -128,6 +149,7 @@ struct SelectRegistrationProfileScreen: View {
                 if context.viewState.isUnderage {
                     errorText(SL10n.screenSelectProfileErrorUnderage)
                         .accessibilityIdentifier(SelectA11yIdentifiers.profileUnderage)
+                        .id(ErrorField.birthDate)
                 }
             }
             .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
@@ -140,6 +162,22 @@ struct SelectRegistrationProfileScreen: View {
                 .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
                 .padding(.horizontal, Spacing.s12)
+        }
+    }
+    
+    private enum ErrorField {
+        case nick
+        case birthDate
+    }
+    
+    /// The field whose error is shown.
+    private var errorField: ErrorField? {
+        if context.viewState.isNickTaken {
+            .nick
+        } else if context.viewState.isUnderage {
+            .birthDate
+        } else {
+            nil
         }
     }
     
@@ -181,18 +219,7 @@ struct SelectRegistrationProfileScreen: View {
     }
     
     private func row(_ title: String, isError: Bool = false, @ViewBuilder value: () -> some View) -> some View {
-        HStack(spacing: Spacing.s12) {
-            Text(title)
-                .foregroundStyle(.select.textPrimary)
-            value()
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .foregroundStyle(isError ? .select.danger : .select.textSecondary)
-        }
-        .font(.select.body)
-        .padding(.horizontal, Spacing.s12)
-        .frame(minHeight: 48)
-        .contentShape(Rectangle())
+        ProfileFieldRow(title: title, isError: isError, value: value)
     }
     
     private func errorText(_ text: String) -> some View {
@@ -224,6 +251,34 @@ struct SelectRegistrationProfileScreen: View {
     private func loadPhoto() async {
         guard let photoItem, let data = try? await photoItem.loadTransferable(type: Data.self) else { return }
         context.avatar = data
+    }
+}
+
+/// A field of the profile card: the title and its value, the value below at accessibility sizes, where both don't fit in one line.
+private struct ProfileFieldRow<Value: View>: View {
+    // Read here, not in the screen: a scroll view's content doesn't follow a change of the screen's environment.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    let title: String
+    let isError: Bool
+    @ViewBuilder let value: Value
+    
+    var body: some View {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        layout {
+            Text(title)
+                .foregroundStyle(.select.textPrimary)
+            value
+                .multilineTextAlignment(isStacked ? .leading : .trailing)
+                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
+                .foregroundStyle(isError ? .select.danger : .select.textSecondary)
+        }
+        .font(.select.body)
+        .padding(.horizontal, Spacing.s12)
+        .padding(.vertical, isStacked ? Spacing.s12 : 0)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 }
 
@@ -281,16 +336,16 @@ struct SelectRegistrationProfileScreen_Previews: PreviewProvider, TestablePrevie
     static let nickTakenViewModel = makeViewModel(birthDate: SelectCalendarDate(year: 1997, month: 3, day: 14), isNickTaken: true)
     
     static var previews: some View {
-        SelectRegistrationProfileScreen(context: emptyViewModel.context)
+        NavigationStack { SelectRegistrationProfileScreen(context: emptyViewModel.context) }
             .previewLayout(.fixed(width: 402, height: 878))
             .previewDisplayName("Empty")
-        SelectRegistrationProfileScreen(context: filledViewModel.context)
+        NavigationStack { SelectRegistrationProfileScreen(context: filledViewModel.context) }
             .previewLayout(.fixed(width: 402, height: 878))
             .previewDisplayName("Filled")
-        SelectRegistrationProfileScreen(context: underageViewModel.context)
+        NavigationStack { SelectRegistrationProfileScreen(context: underageViewModel.context) }
             .previewLayout(.fixed(width: 402, height: 878))
             .previewDisplayName("Under 18")
-        SelectRegistrationProfileScreen(context: nickTakenViewModel.context)
+        NavigationStack { SelectRegistrationProfileScreen(context: nickTakenViewModel.context) }
             .previewDisplayName("Nick taken")
     }
     

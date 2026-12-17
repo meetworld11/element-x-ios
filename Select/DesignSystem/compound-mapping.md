@@ -11,7 +11,7 @@
 
 | Compound | Select | Где в upstream |
 |---|---|---|
-| `bgCanvasDefault` | `bgScreen` | фон экранов и списков |
+| `bgCanvasDefault` | `bgScreen` | фон экранов и списков; в ленте чата цвет UIKit — `bgTimeline` (`selectTimelineBackground`) |
 | `bgCanvasDefaultLevel1` | `bgCard` | листы, карточки |
 | `bgSubtlePrimary` | `bgInput` | поля ввода, плашки |
 | `bgSubtleSecondary`, `bgSubtleSecondaryLevel0` | `bgSecondary` | вторичный фон, ячейки |

@@ -163,6 +163,15 @@
 "screen_select_timeline_not_sent" = "Not sent · Details";
 "screen_select_timeline_deleted" = "Message deleted";
 "screen_select_timeline_unsupported" = "This kind of message isn't supported yet";
+"screen_select_reply_photo" = "Photo";
+"screen_select_reply_video" = "Video";
+"screen_select_reply_album" = "Album";
+"screen_select_reply_voice" = "Voice message";
+"screen_select_reply_location" = "Location";
+"screen_select_reply_loading" = "Loading the message";
+"a11y_select_in_reply_to" = "In reply to %1$@: %2$@";
+"a11y_select_scroll_to_bottom" = "Jump to the newest messages";
+"a11y_select_new_messages" = "New messages: %1$d";
 "a11y_select_message_menu" = "Message actions";
 "screen_select_composer_placeholder" = "Message";
 "screen_select_composer_photos" = "Photos and videos";
@@ -307,6 +316,10 @@
 "screen_select_room_ongoing_call" = "Call in progress · Join";
 "screen_select_room_ongoing_call_title" = "Call in progress";
 "action_select_join_call" = "Join";
+"screen_select_room_keys_changed" = "%1$@: encryption keys changed";
+"screen_select_room_verified_keys_changed" = "%1$@: encryption keys changed after verification";
+"action_select_got_it" = "Got it";
+"action_select_withdraw_verification" = "Withdraw verification";
 "screen_select_groups_empty_city_title" = "No groups in this city yet";
 "screen_select_group_admin" = "Admin: %1$@";
 "screen_select_my_requests_waiting_section" = "Waiting for an answer";

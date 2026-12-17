@@ -65,6 +65,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectEncryptionNotice_Previews")
     }
 
+    func testSelectFlowLayout() async throws {
+        try await performAccessibilityAudit(named: "SelectFlowLayout_Previews")
+    }
+
     func testSelectGroupCard() async throws {
         try await performAccessibilityAudit(named: "SelectGroupCard_Previews")
     }
@@ -207,6 +211,10 @@ extension AccessibilityTests {
 
     func testSelectRoomScreen() async throws {
         try await performAccessibilityAudit(named: "SelectRoomScreen_Previews")
+    }
+
+    func testSelectScrollToBottomButton() async throws {
+        try await performAccessibilityAudit(named: "SelectScrollToBottomButton_Previews")
     }
 
     func testSelectSearchField() async throws {

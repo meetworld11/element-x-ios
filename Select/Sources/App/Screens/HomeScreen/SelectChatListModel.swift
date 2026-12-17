@@ -43,15 +43,16 @@ final class SelectChatListModel {
         hiddenRooms = userDefaults.dictionary(forKey: hiddenRoomsKey) as? [String: String] ?? [:]
     }
     
-    /// The visible chats, pinned ones first.
-    func sections(of rooms: [HomeScreenRoom]) -> (pinned: [SelectChatListRow], others: [SelectChatListRow]) {
+    /// The visible chats, pinned ones first. A search shows every match in one list, hidden chats included.
+    func sections(of rooms: [HomeScreenRoom], isSearching: Bool = false) -> (pinned: [SelectChatListRow], others: [SelectChatListRow]) {
         let rows = rooms
-            .filter { room in hiddenRooms[room.id].map { $0 != Self.fingerprint(of: room) } ?? true }
+            .filter { room in isSearching || (hiddenRooms[room.id].map { $0 != Self.fingerprint(of: room) } ?? true) }
             .map { room in
                 SelectChatListRow(room: room,
                                   isPinned: pinnedOverrides[room.id] ?? room.isFavourite,
                                   isMuted: mutedOverrides[room.id] ?? room.badges.isMuteShown)
             }
+        guard !isSearching else { return ([], rows) }
         return (rows.filter(\.isPinned), rows.filter { !$0.isPinned })
     }
     
@@ -82,5 +83,25 @@ final class SelectChatListModel {
     /// What changes when a chat gets a new message.
     private static func fingerprint(of room: HomeScreenRoom) -> String {
         "\(room.timestamp ?? "")|\(room.lastMessage.map { String($0.characters) } ?? "")"
+    }
+}
+
+/// The rows on screen, reported to the room list as a range of indices in the upstream list.
+struct SelectVisibleRows {
+    private var ids: Set<String> = []
+    
+    mutating func appeared(_ id: String) {
+        ids.insert(id)
+    }
+    
+    mutating func disappeared(_ id: String) {
+        ids.remove(id)
+    }
+    
+    /// The range from the first to the last visible room in `rooms`; `nil` when none is visible.
+    func range(in rooms: [HomeScreenRoom]) -> Range<Int>? {
+        let indices = rooms.indices.filter { ids.contains(rooms[$0].id) }
+        guard let first = indices.first, let last = indices.last else { return nil }
+        return first..<last + 1
     }
 }

@@ -44,12 +44,22 @@ internal nonisolated enum SL10n {
   }
   /// Encrypted
   internal static var a11ySelectEncrypted: String { return SL10n.tr("Select", "a11y_select_encrypted") }
+  /// In reply to %1$@: %2$@
+  internal static func a11ySelectInReplyTo(_ p1: Any, _ p2: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_in_reply_to", String(describing: p1), String(describing: p2))
+  }
   /// Message actions
   internal static var a11ySelectMessageMenu: String { return SL10n.tr("Select", "a11y_select_message_menu") }
+  /// New messages: %1$d
+  internal static func a11ySelectNewMessages(_ p1: Int) -> String {
+    return SL10n.tr("Select", "a11y_select_new_messages", p1)
+  }
   /// Open the profile of %1$@
   internal static func a11ySelectOpenProfile(_ p1: Any) -> String {
     return SL10n.tr("Select", "a11y_select_open_profile", String(describing: p1))
   }
+  /// Jump to the newest messages
+  internal static var a11ySelectScrollToBottom: String { return SL10n.tr("Select", "a11y_select_scroll_to_bottom") }
   /// Send
   internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
   /// Video call
@@ -104,6 +114,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectForward: String { return SL10n.tr("Select", "action_select_forward") }
   /// Get code
   internal static var actionSelectGetCode: String { return SL10n.tr("Select", "action_select_get_code") }
+  /// Got it
+  internal static var actionSelectGotIt: String { return SL10n.tr("Select", "action_select_got_it") }
   /// Hide
   internal static var actionSelectHide: String { return SL10n.tr("Select", "action_select_hide") }
   /// Ignore
@@ -178,6 +190,8 @@ internal nonisolated enum SL10n {
   internal static var actionSelectUnpin: String { return SL10n.tr("Select", "action_select_unpin") }
   /// Withdraw request
   internal static var actionSelectWithdrawRequest: String { return SL10n.tr("Select", "action_select_withdraw_request") }
+  /// Withdraw verification
+  internal static var actionSelectWithdrawVerification: String { return SL10n.tr("Select", "action_select_withdraw_verification") }
   /// Message
   internal static var actionSelectWrite: String { return SL10n.tr("Select", "action_select_write") }
   /// Ask to join
@@ -697,6 +711,18 @@ internal nonisolated enum SL10n {
   internal static var screenSelectRecoveryKeyTitle: String { return SL10n.tr("Select", "screen_select_recovery_key_title") }
   /// No one from Select will ask for your key. Don't send it in a chat.
   internal static var screenSelectRecoveryKeyWarning: String { return SL10n.tr("Select", "screen_select_recovery_key_warning") }
+  /// Album
+  internal static var screenSelectReplyAlbum: String { return SL10n.tr("Select", "screen_select_reply_album") }
+  /// Loading the message
+  internal static var screenSelectReplyLoading: String { return SL10n.tr("Select", "screen_select_reply_loading") }
+  /// Location
+  internal static var screenSelectReplyLocation: String { return SL10n.tr("Select", "screen_select_reply_location") }
+  /// Photo
+  internal static var screenSelectReplyPhoto: String { return SL10n.tr("Select", "screen_select_reply_photo") }
+  /// Video
+  internal static var screenSelectReplyVideo: String { return SL10n.tr("Select", "screen_select_reply_video") }
+  /// Voice message
+  internal static var screenSelectReplyVoice: String { return SL10n.tr("Select", "screen_select_reply_voice") }
   /// What happened? For example, the chat mentions being 15 years old
   internal static var screenSelectReportComment: String { return SL10n.tr("Select", "screen_select_report_comment") }
   /// Comment
@@ -729,10 +755,18 @@ internal nonisolated enum SL10n {
   internal static var screenSelectRoleModelSummary: String { return SL10n.tr("Select", "screen_select_role_model_summary") }
   /// Who are you?
   internal static var screenSelectRoleTitle: String { return SL10n.tr("Select", "screen_select_role_title") }
+  /// %1$@: encryption keys changed
+  internal static func screenSelectRoomKeysChanged(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_room_keys_changed", String(describing: p1))
+  }
   /// Call in progress · Join
   internal static var screenSelectRoomOngoingCall: String { return SL10n.tr("Select", "screen_select_room_ongoing_call") }
   /// Call in progress
   internal static var screenSelectRoomOngoingCallTitle: String { return SL10n.tr("Select", "screen_select_room_ongoing_call_title") }
+  /// %1$@: encryption keys changed after verification
+  internal static func screenSelectRoomVerifiedKeysChanged(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_room_verified_keys_changed", String(describing: p1))
+  }
   /// Encryption
   internal static var screenSelectSecurityEncryption: String { return SL10n.tr("Select", "screen_select_security_encryption") }
   /// You need the key to open your old messages on a new phone. Keep it safe.

@@ -8,8 +8,8 @@ import SwiftUI
 
 /// Draws the timeline in the Select style (Figma «Группа (чат)», «Личный чат», «Группа: системные строки»).
 ///
-/// Text messages get the Select bubble, state events and dates the system rows, undecryptable messages
-/// their notice, and every type Select doesn't draw yet the fallback bubble. Media, voice, calls and
+/// Text messages and albums get the Select bubble, state events and dates the system rows, undecryptable messages
+/// their notice, and every type Select doesn't draw yet the fallback bubble. Single media, voice, calls and
 /// grouped state events keep the upstream views, themed by `SelectTheme`.
 struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
     let runtime: SelectRuntime
@@ -38,12 +38,15 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
             AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
                 Text(SL10n.screenSelectTimelineDeleted).italic().foregroundStyle(.select.textSecondary)
             })
+        case .gallery(let item):
+            AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
+                SelectGalleryContent(item: item)
+            })
         case .unsupported(let item as EventBasedTimelineItemProtocol),
              .poll(let item as EventBasedTimelineItemProtocol),
              .location(let item as EventBasedTimelineItemProtocol),
              .liveLocation(let item as EventBasedTimelineItemProtocol),
-             .sticker(let item as EventBasedTimelineItemProtocol),
-             .gallery(let item as EventBasedTimelineItemProtocol):
+             .sticker(let item as EventBasedTimelineItemProtocol):
             AnyView(SelectTimelineMessage(item: item, groupStyle: viewState.groupStyle, runtime: runtime) {
                 SelectTimelineFallbackContent()
             })

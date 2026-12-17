@@ -161,6 +161,7 @@ struct SelectComposerToolbar: View {
         case .recordVoiceMessage(let state):
             trashButton
             VoiceMessageRecordingComposer(recorderState: state)
+                .fixedSize(horizontal: false, vertical: true) // The waveform takes all the height it's offered.
         case .previewVoiceMessage(let state, let waveform, let isUploading):
             trashButton
             VoiceMessagePreviewComposer(playerState: state, waveform: waveform) {
@@ -172,6 +173,7 @@ struct SelectComposerToolbar: View {
             } onScrubbing: { isScrubbing in
                 context.send(viewAction: .voiceMessage(.scrubPlayback(scrubbing: isScrubbing)))
             }
+            .fixedSize(horizontal: false, vertical: true)
             .disabled(isUploading)
         default:
             EmptyView()

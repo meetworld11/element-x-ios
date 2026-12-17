@@ -39,8 +39,23 @@ struct SelectEmptyState: View {
 extension View {
     /// Centres an empty state in the free part of a scrolling screen, under its title and search.
     func selectCenteredInScreen() -> some View {
-        frame(maxWidth: .infinity)
-            .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+        modifier(CenteredInScreenModifier())
+    }
+}
+
+private struct CenteredInScreenModifier: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            // As tall as its text: a share of the screen would cut it.
+            content
+                .frame(maxWidth: .infinity)
+        } else {
+            content
+                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+        }
     }
 }
 

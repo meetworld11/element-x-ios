@@ -49,6 +49,7 @@ struct SelectOptionCard: View {
 /// A screen with a large leading title and a message, content below and buttons at the bottom
 /// (Figma «Подтвердите это устройство», «Введите ключ восстановления», «Сверьте код»).
 struct SelectTitledLayout<Content: View, Buttons: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let title: String
     var message: String?
     @ViewBuilder var content: Content
@@ -70,20 +71,31 @@ struct SelectTitledLayout<Content: View, Buttons: View>: View {
                         }
                     }
                     content
+                    // Pinned, the buttons would cover the content at accessibility sizes: the emojis to compare, the key to write down.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        buttonStack
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Spacing.s16)
                 .padding(.top, Spacing.s16)
+                .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? Spacing.s16 : 0)
             }
             .scrollBounceBehavior(.basedOnSize)
             
-            VStack(spacing: Spacing.s12) {
-                buttons
+            if !dynamicTypeSize.isAccessibilitySize {
+                buttonStack
+                    .padding(.horizontal, Spacing.s16)
+                    .padding(.bottom, Spacing.s8)
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.bottom, Spacing.s8)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
+    }
+    
+    private var buttonStack: some View {
+        VStack(spacing: Spacing.s12) {
+            buttons
+        }
     }
 }
 

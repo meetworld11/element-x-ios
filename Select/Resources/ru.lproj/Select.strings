@@ -163,6 +163,15 @@
 "screen_select_timeline_not_sent" = "Не отправлено · Подробнее";
 "screen_select_timeline_deleted" = "Сообщение удалено";
 "screen_select_timeline_unsupported" = "Сообщение этого типа пока не поддерживается";
+"screen_select_reply_photo" = "Фото";
+"screen_select_reply_video" = "Видео";
+"screen_select_reply_album" = "Альбом";
+"screen_select_reply_voice" = "Голосовое сообщение";
+"screen_select_reply_location" = "Геолокация";
+"screen_select_reply_loading" = "Загружаем сообщение";
+"a11y_select_in_reply_to" = "В ответ на сообщение, %1$@: %2$@";
+"a11y_select_scroll_to_bottom" = "К последним сообщениям";
+"a11y_select_new_messages" = "Новых сообщений: %1$d";
 "a11y_select_message_menu" = "Действия с сообщением";
 "screen_select_composer_placeholder" = "Сообщение";
 "screen_select_composer_photos" = "Фото и видео";
@@ -307,6 +316,10 @@
 "screen_select_room_ongoing_call" = "Идёт звонок · Присоединиться";
 "screen_select_room_ongoing_call_title" = "Идёт звонок";
 "action_select_join_call" = "Присоединиться";
+"screen_select_room_keys_changed" = "%1$@: ключи шифрования изменились";
+"screen_select_room_verified_keys_changed" = "%1$@: ключи шифрования изменились после подтверждения";
+"action_select_got_it" = "Понятно";
+"action_select_withdraw_verification" = "Отменить подтверждение";
 "screen_select_groups_empty_city_title" = "В этом городе пока нет групп";
 "screen_select_group_admin" = "Админ: %1$@";
 "screen_select_my_requests_waiting_section" = "Ждут ответа";

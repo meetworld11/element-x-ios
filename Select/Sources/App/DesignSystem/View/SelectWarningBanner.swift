@@ -13,18 +13,26 @@ struct SelectWarningBanner: View {
         let perform: () -> Void
     }
     
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let text: String
     var action: Action?
     
+    /// At accessibility sizes the button goes under the text.
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+    }
+    
     var body: some View {
-        HStack(spacing: Spacing.s12) {
-            SelectIconView(.warningCircle, size: 20)
-                .foregroundStyle(.select.textPrimary)
-            
-            Text(text)
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        layout {
+            HStack(spacing: Spacing.s12) {
+                SelectIconView(.warningCircle, size: 20)
+                    .foregroundStyle(.select.textPrimary)
+                
+                Text(text)
+                    .font(.select.bodySecondary)
+                    .foregroundStyle(.select.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             
             if let action {
                 Button(action.title, action: action.perform)

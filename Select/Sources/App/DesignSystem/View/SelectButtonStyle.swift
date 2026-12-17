@@ -51,6 +51,7 @@ struct SelectButtonStyle: ButtonStyle {
 /// The look of a `SelectButtonStyle` button in one state, so previews can show the pressed state too.
 struct SelectButtonBody<Label: View>: View {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     let label: Label
     let kind: SelectButtonStyle.Kind
@@ -68,12 +69,14 @@ struct SelectButtonBody<Label: View>: View {
             }
             
             label
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
+                .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
         }
         .font(size == .regular ? .select.button : .select.bodySecondaryEmphasis)
         .foregroundStyle(foreground)
         .padding(.horizontal, horizontalPadding)
+        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.s8 : 0)
         .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: minHeight)
         .background(background, in: shape)
         .contentShape(shape)

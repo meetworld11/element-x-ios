@@ -15,6 +15,7 @@ struct SelectHomeScreen: View {
     @ObservedObject var context: HomeScreenViewModel.Context
     let runtime: SelectRuntime
     @State var listModel: SelectChatListModel
+    @State private var visibleRows = SelectVisibleRows()
     
     var body: some View {
         VStack(spacing: 0) {
@@ -23,7 +24,7 @@ struct SelectHomeScreen: View {
                                                        context.send(viewAction: .startChat)
                                                    }))
                                                    .accessibilityIdentifier(SelectA11yIdentifiers.homeScreen)
-            SelectSearchField(prompt: SL10n.commonSelectSearch, text: $context.searchQuery)
+            SelectSearchField(prompt: SL10n.commonSelectSearch, text: searchQuery)
                 .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s8)
             content
@@ -39,7 +40,7 @@ struct SelectHomeScreen: View {
     
     @ViewBuilder
     private var content: some View {
-        let sections = listModel.sections(of: context.viewState.visibleRooms)
+        let sections = listModel.sections(of: context.viewState.visibleRooms, isSearching: isSearching)
         if context.viewState.roomListMode == .empty, context.searchQuery.isEmpty {
             VStack(spacing: Spacing.s16) {
                 SelectEmptyState(icon: .chatsCircle, title: SL10n.screenSelectChatsEmptyTitle, message: SL10n.screenSelectChatsEmptyMessage)
@@ -66,7 +67,30 @@ struct SelectHomeScreen: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .redacted(reason: context.viewState.roomListMode == .skeletons ? .placeholder : [])
+            .onChange(of: context.viewState.visibleRooms) { sendVisibleRange() }
+            .onChange(of: isSearching) { sendVisibleRange() }
         }
+    }
+    
+    private var isSearching: Bool {
+        !context.searchQuery.isEmpty
+    }
+    
+    /// Upstream filters only while its search field is focused; the Select field has no focus of its own, so a query counts as one.
+    private var searchQuery: Binding<String> {
+        Binding(get: { context.searchQuery },
+                set: { Self.setSearchQuery($0, in: context) })
+    }
+    
+    static func setSearchQuery(_ query: String, in context: HomeScreenViewModel.Context) {
+        context.searchQuery = query
+        context.isSearchFieldFocused = !query.isEmpty
+    }
+    
+    /// Tells the room list which rooms are on screen so it loads the next ones; a search shows its own filtered list.
+    private func sendVisibleRange() {
+        guard !isSearching, let range = visibleRows.range(in: context.viewState.visibleRooms) else { return }
+        context.send(viewAction: .updateVisibleItemRange(range))
     }
     
     private func rows(_ rows: [SelectChatListRow]) -> some View {
@@ -90,6 +114,14 @@ struct SelectHomeScreen: View {
             .listRowSeparator(.hidden)
             .listRowBackground(Color.select.bgScreen)
             .accessibilityIdentifier(SelectA11yIdentifiers.chatRow(row.room.name))
+            .onAppear {
+                visibleRows.appeared(row.room.id)
+                sendVisibleRange()
+            }
+            .onDisappear {
+                visibleRows.disappeared(row.room.id)
+                sendVisibleRange()
+            }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(SL10n.actionSelectHide) { hide(row) }
                     .tint(.select.danger)
@@ -155,7 +187,6 @@ struct SelectHomeScreen_Previews: PreviewProvider, TestablePreview {
         room("Москва — общий чат", message: "Ольга: Ужин сегодня в 21:00, центр", time: "12:41", unreadCount: 3, isMuted: true),
         anna, dmitry, dinners
     ] + otherChats)
-    // The query alone doesn't filter the upstream list: that takes `isSearchFieldFocused`, which the screen never sets.
     static let searchViewModel = viewModel(rooms: [
         dinners,
         room("Екатерина Соколова", isDirect: true, message: "Ужин сегодня в 21:00", time: "10:14"),

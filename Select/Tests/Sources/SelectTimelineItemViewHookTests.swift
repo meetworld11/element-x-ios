@@ -27,7 +27,10 @@ struct SelectTimelineItemViewHookTests {
         let types: [RoomTimelineItemType] = [
             .separator(.init(id: .virtual(uniqueID: .init("separator")), timestamp: .mock)),
             .text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
-                                       sender: olga, content: .init(body: "Привет"))),
+                                       sender: olga, content: .init(body: "Привет"),
+                                       properties: .init(replyDetails: .loading(eventID: "$dinner")))),
+            .gallery(GalleryRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
+                                             sender: olga, content: .init(body: "Фото", items: (0..<3).map { .mockImage(index: $0) }))),
             .notice(NoticeRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
                                            sender: olga, content: .init(body: "Уведомление"))),
             .emote(EmoteRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,

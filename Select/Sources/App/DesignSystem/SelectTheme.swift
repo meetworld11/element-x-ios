@@ -60,6 +60,7 @@ enum SelectTheme {
             Color.compound.override(override.token, with: Color("Select/\(override.selectColor)"))
             UIColor.compound.override(override.uiToken, with: UIColor(named: "Select/\(override.selectColor)"))
         }
+        UIColor.compound.override(\.bgCanvasDefault, with: canvasColor)
     }
     
     /// Restores the Compound colours.
@@ -68,5 +69,40 @@ enum SelectTheme {
             Color.compound.override(override.token, with: nil)
             UIColor.compound.override(override.uiToken, with: nil)
         }
+    }
+    
+    /// The screen's background, and the timeline's inside `selectTimelineBackground`: the upstream table of messages
+    /// paints itself with `bgCanvasDefault` and covers what is behind it.
+    private nonisolated static var canvasColor: UIColor? {
+        guard let screen = UIColor(named: "Select/bgScreen"), let timeline = UIColor(named: "Select/bgTimeline") else { return nil }
+        return UIColor { traits in
+            (traits[SelectTimelineBackgroundTrait.self] ? timeline : screen).resolvedColor(with: traits)
+        }
+    }
+}
+
+/// Whether the UIKit `bgCanvasDefault` is the timeline's background.
+nonisolated struct SelectTimelineBackgroundTrait: UITraitDefinition {
+    static let defaultValue = false
+    static let affectsColorAppearance = true
+}
+
+private nonisolated struct SelectTimelineBackgroundKey: UITraitBridgedEnvironmentKey {
+    static let defaultValue = false
+    
+    static func read(from traitCollection: UITraitCollection) -> Bool {
+        traitCollection[SelectTimelineBackgroundTrait.self]
+    }
+    
+    static func write(to mutableTraits: inout any UIMutableTraits, value: Bool) {
+        mutableTraits[SelectTimelineBackgroundTrait.self] = value
+    }
+}
+
+extension EnvironmentValues {
+    /// Gives the upstream timeline the Select timeline background.
+    var selectTimelineBackground: Bool {
+        get { self[SelectTimelineBackgroundKey.self] }
+        set { self[SelectTimelineBackgroundKey.self] = newValue }
     }
 }

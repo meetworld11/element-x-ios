@@ -83,6 +83,12 @@ nonisolated struct SelectPhoneNumber: Equatable, Sendable {
         "+\(country.dialCode) \(Self.format(nationalNumber, country: country))"
     }
     
+    /// A backend number for people (`+79161234567` → `+7 916 123-45-67`); unchanged for a calling code Select doesn't offer.
+    static func display(e164: String) -> String {
+        let compact = e164.filter { $0 == "+" || $0.isNumber }
+        return SelectPhoneNumber(e164: compact)?.displayString ?? e164
+    }
+    
     /// Groups the digits of a national number as the user types: `916 123-45-67` for +7, otherwise unchanged digits.
     static func format(_ text: String, country: SelectCountry) -> String {
         let digits = String(text.filter(\.isNumber).prefix(country.dialCode == "7" ? 10 : 12))

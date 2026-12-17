@@ -80,16 +80,18 @@ struct SelectStartChatScreen: View {
     }
     
     private var accessRequest: some View {
-        VStack(spacing: Spacing.s16) {
-            SelectEmptyState(icon: .addressBook, title: SL10n.screenSelectNewChatAccessTitle, message: SL10n.screenSelectNewChatAccessMessage)
-            Button(SL10n.actionSelectAllowAccess) {
-                Task { await model.requestAccess() }
+        ScrollView {
+            VStack(spacing: Spacing.s16) {
+                SelectEmptyState(icon: .addressBook, title: SL10n.screenSelectNewChatAccessTitle, message: SL10n.screenSelectNewChatAccessMessage)
+                Button(SL10n.actionSelectAllowAccess) {
+                    Task { await model.requestAccess() }
+                }
+                .buttonStyle(.select(fillsWidth: true))
+                .accessibilityIdentifier(SelectA11yIdentifiers.newChatAllowContacts)
             }
-            .buttonStyle(.select(fillsWidth: true))
-            .accessibilityIdentifier(SelectA11yIdentifiers.newChatAllowContacts)
-            Spacer()
+            .padding(Spacing.s16)
         }
-        .padding(Spacing.s16)
+        .scrollBounceBehavior(.basedOnSize)
     }
     
     private var contactsList: some View {
@@ -132,32 +134,48 @@ struct SelectStartChatScreen: View {
     private func section(_ title: String, people: [SelectStartChatPerson]) -> some View {
         Section {
             ForEach(people) { person in
-                HStack(spacing: Spacing.s12) {
-                    SelectAvatar(name: person.name, size: .list)
-                    VStack(alignment: .leading, spacing: Spacing.s4) {
-                        Text(person.name)
-                            .font(.select.bodyEmphasis)
-                            .foregroundStyle(.select.textPrimary)
-                        if !person.canMessage {
-                            Text(SL10n.screenSelectNewChatRestricted)
-                                .font(.select.caption)
-                                .foregroundStyle(.select.textSecondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if person.canMessage {
-                        Button(SL10n.actionSelectWrite) {
-                            context.send(viewAction: .selectUser(UserProfile(userID: person.userID, displayName: person.name)))
-                        }
-                        .buttonStyle(.select(.primary))
-                        .controlSize(.small)
-                        .accessibilityIdentifier(SelectA11yIdentifiers.newChatWrite(person.userID))
-                    }
+                PersonRow(person: person) {
+                    context.send(viewAction: .selectUser(UserProfile(userID: person.userID, displayName: person.name)))
                 }
                 .listRowBackground(Color.select.bgScreen)
             }
         } header: {
             SelectSectionHeader(title: title)
+        }
+    }
+}
+
+/// Someone in Select and the button that writes to them, below the name at accessibility sizes.
+private struct PersonRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    let person: SelectStartChatPerson
+    let onWrite: () -> Void
+    
+    var body: some View {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        layout {
+            HStack(spacing: Spacing.s12) {
+                SelectAvatar(name: person.name, size: .list)
+                VStack(alignment: .leading, spacing: Spacing.s4) {
+                    Text(person.name)
+                        .font(.select.bodyEmphasis)
+                        .foregroundStyle(.select.textPrimary)
+                    if !person.canMessage {
+                        Text(SL10n.screenSelectNewChatRestricted)
+                            .font(.select.caption)
+                            .foregroundStyle(.select.textSecondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if person.canMessage {
+                Button(SL10n.actionSelectWrite, action: onWrite)
+                    .buttonStyle(.select(.primary, fillsWidth: isStacked))
+                    .controlSize(.small)
+                    .accessibilityIdentifier(SelectA11yIdentifiers.newChatWrite(person.userID))
+            }
         }
     }
 }

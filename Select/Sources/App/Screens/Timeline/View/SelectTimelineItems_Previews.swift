@@ -27,6 +27,7 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
         }
         .environment(\.timelineContext, viewModel.context)
         .background(Color.select.bgTimeline)
+        .previewLayout(.fixed(width: 402, height: 1100))
         .previewDisplayName("Messages")
         
         VStack(spacing: 0) {
@@ -47,11 +48,43 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
             .background(Color.select.bgTimeline)
             .previewDisplayName("Not sent")
         
+        VStack(spacing: 0) {
+            item(reply(isOutgoing: false, to: .loaded(sender: olga, eventID: "$dinner", eventContent: .message(.text(.init(body: "Ужин сегодня в 21:00, ресторан в центре"))))))
+            item(reply(isOutgoing: true, to: .loaded(sender: olga, eventID: "$photo", eventContent: .message(.image(photo)))))
+            item(reply(isOutgoing: false, to: .loading(eventID: "$loading")))
+        }
+        .environment(\.timelineContext, viewModel.context)
+        .background(Color.select.bgTimeline)
+        .previewDisplayName("Replies")
+        
+        VStack(spacing: 0) {
+            item(album((0..<4).map { .mockImage(index: $0) }))
+            item(album((0..<12).map { $0 == 1 ? .mockVideo(index: $0) : .mockImage(index: $0) }, caption: "Ужин в 21:00, центр"))
+            item(album([.mockImage(index: 0), .mockFile(index: 1, filename: "Меню_ужин_март.pdf")]))
+        }
+        .environment(\.timelineContext, viewModel.context)
+        .background(Color.select.bgTimeline)
+        .previewLayout(.fixed(width: 402, height: 1100))
+        .previewDisplayName("Albums")
+        
         // The timeline table gets the names asynchronously, too late for a snapshot of the whole screen.
         TypingIndicatorView(typingMembers: TypingMembersObservableObject(members: ["Анна Смирнова"]))
             .background(Color.select.bgTimeline)
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Typing")
+    }
+    
+    static let photo = ImageRoomTimelineItemContent(filename: "photo.jpg", imageInfo: .mockImage, thumbnailInfo: .mockThumbnail, contentType: .jpeg)
+    
+    static func reply(isOutgoing: Bool, to replyDetails: TimelineItemReplyDetails) -> RoomTimelineItemType {
+        .text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: isOutgoing, isEditable: isOutgoing, canBeRepliedTo: true,
+                                   sender: isOutgoing ? .init(id: "@alice:select.test") : olga, content: .init(body: "Буду в 21:00. Стол на шестерых можно?"),
+                                   properties: .init(replyDetails: replyDetails)))
+    }
+    
+    static func album(_ items: [GalleryItem], caption: String? = nil) -> RoomTimelineItemType {
+        .gallery(GalleryRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true, sender: olga,
+                                         content: .init(body: "", caption: caption, items: items)))
     }
     
     static func item(_ type: RoomTimelineItemType) -> some View {

@@ -180,9 +180,9 @@ enum SelectManagementFrames {
                          SelectAdminCity(id: "spb", name: "Санкт-Петербург", groupCount: 7, visible: true),
                          SelectAdminCity(id: "london", name: "Лондон", groupCount: 5, visible: true)]
     
-    static let users = [user("olga", nick: "olga_sokol", phone: "+7 916 555-01-27", role: .admin),
-                        user("anna", nick: "anna_smirnova", phone: "+7 916 555-04-18", role: .model),
-                        user("igor", nick: "igor_lebedev", phone: "+7 916 555-06-52", role: .model)]
+    static let users = [user("olga", nick: "olga_sokol", phone: "+79165550127", role: .admin),
+                        user("anna", nick: "anna_smirnova", phone: "+79165550418", role: .model),
+                        user("igor", nick: "igor_lebedev", phone: "+79165550652", role: .model)]
     
     private static let complaints = [complaint("minor", reason: "minor", from: "marina", on: "vitaly", at: date(day: 14, hour: 12, minute: 10)),
                                      complaint("spam", reason: "spam", from: "denis", on: "kristina", at: date(day: 13, hour: 21, minute: 37))]

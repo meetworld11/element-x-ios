@@ -114,6 +114,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectFlowLayout() async throws {
+        for index in SelectFlowLayout_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectFlowLayout_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectGroupCard() async throws {
         for index in SelectGroupCard_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectGroupCard_Previews._allPreviews }, step: index)
@@ -362,6 +369,13 @@ extension SelectPreviewTests {
     func selectRoomScreen() async throws {
         for index in SelectRoomScreen_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectRoomScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectScrollToBottomButton() async throws {
+        for index in SelectScrollToBottomButton_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectScrollToBottomButton_Previews._allPreviews }, step: index)
         }
     }
 

@@ -26,6 +26,7 @@
 | Encryption notice | `2012:51` | `SelectEncryptionNotice` | `SelectEncryptionNotice_Previews` |
 | Message bubble | `2014:32` | `SelectMessageBubble` (текст или любое содержимое) | `SelectMessageBubble_Previews` |
 | Reaction pill | `2014:39` | `SelectReactionPill` | `SelectReactionPill_Previews` |
+| — (несколько реакций, 1:6792) | — | `SelectFlowLayout`: ряд с переносом на новую строку | `SelectFlowLayout_Previews` |
 | Write privately | `2014:40` | `SelectWritePrivatelyButton` | `SelectWritePrivatelyButton_Previews` |
 | Composer | `2014:68` | `SelectComposer` | `SelectComposer_Previews` |
 | Chat row | `2015:44` | `SelectChatRow` | `SelectChatRow_Previews` |

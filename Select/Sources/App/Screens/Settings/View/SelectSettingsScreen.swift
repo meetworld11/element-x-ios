@@ -248,7 +248,7 @@ final class SelectDeleteAccountModel {
 // MARK: - Previews
 
 struct SelectSettingsScreen_Previews: PreviewProvider, TestablePreview {
-    static let profile = SelectProfile(userID: "@anna:select.test", phone: "+7 916 555-04-18", nick: "anna_smirnova", cityID: "moscow",
+    static let profile = SelectProfile(userID: "@anna:select.test", phone: "+79165550418", nick: "anna_smirnova", cityID: "moscow",
                                        role: .model, status: .active, canMessage: false)
     static let runtime: SelectRuntime = {
         let apiClient = SelectAPIClientMock(.existingUser)

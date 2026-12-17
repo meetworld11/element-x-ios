@@ -13,9 +13,9 @@ enum SelectManagementFixtures {
                          SelectAdminCity(id: "spb", name: "Санкт-Петербург", groupCount: 7, visible: true),
                          SelectAdminCity(id: "london", name: "Лондон", groupCount: 5, visible: false)]
     
-    static let users = [user("olga", nick: "olga_sokol", phone: "+7 916 555-01-27", cityID: "moscow", role: .admin),
-                        user("anna", nick: "anna_smirnova", phone: "+7 916 555-04-18", cityID: "spb", role: .model),
-                        user("denis", nick: "denis_orlov", phone: "+7 916 555-09-33", cityID: "moscow", role: .manager, status: .blocked)]
+    static let users = [user("olga", nick: "olga_sokol", phone: "+79165550127", cityID: "moscow", role: .admin),
+                        user("anna", nick: "anna_smirnova", phone: "+79165550418", cityID: "spb", role: .model),
+                        user("denis", nick: "denis_orlov", phone: "+79165550933", cityID: "moscow", role: .manager, status: .blocked)]
     
     /// Long ago: a recent date would read «Вчера» in the snapshots and change the next day.
     private static let date = Date(timeIntervalSince1970: 1_780_300_000)

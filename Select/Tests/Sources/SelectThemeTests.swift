@@ -18,7 +18,20 @@ struct SelectThemeTests {
         
         #expect(Color.compound.textPrimary == Color("Select/textPrimary"))
         #expect(Color.compound.bgActionPrimaryRest == Color("Select/accent"))
-        #expect(UIColor.compound.bgCanvasDefault == UIColor(named: "Select/bgScreen"))
+        #expect(UIColor.compound.bgSubtlePrimary == UIColor(named: "Select/bgInput"))
+    }
+    
+    @Test("The UIKit canvas is the screen's background, and the timeline's where the trait is set", arguments: [UIUserInterfaceStyle.light, .dark])
+    func canvasColor(style: UIUserInterfaceStyle) {
+        defer { SelectTheme.reset() }
+        let screen = UITraitCollection(userInterfaceStyle: style)
+        let timeline = screen.modifyingTraits { $0[SelectTimelineBackgroundTrait.self] = true }
+        
+        SelectTheme.apply()
+        
+        let color = UIColor.compound.bgCanvasDefault
+        #expect(color.resolvedColor(with: screen) == UIColor(named: "Select/bgScreen")?.resolvedColor(with: screen))
+        #expect(color.resolvedColor(with: timeline) == UIColor(named: "Select/bgTimeline")?.resolvedColor(with: timeline))
     }
     
     @Test

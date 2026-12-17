@@ -252,7 +252,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             break
         case .profileView:
             apiClient.profileUserIDClosure = { userID in
-                .success(SelectProfile(userID: userID, phone: "+7 916 555-01-27", nick: "olga_sokol", cityID: "moscow",
+                .success(SelectProfile(userID: userID, phone: "+79165550127", nick: "olga_sokol", cityID: "moscow",
                                        role: .admin, status: .active, canMessage: false))
             }
         case .superuserModeration:

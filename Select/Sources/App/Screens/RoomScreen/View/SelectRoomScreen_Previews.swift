@@ -5,6 +5,7 @@
 //
 
 import Combine
+import MatrixRustSDK
 import SwiftUI
 
 // MARK: - Previews
@@ -43,6 +44,7 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
     static let voiceRecording = direct(directItems, composer: composer(mode: .recordVoiceMessage(state: recorderState)))
     static let sendStatuses = group(sendStatusItems)
     static let newMessages = direct(newMessagesItems)
+    static let keysChanged = direct(directItems, hasNewKeys: true)
     static let photos = direct(photoItems)
     static let filesAndVoice = direct(fileItems)
     static let replyAndReactions = group(replyItems, powerLevels: [:])
@@ -97,6 +99,10 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
             .previewLayout(.fixed(width: 402, height: 995))
             .previewDisplayName("New messages")
         
+        screen(keysChanged)
+            .snapshotPreferences(expect: keysChanged.room.context.$viewState.map { $0.footerDetails != nil })
+            .previewDisplayName("Keys changed")
+        
         screen(photos)
             .previewLayout(.fixed(width: 402, height: 1338))
             .previewDisplayName("Photos")
@@ -144,13 +150,16 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
     }
     
     /// The direct chat with Анна.
-    static func direct(_ items: [RoomTimelineItemProtocol], canSendMessage: Bool = true, composer: ComposerToolbarViewModel = .mock()) -> Chat {
+    static func direct(_ items: [RoomTimelineItemProtocol], canSendMessage: Bool = true, hasNewKeys: Bool = false, composer: ComposerToolbarViewModel = .mock()) -> Chat {
         let room = JoinedRoomProxyMock(.init(name: anna.displayName,
                                              isDirect: true,
                                              hasOngoingCall: false,
                                              members: [anna, me].map(member),
                                              ownUserID: me.id,
                                              powerLevelsConfiguration: .init(canUserSendMessage: canSendMessage)))
+        if hasNewKeys {
+            room.identityStatusChangesPublisher = CurrentValueSubject([IdentityStatusChange(userId: anna.id, changedTo: .pinViolation)]).asCurrentValuePublisher()
+        }
         return chat(in: room, items: items, composer: composer)
     }
     
@@ -176,7 +185,9 @@ struct SelectRoomScreen_Previews: PreviewProvider, TestablePreview {
     }
     
     static func member(_ sender: TimelineItemSender) -> RoomMemberProxyMock {
-        RoomMemberProxyMock(with: .init(userID: sender.id, displayName: sender.displayName, membership: .join))
+        let member = RoomMemberProxyMock(with: .init(userID: sender.id, displayName: sender.displayName, membership: .join))
+        member.disambiguatedDisplayName = sender.displayName // The mock treats every name as ambiguous.
+        return member
     }
     
     // MARK: Composer
