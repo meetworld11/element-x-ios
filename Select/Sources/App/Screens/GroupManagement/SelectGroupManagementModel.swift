@@ -47,6 +47,16 @@ final class SelectGroupManagementModel {
         var isAdmin: Bool {
             powerLevel >= SelectGroupManagementModel.adminLevel
         }
+        
+        var roleTitle: String {
+            if isAdmin {
+                SL10n.commonRoleAdmin
+            } else if isModerator {
+                SL10n.commonRoleModerator
+            } else {
+                SL10n.commonRoleMember
+            }
+        }
     }
     
     struct Request: Identifiable {
@@ -59,15 +69,26 @@ final class SelectGroupManagementModel {
         var name: String {
             proxy.displayName ?? proxy.userID
         }
+        
+        /// «…». around what the person wrote, `nil` without a message.
+        var quotedReason: String? {
+            let reason = (proxy.reason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !reason.isEmpty else { return nil }
+            return "«\(reason.hasSuffix(".") ? String(reason.dropLast()) : reason)»."
+        }
     }
     
     static let moderatorLevel: Int64 = 50
     static let adminLevel: Int64 = 100
+    /// An accepted person joins a moment later, by the server or their own app.
+    static let joinCheckInterval: Duration = .seconds(2)
+    static let joinCheckCount = 5
     
     private(set) var members: [Member] = []
     private(set) var requests: [Request] = []
     private(set) var isWorking = false
     private(set) var hasFailed = false
+    private var roomCoverURL: URL?
     
     var name = ""
     var topic = ""
@@ -84,6 +105,8 @@ final class SelectGroupManagementModel {
     @ObservationIgnored private var removedUserIDs: Set<String> = []
     /// The requests answered here, by event: the room drops them later, and the person may ask again.
     @ObservationIgnored private var answeredRequestIDs: Set<String> = []
+    @ObservationIgnored private var joinRequestsObservation: AnyCancellable?
+    @ObservationIgnored private var hasFollowedRequests = false
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     
     init(roomProxy: JoinedRoomProxyProtocol,
@@ -101,11 +124,26 @@ final class SelectGroupManagementModel {
         name = info.displayName ?? group?.name ?? ""
         topic = info.topic ?? group?.description ?? ""
         cityID = group?.cityID
+        roomCoverURL = info.avatarURL
         update(roomProxy.membersPublisher.value)
         if case .loaded(let requests) = roomProxy.knockRequestsStatePublisher.value {
             self.requests = requests.map(Request.init)
         }
         
+        roomProxy.infoPublisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] info in self?.roomCoverURL = info.avatarURL }
+            .store(in: &cancellables)
+        // Someone joined or left.
+        roomProxy.infoPublisher
+            .map(\.joinedMembersCount)
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.loadMembers() }
+            }
+            .store(in: &cancellables)
         roomProxy.membersPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] members in self?.update(members) }
@@ -113,8 +151,9 @@ final class SelectGroupManagementModel {
         roomProxy.knockRequestsStatePublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] state in
-                if case .loaded(let requests) = state {
-                    self?.requests = requests.filter { !(self?.answeredRequestIDs.contains($0.eventID) ?? false) }.map(Request.init)
+                // The room's own list loads only with its sliding sync subscription; once the requests are followed, it's out of date.
+                if let self, !hasFollowedRequests, case .loaded(let requests) = state {
+                    update(requests)
                 }
             }
             .store(in: &cancellables)
@@ -122,7 +161,7 @@ final class SelectGroupManagementModel {
     
     /// The cover now in the room, until a new one is saved.
     var coverURL: URL? {
-        roomProxy.infoPublisher.value.avatarURL ?? group?.cover
+        roomCoverURL ?? group?.cover
     }
     
     var memberCount: Int {
@@ -139,11 +178,30 @@ final class SelectGroupManagementModel {
     }
     
     func load() async {
+        // Leaves the sliding sync subscriptions alone, unlike `subscribeForUpdates()`.
+        roomProxy.subscribeToRoomInfoUpdates()
+        followRequests()
+        await loadMembers()
+    }
+    
+    func loadMembers() async {
         await roomProxy.updateMembers()
     }
     
+    /// Follows the join requests: `roomProxy` sends them only once it's subscribed for updates.
+    func followRequests() {
+        guard joinRequestsObservation == nil else { return }
+        joinRequestsObservation = groupRooms?.observeJoinRequests(roomProxy.id) { [weak self] requests in
+            self?.hasFollowedRequests = true
+            self?.update(requests)
+        }
+    }
+    
     func accept(_ request: Request) async {
-        await perform { await request.proxy.accept().isSuccess } then: { self.dropRequest(request) }
+        await perform { await request.proxy.accept().isSuccess } then: {
+            self.dropRequest(request)
+            Task { [weak self] in await self?.waitForMember(request.proxy.userID) }
+        }
     }
     
     /// A refusal with its reason: rejecting a knock is a kick with a reason in Matrix.
@@ -211,6 +269,14 @@ final class SelectGroupManagementModel {
         }
     }
     
+    /// Loads the members again until `userID` is one of them.
+    private func waitForMember(_ userID: String) async {
+        for _ in 0..<Self.joinCheckCount where !roomProxy.membersPublisher.value.contains(where: { $0.userID == userID && $0.membership == .join }) {
+            try? await Task.sleep(for: Self.joinCheckInterval)
+            await loadMembers()
+        }
+    }
+    
     private func dropRequest(_ request: Request) {
         answeredRequestIDs.insert(request.proxy.eventID)
         requests.removeAll { $0.id == request.id }
@@ -225,6 +291,10 @@ final class SelectGroupManagementModel {
         } else {
             hasFailed = true
         }
+    }
+    
+    private func update(_ requests: [KnockRequestProxyProtocol]) {
+        self.requests = requests.filter { !answeredRequestIDs.contains($0.eventID) }.map(Request.init)
     }
     
     private func update(_ roomMembers: [RoomMemberProxyProtocol]) {

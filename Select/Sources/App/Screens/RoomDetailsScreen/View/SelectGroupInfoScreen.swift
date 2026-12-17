@@ -10,24 +10,29 @@ import SwiftUI
 /// city, type and description, the members, notifications, media, leaving after a confirmation.
 struct SelectGroupInfoScreen: View {
     @Bindable var context: RoomDetailsScreenViewModel.Context
+    let runtime: SelectRuntime
     /// The backend's view of the group, when the catalogue or «Мои запросы» opened it.
     let group: SelectGroupSummary?
     /// The group's city, once a screen with cities loaded them.
     var cityName: String?
     
     @State private var isConfirmingLeave = false
+    @State private var isShowingMembers = false
+    /// The member whose profile opens once the list is gone.
+    @State private var openedMemberID: String?
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s24) {
+            VStack(alignment: .leading, spacing: Spacing.s32) {
                 header
                 if let description = group?.description ?? context.viewState.topic.map({ String($0.characters) }) {
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                    VStack(alignment: .leading, spacing: Spacing.s12) {
                         Text(SL10n.screenSelectGroupDescription)
                             .font(.select.bodyEmphasis)
                             .accessibilityAddTraits(.isHeader)
                         Text(description)
                             .font(.select.body)
+                            .lineSpacing(Spacing.s2)
                     }
                     .foregroundStyle(.select.textPrimary)
                 }
@@ -35,11 +40,23 @@ struct SelectGroupInfoScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s8)
+            .padding(.bottom, Spacing.s8)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .alert(item: $context.alertInfo)
+        .sheet(isPresented: $isShowingMembers) {
+            guard let openedMemberID else { return }
+            self.openedMemberID = nil
+            runtime.openRoute?(.roomMemberDetails(userID: openedMemberID))
+        } content: {
+            SelectGroupMembersSheet(roomID: context.viewState.details.id, session: runtime.sessionContext) { member in
+                openedMemberID = member.id
+                isShowingMembers = false
+            } onClose: {
+                isShowingMembers = false
+            }
+        }
         .selectBottomSheet(isPresented: $isConfirmingLeave) {
             SelectLeaveGroupSheet {
                 isConfirmingLeave = false
@@ -66,7 +83,7 @@ struct SelectGroupInfoScreen: View {
                         .foregroundStyle(.select.textSecondary)
                 }
                 if let group {
-                    HStack(spacing: Spacing.s8) {
+                    HStack(spacing: Spacing.s6) {
                         SelectIconView(group.kind == .open ? .globe : .lock, size: 18, relativeTo: .subheadline)
                             .foregroundStyle(.select.accent)
                         Text(group.kind == .open ? SL10n.screenSelectGroupKindOpenFull : SL10n.screenSelectGroupKindClosedFull)
@@ -83,15 +100,19 @@ struct SelectGroupInfoScreen: View {
     private var list: some View {
         VStack(spacing: 0) {
             SelectDivider()
-            // Not a link: the upstream member list would show the bot (AC-C18).
-            HStack(spacing: Spacing.s4) {
-                Text(SL10n.screenSelectGroupManagementMembers)
-                    .foregroundStyle(.select.textPrimary)
-                Text(verbatim: "· \((group?.memberCount ?? context.viewState.joinedMembersCount).formatted())")
-                    .foregroundStyle(.select.textSecondary)
+            // Our own list: the upstream one would show the bot (AC-C18).
+            Button { isShowingMembers = true } label: {
+                HStack(spacing: Spacing.s4) {
+                    Text(SL10n.screenSelectGroupManagementMembers)
+                        .foregroundStyle(.select.textPrimary)
+                    Text(verbatim: "· \((group?.memberCount ?? context.viewState.joinedMembersCount).formatted())")
+                        .foregroundStyle(.select.textSecondary)
+                    Spacer(minLength: 0)
+                    SelectIconView(.caretRight, size: 20)
+                        .foregroundStyle(.select.textSecondary)
+                }
+                .infoRow()
             }
-            .infoRow()
-            .accessibilityElement(children: .combine)
             SelectDivider()
             Toggle(SL10n.screenSelectSettingsNotifications, isOn: areNotificationsOn)
                 .toggleStyle(.selectSwitch)
@@ -144,14 +165,14 @@ struct SelectLeaveGroupSheet: View {
     let onCancel: () -> Void
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectGroupLeaveTitle, message: SL10n.screenSelectGroupLeaveMessage) {
+        SelectBottomSheet(title: SL10n.screenSelectGroupLeaveTitle, message: SL10n.screenSelectGroupLeaveMessage, messageFont: .select.body, messageTopPadding: Spacing.s4) {
             VStack(spacing: Spacing.s8) {
                 Button(SL10n.actionSelectLeave, action: onLeave)
                     .buttonStyle(.select(.danger, fillsWidth: true))
                 Button(SL10n.actionSelectCancel, action: onCancel)
                     .buttonStyle(.select(.secondary, fillsWidth: true))
             }
-            .padding(.top, Spacing.s8)
+            .padding(.top, Spacing.s32)
         }
     }
 }
@@ -169,6 +190,7 @@ struct SelectGroupInfoScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         NavigationStack {
             SelectGroupInfoScreen(context: viewModel.context,
+                                  runtime: SelectRuntime(),
                                   group: SelectGroupSummary(groupID: "group", roomID: "group", kind: .open, name: "Москва — общий чат", cityID: "moscow",
                                                             description: description,
                                                             cover: .mockMXCImage, memberCount: 214, myStatus: .joined),

@@ -44,6 +44,17 @@ final class SelectGroupsUITests: XCTestCase {
         app.buttons[SelectA11yIdentifiers.roomHeader].tap()
         let leave = app.buttons["Покинуть группу"]
         XCTAssertTrue(leave.waitForExistence(timeout: 10))
+        
+        // The members without the bot; a tap opens the profile.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Участники")).firstMatch.tap()
+        let member = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Мария")).firstMatch
+        XCTAssertTrue(member.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Модерация Select")).firstMatch.exists)
+        member.tap()
+        XCTAssertTrue(app.staticTexts[SelectA11yIdentifiers.profilePhone].waitForExistence(timeout: 10))
+        app.goBack()
+        
+        XCTAssertTrue(leave.waitForExistence(timeout: 10))
         leave.tap()
         XCTAssertTrue(app.staticTexts["Покинуть группу?"].waitForExistence(timeout: 5))
         app.buttons["Покинуть"].tap()
@@ -63,9 +74,9 @@ final class SelectGroupsUITests: XCTestCase {
         request.tap()
         XCTAssertTrue(app.staticTexts["Запрос отправлен, ждём ответа админа"].waitForExistence(timeout: 10))
         
-        // «Мои запросы» has it.
+        // «Мои запросы» in the settings has it.
         app.goBack()
-        openGroupsTab(app)
+        app.buttons[SelectA11yIdentifiers.tabSettings].tap()
         app.buttons[SelectA11yIdentifiers.myRequests].tap()
         XCTAssertTrue(app.staticTexts["Ужины в центре"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Ждёт ответа"].exists)
@@ -73,19 +84,28 @@ final class SelectGroupsUITests: XCTestCase {
         app.goBack()
         
         // A rejected group says when asking again is possible.
+        openGroupsTab(app)
         app.staticTexts["Москва — утренние прогулки"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Снова можно после")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Отклонён · повторно после")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Отправить запрос"].isEnabled)
     }
     
     func testCreateGroup() async throws {
         let app = SelectApplication.launch(.createGroup, environment: ["SELECT_UI_TESTS_ROLE": "admin"])
+        // The chats open the same form.
+        let createFromChats = app.buttons[SelectA11yIdentifiers.homeCreateGroup]
+        XCTAssertTrue(createFromChats.waitForExistence(timeout: 30))
+        createFromChats.tap()
+        let name = app.textFields[SelectA11yIdentifiers.createGroupName]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        app.buttons["Отмена"].firstMatch.tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 10))
+        
         openGroupsTab(app)
         let create = app.buttons[SelectA11yIdentifiers.createGroup]
         XCTAssertTrue(create.waitForExistence(timeout: 10))
         create.tap()
         
-        let name = app.textFields[SelectA11yIdentifiers.createGroupName]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
         name.typeText("Ужины на Тверской\n")

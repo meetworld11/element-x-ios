@@ -16,14 +16,15 @@ struct SelectDeclineRequestSheet: View {
     @State private var comment = ""
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectGroupManagementDeclineTitle, message: SL10n.screenSelectGroupManagementDeclineMessage(name)) {
+        SelectBottomSheet(title: SL10n.screenSelectGroupManagementDeclineTitle, message: SL10n.screenSelectGroupManagementDeclineMessage(name),
+                          titleFont: .select.bodyEmphasis, horizontalPadding: Spacing.s16) {
             VStack(spacing: 0) {
                 ForEach(SelectDeclineReason.allCases, id: \.self) { option in
-                    SelectListRow(title: option.title, accessory: .radio(isSelected: reason == option)) { reason = option }
+                    SelectListRow(title: option.title, accessory: .radio(isSelected: reason == option), minHeight: 48) { reason = option }
                 }
             }
             .selectCard()
-            SelectTextArea(placeholder: SL10n.screenSelectGroupManagementCommentPlaceholder, text: $comment, title: SL10n.screenSelectGroupManagementComment)
+            SelectTextArea(placeholder: SL10n.screenSelectGroupManagementCommentPlaceholder, text: $comment, title: SL10n.screenSelectGroupManagementComment, isCompact: true)
             SelectButtonRow {
                 Button(SL10n.actionSelectCancel, action: onCancel)
                     .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
@@ -41,37 +42,35 @@ struct SelectRemoveMemberSheet: View {
     let onCancel: () -> Void
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectGroupManagementRemoveTitle, message: SL10n.screenSelectGroupManagementRemoveMessage(name)) {
+        SelectBottomSheet(title: SL10n.screenSelectGroupManagementRemoveTitle, message: SL10n.screenSelectGroupManagementRemoveMessage(name),
+                          messageTopPadding: Spacing.s4, horizontalPadding: Spacing.s16) {
             VStack(spacing: Spacing.s8) {
                 Button(SL10n.actionSelectRemove, action: onRemove)
-                    .buttonStyle(.select(.danger, fillsWidth: true))
+                    .buttonStyle(.select(.danger, size: .medium, fillsWidth: true))
                 Button(SL10n.actionSelectCancel, action: onCancel)
-                    .buttonStyle(.select(.secondary, fillsWidth: true))
+                    .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
             }
         }
     }
 }
 
-/// Picks a new moderator among the members (Figma «Модераторы группы» 1:2673).
+/// Picks a new moderator among the members (Figma «Модераторы группы» 1:2673); swiping down closes it.
 struct SelectAssignModeratorSheet: View {
     let candidates: [SelectGroupManagementModel.Member]
     let mediaProvider: MediaProviderProtocol?
     let onAssign: (SelectGroupManagementModel.Member) -> Void
-    let onCancel: () -> Void
     
     @State private var query = ""
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectGroupManagementAssignTitle) {
+        SelectBottomSheet(title: SL10n.screenSelectGroupManagementAssignTitle, horizontalPadding: Spacing.s16) {
             SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearch, text: $query)
             SelectCardRows(data: candidates.filter(matching: query), id: \.id) { member in
                 SelectGroupMemberRow(member: member, subtitle: SL10n.commonRoleMember, mediaProvider: mediaProvider) {
                     Button(SL10n.actionSelectAssign) { onAssign(member) }
-                        .buttonStyle(.select(size: .compact))
+                        .buttonStyle(.select(size: .compact, fillsWidth: true))
                 }
             }
-            Button(SL10n.actionSelectCancel, action: onCancel)
-                .buttonStyle(.select(.text, fillsWidth: true))
         }
     }
 }
@@ -90,7 +89,7 @@ struct SelectGroupManagementSheets_Previews: PreviewProvider, TestablePreview {
         SelectRemoveMemberSheet(name: "Ирина Белова", onRemove: { }, onCancel: { })
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Remove")
-        SelectAssignModeratorSheet(candidates: candidates, mediaProvider: nil, onAssign: { _ in }, onCancel: { })
+        SelectAssignModeratorSheet(candidates: candidates, mediaProvider: nil) { _ in }
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Assign")
     }

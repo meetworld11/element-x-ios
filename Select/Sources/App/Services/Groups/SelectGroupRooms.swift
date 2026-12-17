@@ -4,7 +4,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 import Foundation
+import MatrixRustSDK
 
 /// The Matrix side of Select groups: whether the user is in a group's room, joining it, uploading a cover.
 @MainActor
@@ -19,6 +21,8 @@ protocol SelectGroupRoomsProtocol {
     func room(_ roomID: String) async -> JoinedRoomProxyProtocol?
     /// A cover ready for `JoinedRoomProxyProtocol.uploadAvatar(media:)`.
     func coverMedia(_ imageData: Data) async -> MediaInfo?
+    /// Sends the join requests of `roomID` on every change while the result is kept, the first ones once the room list has the room.
+    func observeJoinRequests(_ roomID: String, onUpdate: @escaping ([KnockRequestProxyProtocol]) -> Void) -> AnyCancellable
 }
 
 struct SelectGroupRooms: SelectGroupRoomsProtocol {
@@ -47,6 +51,41 @@ struct SelectGroupRooms: SelectGroupRoomsProtocol {
             return room
         }
         return nil
+    }
+    
+    /// Straight from the SDK room: `JoinedRoomProxy.subscribeForUpdates()` replaces every room subscription of the sliding sync
+    /// with its own, and the open chat, which asks for its one only once, would lose it.
+    func observeJoinRequests(_ roomID: String, onUpdate: @escaping ([KnockRequestProxyProtocol]) -> Void) -> AnyCancellable {
+        let roomList = clientProxy.staticRoomSummaryProvider.roomListPublisher
+        let task = Task {
+            // After a cold start the room list is still loading.
+            for await rooms in roomList.values {
+                guard let room = rooms.first(where: { $0.id == roomID })?.room else { continue }
+                while !Task.isCancelled {
+                    await Self.forwardJoinRequests(of: room, to: onUpdate)
+                    // The stream ends only with the task, so this is a failure, e.g. without a connection.
+                    try? await Task.sleep(for: Self.joinRequestsRetryInterval)
+                }
+                return
+            }
+        }
+        return AnyCancellable { task.cancel() }
+    }
+    
+    private static let joinRequestsRetryInterval: Duration = .seconds(10)
+    
+    /// Returns when the task is cancelled or the room can't be followed.
+    private static func forwardJoinRequests(of room: Room, to onUpdate: ([KnockRequestProxyProtocol]) -> Void) async {
+        let (stream, continuation) = AsyncStream<[KnockRequest]>.makeStream()
+        do {
+            let handle = try await room.subscribeToKnockRequests(listener: SDKListener { continuation.yield($0) })
+            defer { handle.cancel() }
+            for await requests in stream {
+                onUpdate(requests.map(KnockRequestProxy.init))
+            }
+        } catch {
+            MXLog.error("Failed following the join requests of \(room.id()): \(error)")
+        }
     }
     
     func uploadCover(_ imageData: Data) async -> URL? {

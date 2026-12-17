@@ -84,6 +84,88 @@ struct SelectGroupManagementTests {
         #expect(model.requests.isEmpty)
     }
     
+    @Test("The join requests are followed once, without the room's sliding sync subscription, which the open chat would lose")
+    func followRequests() async {
+        let room = makeRoom()
+        let rooms = GroupRoomsMock(joinedRoomIDs: [])
+        let anna = KnockRequestProxyMock(.init(eventID: "$1", userID: "@anna:select.test", displayName: "Анна"))
+        let igor = KnockRequestProxyMock(.init(eventID: "$2", userID: "@igor:select.test", displayName: "Игорь"))
+        let requests = CurrentValueSubject<[KnockRequestProxyProtocol], Never>([anna])
+        rooms.joinRequests[room.id] = requests
+        let model = SelectGroupManagementModel(roomProxy: room, ownUserID: Self.ownUserID, apiClient: nil, group: nil, groupRooms: rooms)
+        
+        await model.load()
+        await model.load()
+        #expect(model.requests.map(\.name) == ["Анна"])
+        requests.send([anna, igor])
+        #expect(model.requests.map(\.name) == ["Анна", "Игорь"])
+        
+        #expect(rooms.followedRoomIDs == [room.id])
+        #expect(room.subscribeForUpdatesCallsCount == 0)
+        #expect(room.updateMembersCallsCount == 2)
+        #expect(room.subscribeToRoomInfoUpdatesCalled)
+    }
+    
+    @Test("An accepted person, who joins a moment later, shows without opening the screen again")
+    func acceptedMember() async throws {
+        let room = makeRoom()
+        let members = CurrentValueSubject<[RoomMemberProxyProtocol], Never>(room.membersPublisher.value)
+        room.membersPublisher = members.asCurrentValuePublisher()
+        let anna = KnockRequestProxyMock(.init(eventID: "$knock", userID: "@anna:select.test", displayName: "Анна"))
+        room.knockRequestsStatePublisher = CurrentValueSubject(.loaded([anna])).asCurrentValuePublisher()
+        room.updateMembersClosure = { @MainActor in
+            members.send(members.value + [RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: "Анна", membership: .join))])
+        }
+        let model = makeModel(room: room)
+        
+        try await model.accept(#require(model.requests.first))
+        #expect(!model.isWorking)
+        #expect(!model.members.contains { $0.id == "@anna:select.test" })
+        
+        for _ in 0..<100 where !model.members.contains(where: { $0.id == "@anna:select.test" }) {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(model.members.contains { $0.id == "@anna:select.test" })
+        #expect(room.updateMembersCallsCount == 1)
+    }
+    
+    @Test("The room's changes reach the screen: the new cover, and the members once their number changes")
+    func roomUpdates() async throws {
+        let room = makeRoom()
+        let info = CurrentValueSubject<RoomInfoProxyProtocol, Never>(room.infoPublisher.value)
+        room.infoPublisher = info.asCurrentValuePublisher()
+        let model = makeModel(room: room)
+        
+        let updated = try #require(JoinedRoomProxyMock(.init(id: room.id, avatarURL: .mockMXCAvatar)).infoPublisher.value as? RoomInfoProxyMock)
+        updated.joinedMembersCount = info.value.joinedMembersCount + 1
+        info.send(updated)
+        
+        for _ in 0..<100 where room.updateMembersCallsCount == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(room.updateMembersCallsCount == 1)
+        #expect(model.coverURL == .mockMXCAvatar)
+    }
+    
+    @Test("Everyone in the list has their role")
+    func roleTitles() {
+        func title(_ powerLevel: Int64) -> String {
+            SelectGroupManagementModel.Member(id: "@maria:select.test", name: "Мария", avatarURL: nil, powerLevel: powerLevel).roleTitle
+        }
+        
+        #expect(title(0) == "Участник")
+        #expect(title(50) == "Модератор")
+        #expect(title(100) == "Админ")
+        #expect(title(.max) == "Админ")
+    }
+    
+    @Test("The message of a request shows in quotes with one full stop, an empty one doesn't",
+          arguments: [("Живу в центре", "«Живу в центре»."), (" Живу в центре.\n", "«Живу в центре»."), ("Можно к вам?", "«Можно к вам?»."), (" ", nil), (nil, nil)] as [(String?, String?)])
+    func quotedReason(reason: String?, text: String?) {
+        let request = SelectGroupManagementModel.Request(proxy: KnockRequestProxyMock(.init(eventID: "$knock", userID: "@anna:select.test", reason: reason)))
+        #expect(request.quotedReason == text)
+    }
+    
     @Test("A refusal without a reason is a plain decline; a failed action says so")
     func declineWithoutReason() async throws {
         let request = KnockRequestProxyMock(.init(eventID: "$knock", userID: "@anna:select.test"))

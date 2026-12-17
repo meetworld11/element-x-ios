@@ -46,7 +46,7 @@ struct SelectGroupManagementScreen: View {
         .toolbar {
             SelectLeadingToolbarItem { header }
         }
-        .selectBottomBar(isPresented: section != .members) { bottomButton }
+        .selectBottomBar(isPresented: section != .members, topPadding: section == .settings ? Spacing.s16 : Spacing.s12) { bottomButton }
         .disabled(model.isWorking)
         .task { await model.load() }
         .selectBottomSheet(item: $decliningRequest) { request in
@@ -69,8 +69,6 @@ struct SelectGroupManagementScreen: View {
             SelectAssignModeratorSheet(candidates: model.candidates, mediaProvider: mediaProvider) { member in
                 isAssigning = false
                 Task { await model.assignModerator(member) }
-            } onCancel: {
-                isAssigning = false
             }
         }
         .alert(SL10n.screenSelectGroupManagementFailed, isPresented: hasFailed) {
@@ -90,13 +88,13 @@ struct SelectGroupManagementScreen: View {
             EmptyView()
         case .moderators:
             Button(SL10n.actionSelectAssignModerator) { isAssigning = true }
-                .buttonStyle(.select(fillsWidth: true))
+                .buttonStyle(.select(size: .medium, fillsWidth: true))
                 .accessibilityIdentifier(SelectA11yIdentifiers.assignModerator)
         case .settings:
             Button(SL10n.actionSelectSave) {
                 Task { await model.saveSettings() }
             }
-            .buttonStyle(.select(isLoading: model.isWorking, fillsWidth: true))
+            .buttonStyle(.select(size: .medium, isLoading: model.isWorking, fillsWidth: true))
         }
     }
     
@@ -131,13 +129,7 @@ struct SelectGroupManagementScreen: View {
                     .font(.select.bodyEmphasis)
                     .foregroundStyle(.select.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if model.requests.isEmpty {
-                    Text(verbatim: "0")
-                        .font(.select.caption)
-                        .foregroundStyle(.select.textSecondary)
-                } else {
-                    SelectCounter(count: model.requests.count)
-                }
+                SelectCounter(count: model.requests.count, isLarge: true)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
@@ -154,7 +146,7 @@ struct SelectGroupManagementScreen: View {
         }
         SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearch, text: $query)
         SelectCardRows(data: model.members.filter(matching: query), id: \.id) { member in
-            SelectGroupMemberRow(member: member, subtitle: role(of: member), mediaProvider: mediaProvider) {
+            SelectGroupMemberRow(member: member, subtitle: member.roleTitle, mediaProvider: mediaProvider) {
                 if !member.isAdmin {
                     SelectRowActionButton(title: SL10n.actionSelectRemove) { removingMember = member }
                 }
@@ -168,7 +160,7 @@ struct SelectGroupManagementScreen: View {
                 SelectRemoteImage(url: request.proxy.avatarURL, name: request.name, mediaProvider: mediaProvider, width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(request.name)
-                        .font(.select.body)
+                        .font(.select.bodyMedium)
                         .foregroundStyle(.select.textPrimary)
                     if let timestamp = request.proxy.formattedTimestamp {
                         Text(SL10n.screenSelectGroupManagementRequestTime(timestamp))
@@ -177,8 +169,8 @@ struct SelectGroupManagementScreen: View {
                     }
                 }
             }
-            if let reason = request.proxy.reason, !reason.isEmpty {
-                Text("«\(reason)»")
+            if let reason = request.quotedReason {
+                Text(reason)
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
             }
@@ -196,16 +188,6 @@ struct SelectGroupManagementScreen: View {
         .padding(.vertical, Spacing.s12)
     }
     
-    private func role(of member: SelectGroupManagementModel.Member) -> String {
-        if member.isAdmin {
-            SL10n.commonRoleAdmin
-        } else if member.isModerator {
-            SL10n.commonRoleModerator
-        } else {
-            SL10n.commonRoleMember
-        }
-    }
-    
     // MARK: - Moderators
     
     @ViewBuilder
@@ -214,7 +196,7 @@ struct SelectGroupManagementScreen: View {
             Text(SL10n.screenSelectGroupManagementModerators)
                 .font(.select.titleSection)
                 .foregroundStyle(.select.textPrimary)
-            SelectCounter(count: model.moderators.count)
+            SelectCounter(count: model.moderators.count, isLarge: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -247,7 +229,7 @@ struct SelectGroupMemberRow<Trailing: View>: View {
                 SelectRemoteImage(url: member.avatarURL, name: member.name, mediaProvider: mediaProvider, width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(member.name)
-                        .font(.select.body)
+                        .font(.select.bodyMedium)
                         .foregroundStyle(.select.textPrimary)
                     Text(subtitle)
                         .font(.select.caption)
@@ -256,6 +238,7 @@ struct SelectGroupMemberRow<Trailing: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             trailing
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s12)
@@ -272,6 +255,7 @@ private struct SelectRowActionButton: View {
             Text(title)
                 .font(.select.bodySecondaryEmphasis)
                 .foregroundStyle(.select.danger)
+                .padding(.horizontal, Spacing.s8)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -307,10 +291,10 @@ private struct SelectGroupSettingsForm: View {
                     .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
             }
             field(SL10n.screenSelectCreateGroupName) {
-                SelectTextField(placeholder: SL10n.screenSelectCreateGroupNamePlaceholder, text: $model.name)
+                SelectTextField(placeholder: SL10n.screenSelectCreateGroupNamePlaceholder, text: $model.name, size: .compact)
             }
             field(SL10n.screenSelectCreateGroupDescription) {
-                SelectTextArea(placeholder: SL10n.screenSelectCreateGroupDescriptionPlaceholder, text: $model.topic)
+                SelectTextArea(placeholder: SL10n.screenSelectCreateGroupDescriptionPlaceholder, text: $model.topic, isCompact: true)
             }
             field(SL10n.screenSelectCreateGroupCity) {
                 Button { isPickingCity = true } label: {
@@ -320,7 +304,7 @@ private struct SelectGroupSettingsForm: View {
                         SelectIconView(.caretRight, size: 16)
                             .foregroundStyle(.select.textSecondary)
                     }
-                    .selectInputField(isFocused: false, hasError: false)
+                    .selectInputField(size: .compact, isFocused: false, hasError: false)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -392,7 +376,8 @@ struct SelectGroupManagementLoader: View {
         }
         .task {
             let roomID = original.context.viewState.details.id
-            guard let context = runtime.sessionContext, let room = await context.groupRooms?.room(roomID) else { return }
+            // Back from another screen the model is there, with its requests and unsaved settings.
+            guard model == nil, let context = runtime.sessionContext, let room = await context.groupRooms?.room(roomID) else { return }
             cities = SelectCitiesModel(apiClient: context.apiClient, userID: context.userID, persistsSelection: false)
             model = SelectGroupManagementModel(roomProxy: room, ownUserID: context.userID, apiClient: context.apiClient,
                                                group: runtime.knownGroups[roomID], groupRooms: context.groupRooms)

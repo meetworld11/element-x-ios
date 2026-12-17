@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 @testable import ElementX
 import Foundation
 import Testing
@@ -88,8 +89,13 @@ struct SelectGroupsTests {
         await model.load()
         
         #expect(model.isBlocked)
-        #expect(try #require(model.rejoinText) == SelectGroupRejoin.againText(allowedAt))
+        #expect(try #require(model.rejoinText).hasPrefix("Отклонён · повторно после "))
         #expect(model.reason == "Заполните профиль")
+    }
+    
+    @Test("A removed member wasn't declined: only the time is there")
+    func removedText() {
+        #expect(SelectGroupRejoin.blockedText(until: Self.now, status: .removed).hasPrefix("Снова можно после "))
     }
     
     @Test("A join the upstream view model refuses (.forbidden) or leaves unchanged asks the backend again",
@@ -112,6 +118,57 @@ struct SelectGroupsTests {
         await model.didSendJoinAction(modeBefore: .knockable) { .knocked }
         
         #expect(apiClient.groupIdCallsCount == 0)
+    }
+    
+    @Test("The admin's refusal shows on the open screen, also when the backend hears of it a moment later")
+    func refusalWhileOpen() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let waiting = SelectGroup(groupID: "g", roomID: "!g:select.test", kind: .closed, name: "Ужины", cityID: "moscow", memberCount: 4, myStatus: .knocked)
+        let answers = SelectAnswers([.success(waiting), .success(.rejected(until: Self.now.addingTimeInterval(3600)))])
+        apiClient.groupIdClosure = { _ in await answers.next() }
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: apiClient) { Self.now }
+        
+        await model.membershipDidChange(to: .knockable)
+        
+        #expect(apiClient.groupIdCallsCount == 2)
+        #expect(model.myStatus == .rejected)
+        #expect(model.isBlocked)
+    }
+    
+    @Test("A waiting request is asked about until the refusal, which shows although upstream stays at .knocked")
+    func waitForRefusal() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let waiting = SelectGroup(groupID: "g", roomID: "!g:select.test", kind: .closed, name: "Ужины", cityID: "moscow", memberCount: 4, myStatus: .knocked)
+        let answers = SelectAnswers([.success(waiting), .failure(.network), .success(.rejected(until: Self.now.addingTimeInterval(3600)))])
+        apiClient.groupIdClosure = { _ in await answers.next() }
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: apiClient) { Self.now }
+        
+        await model.waitForAnswer(interval: .milliseconds(10))
+        
+        #expect(apiClient.groupIdCallsCount == 3)
+        #expect(model.rejoinText != nil)
+    }
+    
+    @Test("Leaving the screen stops asking about the request")
+    func waitCancelled() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: apiClient)
+        
+        let waiting = Task { await model.waitForAnswer() }
+        waiting.cancel()
+        await waiting.value
+        
+        #expect(apiClient.groupIdCallsCount == 0)
+    }
+    
+    @Test("A request that waits is asked for once")
+    func requestWhileOpen() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.groupIdReturnValue = .success(SelectGroup(groupID: "g", roomID: "!g:select.test", kind: .closed, name: "Ужины", cityID: "moscow", memberCount: 4, myStatus: .knocked))
+        
+        await SelectGroupPreviewModel(summary: .knownGroup, apiClient: apiClient).membershipDidChange(to: .knocked)
+        
+        #expect(apiClient.groupIdCallsCount == 1)
     }
     
     @Test("A failed group load keeps the catalogue's details")
@@ -148,6 +205,24 @@ struct SelectGroupsTests {
         await model.load()
         #expect(apiClient.profileUserIDReceivedUserID == "@admin:select.test")
         #expect(model.adminNick == profile.nick)
+        #expect(model.adminName == "@\(profile.nick)")
+    }
+    
+    @Test("The admin shows by name and photo, without asking for the nick")
+    func adminName() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.groupIdReturnValue = .success(.administered)
+        let clientProxy = ClientProxyMock(.init())
+        clientProxy.profileForClosure = { .success(UserProfile(userID: $0, displayName: "Екатерина Соколова", avatarURL: .mockMXCUserAvatar)) }
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: apiClient, userProfiles: SelectUserProfiles(clientProxy: clientProxy))
+        #expect(model.adminName == nil)
+        
+        await model.load()
+        
+        #expect(clientProxy.profileForReceivedUserID == "@admin:select.test")
+        #expect(model.adminName == "Екатерина Соколова")
+        #expect(model.adminAvatarURL == .mockMXCUserAvatar)
+        #expect(apiClient.profileUserIDCallsCount == 0)
     }
     
     @Test("A request's row says where it stands and, rejected, until when")
@@ -270,6 +345,55 @@ struct SelectGroupsTests {
         #expect(SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults).selectedCityID == "dubai")
     }
     
+    @Test("The city chosen in one list reaches the other when it loads; a city the backend doesn't have filters nothing")
+    func sharedCity() async {
+        let defaults = UserDefaults(suiteName: "SelectGroupsTests.cities") ?? .standard
+        defaults.removePersistentDomain(forName: "SelectGroupsTests.cities")
+        let chats = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults)
+        let groups = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults)
+        
+        chats.select("dubai")
+        #expect(chats.filterCityID == nil, "The cities aren't loaded: the name isn't known yet")
+        #expect(!chats.isFilterReady, "The catalogue waits for the cities")
+        #expect(groups.isFilterReady)
+        #expect(groups.selectedCityID == nil)
+        
+        await chats.load()
+        await groups.load()
+        #expect(chats.filterCityID == "dubai")
+        #expect(groups.filterCityID == "dubai")
+        
+        groups.select("closed-city")
+        #expect(groups.selectedCityName == "Все города")
+        #expect(groups.filterCityID == nil)
+        #expect(groups.isFilterReady)
+    }
+    
+    @Test("Without the cities the chosen one filters nothing, and the catalogue doesn't wait for them")
+    func citiesFailure() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.citiesReturnValue = .failure(.network)
+        let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false)
+        model.select("dubai")
+        #expect(!model.isFilterReady)
+        
+        await model.load()
+        #expect(model.isFilterReady)
+        #expect(model.filterCityID == nil)
+        #expect(!model.isFilterCityEmpty)
+    }
+    
+    @Test("A city is empty by the number of its groups, whatever chats the user has")
+    func emptyCity() {
+        let model = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", persistsSelection: false,
+                                      cities: [SelectCity(id: "moscow", name: "Москва", groupCount: 12), SelectCity(id: "dubai", name: "Дубай", groupCount: 0)])
+        #expect(!model.isFilterCityEmpty, "All the cities")
+        model.select("moscow")
+        #expect(!model.isFilterCityEmpty)
+        model.select("dubai")
+        #expect(model.isFilterCityEmpty)
+    }
+    
     @Test("My cities reorder; a refused save keeps the old order; a failed load says so")
     func reorderCities() async {
         let apiClient = SelectAPIClientMock(.existingUser)
@@ -342,11 +466,30 @@ private extension SelectGroup {
     }
 }
 
+/// The backend's answers to the same question, one after another.
+private actor SelectAnswers {
+    private var answers: [Result<SelectGroup, SelectAPIError>]
+    
+    init(_ answers: [Result<SelectGroup, SelectAPIError>]) {
+        self.answers = answers
+    }
+    
+    func next() -> Result<SelectGroup, SelectAPIError> {
+        answers.removeFirst()
+    }
+}
+
 @MainActor
 final class GroupRoomsMock: SelectGroupRoomsProtocol {
+    /// The join requests of `observeJoinRequests`, by room ID.
+    var joinRequests: [String: CurrentValueSubject<[KnockRequestProxyProtocol], Never>] = [:]
+    private(set) var requestedRoomIDs: [String] = []
+    private(set) var followedRoomIDs: [String] = []
     let joinedRoomIDs: Set<String>
     /// What a cover becomes; `nil` for data that isn't an image.
     var media: MediaInfo?
+    /// The rooms of `room(_:)`, by ID.
+    var rooms: [String: JoinedRoomProxyProtocol] = [:]
     private(set) var joinedByApp: [String] = []
     
     init(joinedRoomIDs: Set<String>) {
@@ -367,7 +510,13 @@ final class GroupRoomsMock: SelectGroupRoomsProtocol {
     }
     
     func room(_ roomID: String) async -> JoinedRoomProxyProtocol? {
-        nil
+        requestedRoomIDs.append(roomID)
+        return rooms[roomID]
+    }
+    
+    func observeJoinRequests(_ roomID: String, onUpdate: @escaping ([KnockRequestProxyProtocol]) -> Void) -> AnyCancellable {
+        followedRoomIDs.append(roomID)
+        return joinRequests[roomID]?.sink(receiveValue: onUpdate) ?? AnyCancellable { }
     }
     
     func coverMedia(_ imageData: Data) async -> MediaInfo? {
