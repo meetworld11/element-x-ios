@@ -8,15 +8,34 @@ import SwiftUI
 
 /// The caption above a group of rows (Figma `Section header`, 2012:42).
 struct SelectSectionHeader: View {
+    enum Style: CaseIterable {
+        case caption
+        /// The groups of filters (Figma «Пользователи: фильтры» 1:3906).
+        case captionEmphasis
+        /// The sections of a list without cards (Figma «Новый чат» 1:2916).
+        case title
+    }
+    
     let title: String
+    var style = Style.caption
+    /// Zero in a list without cards (Figma 1:5060, 1:2916).
+    var leadingPadding: CGFloat = Spacing.s4
     
     var body: some View {
         Text(title)
-            .font(.select.caption)
-            .foregroundStyle(.select.textSecondary)
-            .padding(.leading, Spacing.s4)
+            .font(font)
+            .foregroundStyle(style == .title ? .select.textPrimary : .select.textSecondary)
+            .padding(.leading, leadingPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
+    }
+    
+    private var font: Font {
+        switch style {
+        case .caption: .select.captionMedium
+        case .captionEmphasis: .select.captionEmphasis
+        case .title: .select.bodyEmphasis
+        }
     }
 }
 
@@ -24,9 +43,14 @@ struct SelectSectionHeader: View {
 
 struct SelectSectionHeader_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
-        SelectSectionHeader(title: "Кто может писать мне лично")
-            .padding(Spacing.s16)
-            .background(Color.select.bgScreen)
-            .previewLayout(.sizeThatFits)
+        VStack(spacing: Spacing.s16) {
+            ForEach(SelectSectionHeader.Style.allCases, id: \.self) { style in
+                SelectSectionHeader(title: "Кто может писать мне лично", style: style)
+            }
+            SelectSectionHeader(title: "Закреплённые", leadingPadding: 0)
+        }
+        .padding(Spacing.s16)
+        .background(Color.select.bgScreen)
+        .previewLayout(.sizeThatFits)
     }
 }

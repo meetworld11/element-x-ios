@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// An action under a person's header (Figma «Профиль пользователя» 1:843): an icon over a short title.
+/// An action under a person's header (Figma «Профиль пользователя» 1:824, 1:843): an icon over a short title.
 struct SelectActionTile: View {
     enum Kind {
         case regular
@@ -46,9 +46,10 @@ private struct SelectActionTileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(foreground)
-            .background(kind == .prominent ? Color.select.accent : Color.select.bgSecondary,
+            // Only the background is dimmed, as in the frame of a person who limits messages (2041:248).
+            .background((kind == .prominent ? Color.select.accent : Color.select.bgSecondary).opacity(isEnabled ? 1 : 0.4),
                         in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
     
     private var foreground: Color {
@@ -66,13 +67,13 @@ private struct SelectActionTileStyle: ButtonStyle {
 struct SelectActionTile_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         VStack(spacing: Spacing.s16) {
-            HStack(spacing: Spacing.s8) {
-                SelectActionTile(title: "Написать", icon: .chatCircleText, kind: .prominent) { }
+            SelectButtonRow {
+                SelectActionTile(title: "Написать", icon: .chatCircleTextFill, kind: .prominent) { }
                 SelectActionTile(title: "Пожаловаться", icon: .flag) { }
                 SelectActionTile(title: "Заблокировать", icon: .prohibit, kind: .danger) { }
             }
-            HStack(spacing: Spacing.s8) {
-                SelectActionTile(title: "Написать", icon: .chatCircleText, kind: .prominent) { }
+            SelectButtonRow {
+                SelectActionTile(title: "Написать", icon: .chatCircleTextFill, kind: .prominent) { }
                     .disabled(true)
                 SelectActionTile(title: "Пожаловаться", icon: .flag) { }
                 SelectActionTile(title: "Разблокировать", icon: .lockSimpleOpen, kind: .accent) { }

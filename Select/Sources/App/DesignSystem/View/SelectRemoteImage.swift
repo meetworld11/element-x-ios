@@ -8,7 +8,7 @@ import SwiftUI
 
 /// A group cover or a user photo from Matrix, loaded by its `mxc://` URL; the initials while it loads or without one.
 ///
-/// Rounded as in Figma: `radius/card` for covers, `radius/avatar` for photos in lists and profiles.
+/// Rounded as in Figma: `radius/card` for covers, `radius/avatar` for the 56 pt photos of lists, `radius/avatar-small` for the others.
 struct SelectRemoteImage: View {
     @Environment(\.displayScale) private var displayScale
     
@@ -18,7 +18,7 @@ struct SelectRemoteImage: View {
     /// `nil` for a banner as wide as the screen offers.
     let width: CGFloat?
     let height: CGFloat
-    var cornerRadius = Radius.avatar
+    var cornerRadius = Radius.avatarSmall
     
     var body: some View {
         Color.select.bgSecondary
@@ -81,6 +81,7 @@ struct SelectRemoteImage_Previews: PreviewProvider, TestablePreview {
             SelectRemoteImage(url: nil, name: "Ужины в центре", mediaProvider: mediaProvider, width: nil, height: 176, cornerRadius: Radius.card)
             HStack(spacing: Spacing.s16) {
                 SelectRemoteImage(url: .mockMXCAvatar, name: "Ужины в центре", mediaProvider: mediaProvider, width: 88, height: 104, cornerRadius: Radius.card)
+                SelectRemoteImage(url: .mockMXCUserAvatar, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 56, height: 56, cornerRadius: Radius.avatar)
                 SelectRemoteImage(url: .mockMXCUserAvatar, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 44, height: 44)
                 SelectRemoteImage(url: nil, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 44, height: 44)
             }

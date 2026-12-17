@@ -50,7 +50,7 @@ struct SelectGalleryContent: View {
                                     tile(at: index, overflowCount: layout.overflowCount)
                                 }
                             }
-                            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
                     }
                 }
             }

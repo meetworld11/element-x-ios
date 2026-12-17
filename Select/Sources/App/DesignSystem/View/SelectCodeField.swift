@@ -23,12 +23,18 @@ struct SelectCodeField: View {
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
                 .focused(isFocused)
+                // The digits would show through beside the boxes.
+                .foregroundStyle(.clear)
+                .tint(.clear)
                 .opacity(0.02)
                 .accessibilityLabel(accessibilityLabel)
                 .accessibilityIdentifier(accessibilityIdentifier)
             
-            HStack(spacing: Spacing.s8) {
+            HStack(spacing: 0) {
                 ForEach(0..<length, id: \.self) { index in
+                    if index > 0 {
+                        Spacer(minLength: Spacing.s4)
+                    }
                     box(index)
                 }
             }
@@ -50,12 +56,41 @@ struct SelectCodeField: View {
         return Text(index < characters.count ? String(characters[index]) : "")
             .font(.select.titleSection)
             .foregroundStyle(.select.textPrimary)
-            .frame(width: 44, height: 44)
-            .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
+            .frame(width: 50)
+            .frame(minHeight: 50)
+            .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.input, style: .continuous)
-                    .strokeBorder(border, lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous)
+                    .strokeBorder(border, lineWidth: 2)
             }
-            .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Previews
+
+struct SelectCodeField_Previews: PreviewProvider, TestablePreview {
+    static var previews: some View {
+        VStack(spacing: Spacing.s16) {
+            Field(code: "")
+            Field(code: "481")
+            Field(code: "481097", hasError: true)
+        }
+        .padding(Spacing.s24)
+        .background(Color.select.bgScreen)
+        .previewLayout(.sizeThatFits)
+    }
+    
+    private struct Field: View {
+        @FocusState private var isFocused: Bool
+        let code: String
+        var hasError = false
+        
+        var body: some View {
+            SelectCodeField(code: .constant(code),
+                            hasError: hasError,
+                            isFocused: $isFocused,
+                            accessibilityLabel: "Код из WhatsApp",
+                            accessibilityIdentifier: "code")
+        }
     }
 }

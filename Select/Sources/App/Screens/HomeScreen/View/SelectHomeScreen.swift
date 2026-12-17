@@ -106,7 +106,8 @@ struct SelectHomeScreen: View {
                               unreadCount: Int(row.room.badges.notificationCount),
                               isPinned: row.isPinned,
                               isMuted: row.isMuted) {
-                    RoomAvatarImage(avatar: row.room.avatar, avatarSize: .room(on: .chats), mediaProvider: context.mediaProvider)
+                    SelectRemoteImage(url: row.room.avatar.selectURL, name: row.room.name, mediaProvider: context.mediaProvider,
+                                      width: 56, height: 56, cornerRadius: Radius.avatar)
                 }
             }
             .buttonStyle(.plain)

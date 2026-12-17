@@ -41,6 +41,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectCityPickerSheet_Previews")
     }
 
+    func testSelectCodeField() async throws {
+        try await performAccessibilityAudit(named: "SelectCodeField_Previews")
+    }
+
     func testSelectComposer() async throws {
         try await performAccessibilityAudit(named: "SelectComposer_Previews")
     }
@@ -91,6 +95,10 @@ extension AccessibilityTests {
 
     func testSelectHomeScreen() async throws {
         try await performAccessibilityAudit(named: "SelectHomeScreen_Previews")
+    }
+
+    func testSelectIconBackdrop() async throws {
+        try await performAccessibilityAudit(named: "SelectIconBackdrop_Previews")
     }
 
     func testSelectIdentityConfirmationScreen() async throws {
@@ -263,6 +271,10 @@ extension AccessibilityTests {
 
     func testSelectTimelineItems() async throws {
         try await performAccessibilityAudit(named: "SelectTimelineItems_Previews")
+    }
+
+    func testSelectTitledLayout() async throws {
+        try await performAccessibilityAudit(named: "SelectTitledLayout_Previews")
     }
 
     func testSelectToast() async throws {

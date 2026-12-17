@@ -12,10 +12,14 @@ struct SelectAvatar: View {
     enum Size: CGFloat, CaseIterable {
         /// A reply preview in the timeline.
         case reply = 32
+        /// The chat header.
+        case header = 40
         /// Rows of member and search lists.
         case list = 44
+        /// The users of the platform (1:1311).
+        case userList = 48
         /// The chat list.
-        case chatList = 48
+        case chatList = 56
         /// The settings header.
         case settings = 64
         /// The profile header.
@@ -44,13 +48,8 @@ struct SelectAvatar: View {
             }
         }
         .frame(width: size.rawValue, height: size.rawValue)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: size == .chatList ? Radius.avatar : Radius.avatarSmall, style: .continuous))
         .accessibilityHidden(true)
-    }
-    
-    /// About 36 % of the side, as in Figma: `radius/avatar` belongs to the 44 pt list avatar.
-    private var cornerRadius: CGFloat {
-        size.rawValue * Radius.avatar / Size.list.rawValue
     }
     
     /// The first letters of the first two words: «Анна Петрова» → «АП».
@@ -61,7 +60,7 @@ struct SelectAvatar: View {
     private var initialsFont: Font {
         switch size {
         case .reply: .select.captionEmphasis
-        case .list, .chatList: .select.bodyEmphasis
+        case .header, .list, .userList, .chatList: .select.bodyEmphasis
         case .settings: .select.titleSection
         case .profile: .select.titleLarge
         }

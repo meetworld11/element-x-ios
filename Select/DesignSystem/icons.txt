@@ -1,16 +1,16 @@
-# Phosphor Regular icons used by Select (https://phosphoricons.com, MIT). One official name per line.
+# Phosphor icons used by Select (https://phosphoricons.com, MIT). One official name per line: Regular without a suffix,
+# other weights by the suffix of their files: -fill, -bold.
 # After editing, run Select/Tools/fetch-icons.sh and add the case to SelectIcon.
 magnifying-glass
 bell
+bell-ringing
 caret-right
 warning-circle
 lock
-checks
+checks-bold
 chat-circle-text
 paperclip
-microphone
 arrow-right
-push-pin
 bell-slash
 house
 caret-left
@@ -18,9 +18,9 @@ plus-circle
 video-camera
 chats-circle
 house-line
-archive
+storefront
 squares-four
-sun
+gear-six
 check
 caret-down
 x
@@ -57,3 +57,15 @@ eye-slash
 plus
 minus
 info
+lock-simple
+globe-hemisphere-west
+chats-circle-fill
+house-line-fill
+storefront-fill
+squares-four-fill
+gear-six-fill
+chat-circle-text-fill
+push-pin-fill
+warning-circle-fill
+microphone-fill
+paper-plane-tilt-fill

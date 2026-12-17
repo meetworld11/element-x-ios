@@ -30,10 +30,10 @@ struct SelectCheckboxToggleStyle: ToggleStyle {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s12) {
                 SelectCheckmark(isChecked: configuration.isOn)
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                 
                 configuration.label
-                    .font(.select.body)
+                    .font(.select.bodySecondary)
                     .foregroundStyle(.select.textPrimary)
                     .multilineTextAlignment(.leading)
             }

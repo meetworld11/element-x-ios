@@ -34,6 +34,17 @@ struct SelectThemeTests {
         #expect(color.resolvedColor(with: timeline) == UIColor(named: "Select/bgTimeline")?.resolvedColor(with: timeline))
     }
     
+    @Test("The windows' tint is the accent, the labels of upstream buttons stay dark, the other tabs are grey")
+    func tint() {
+        defer { SelectTheme.reset() }
+        
+        SelectTheme.apply()
+        
+        #expect(UIColor.compound.textActionPrimary == UIColor(named: "Select/accent"))
+        #expect(Color.compound.textActionPrimary == Color("Select/textPrimary"))
+        #expect(UITabBar.appearance().unselectedItemTintColor == UIColor(named: "Select/textSecondary"))
+    }
+    
     @Test
     func resetRestoresTheCompoundColors() {
         SelectTheme.apply()
@@ -42,6 +53,8 @@ struct SelectThemeTests {
         
         #expect(Color.compound.textPrimary == CompoundColorTokens().textPrimary)
         #expect(UIColor.compound.bgCanvasDefault == CompoundUIColorTokens().bgCanvasDefault)
+        #expect(UIColor.compound.textActionPrimary == CompoundUIColorTokens().textActionPrimary)
+        #expect(UITabBar.appearance().unselectedItemTintColor == nil)
     }
     
     @Test

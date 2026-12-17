@@ -10,6 +10,7 @@ import Testing
 
 struct SelectHomeTabsTests {
     typealias HomeTab = UserSessionFlowCoordinator.HomeTab
+    typealias TabDetails = NavigationTabCoordinator<HomeTab>.TabDetails
     
     @Test("Each role gets exactly its tabs in the tab bar order",
           arguments: [(SelectPlatformRole.model, [HomeTab.chats, .custom("groups"), .custom("settings")]),
@@ -17,14 +18,32 @@ struct SelectHomeTabsTests {
                       (.admin, [.chats, .custom("groups"), .custom("myGroups"), .custom("settings")]),
                       (.superuser, [.chats, .custom("groups"), .custom("management"), .custom("settings")])])
     func tabsByRole(role: SelectPlatformRole, expected: [HomeTab]) {
-        let roots = SelectTabRoots(chats: .init(coordinator: NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false)),
-                                                details: .init(tag: .chats, title: "Chats", icon: \.chat, selectedIcon: \.chatSolid)),
-                                   settings: NavigationStackCoordinator(),
-                                   context: SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)),
-                                   runtime: SelectRuntime())
+        let roots = makeRoots()
         
         #expect(roots.tabs(for: role).map(\.details.tag) == expected)
         #expect(SelectTabKind.kinds(for: role).map(\.tag) == expected)
+    }
+    
+    @Test("The chats tab has the Select title and icon, the split view and the unread badge of the upstream one")
+    func chatsTab() async throws {
+        let split = NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false))
+        let upstream = TabDetails(tag: .chats, title: "Chats", icon: \.chat, selectedIcon: \.chatSolid)
+        upstream.navigationSplitCoordinator = split
+        upstream.badgeCount = 2
+        
+        let chats = try #require(makeRoots(chats: .init(coordinator: split, details: upstream)).tabs(for: .model).first?.details)
+        
+        #expect(chats.title == SL10n.screenSelectTabChats)
+        #expect(chats.icon != upstream.icon)
+        #expect(chats.selectedIcon != chats.icon)
+        #expect(chats.navigationSplitCoordinator === split)
+        #expect(chats.badgeCount == 2)
+        
+        for count in [5, 0] {
+            let mirrored = deferFulfillment(chats.observe(\.badgeCount)) { $0 == count }
+            upstream.badgeCount = count
+            try await mirrored.fulfill()
+        }
     }
     
     @Test("The cached role is used first, then the backend's role replaces and caches it")
@@ -47,5 +66,15 @@ struct SelectHomeTabsTests {
         try await deferFulfillment(role) { $0 == .admin }.fulfill()
         #expect(roleCache.role(for: "@alice:select.test") == .admin)
         roleCache.removeAll()
+    }
+    
+    // MARK: - Helpers
+    
+    private func makeRoots(chats: SelectTabRoots.Tab? = nil) -> SelectTabRoots {
+        SelectTabRoots(chats: chats ?? .init(coordinator: NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false)),
+                                             details: .init(tag: .chats, title: "Chats", icon: \.chat, selectedIcon: \.chatSolid)),
+                       settings: NavigationStackCoordinator(),
+                       context: SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)),
+                       runtime: SelectRuntime())
     }
 }

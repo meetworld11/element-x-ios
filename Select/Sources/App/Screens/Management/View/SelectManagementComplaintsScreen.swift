@@ -66,7 +66,7 @@ private struct SelectComplaintCard: View {
                             .foregroundStyle(.select.textPrimary)
                             .padding(Spacing.s12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                            .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
                     }
                 }
             }
@@ -100,7 +100,7 @@ private struct SelectComplaintCard: View {
                 .foregroundStyle(.select.textOnBadge)
                 .padding(.horizontal, Spacing.s8)
                 .padding(.vertical, Spacing.s4)
-                .background(.select.badgeAdmin, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
+                .background(.select.badgeAdmin, in: RoundedRectangle(cornerRadius: Radius.avatarSmall, style: .continuous))
         } else {
             Text(title)
                 .font(.select.bodySecondaryEmphasis)

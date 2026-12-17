@@ -30,32 +30,43 @@ struct SelectAlert: View {
                 .font(.select.bodySecondary)
                 .foregroundStyle(.select.textSecondary)
             
-            HStack(spacing: 0) {
-                ForEach(actions.indices, id: \.self) { index in
-                    let action = actions[index]
-                    Button(action: action.perform) {
-                        Text(action.title)
-                            .font(action.isPreferred ? .select.bodyEmphasis : .select.body)
-                            .foregroundStyle(.select.accent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, Spacing.s12)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(.select.borderDivider)
-                    .frame(height: 1)
-            }
-            .padding(.top, Spacing.s4)
+            AlertActions(actions: actions)
+                .overlay(alignment: .top) { SelectDivider() }
+                .padding(.top, Spacing.s4)
         }
         .multilineTextAlignment(.center)
         .padding([.horizontal, .top], Spacing.s16)
         .frame(width: 270)
-        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .selectShadow(SelectShadow.menu)
+        // The shadow is the card's: on the whole view the text would cast one too.
+        .background {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .fill(.select.bgCard)
+                .selectShadow(SelectShadow.menu)
+        }
+    }
+}
+
+/// The buttons in a row, or one under another at the accessibility sizes, where two titles don't fit side by side.
+private struct AlertActions: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let actions: [SelectAlert.Action]
+    
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
+            ForEach(actions.indices, id: \.self) { index in
+                let action = actions[index]
+                Button(action: action.perform) {
+                    Text(action.title)
+                        .font(action.isPreferred ? .select.bodyEmphasis : .select.body)
+                        .foregroundStyle(.select.accent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Spacing.s12)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 

@@ -8,7 +8,19 @@
 import Testing
 
 struct SelectWritePrivatelyTests {
-    @Test("The role in the group comes first, then a Manager of the platform; the rest get no «Написать лично»")
+    @Test("The button is under the last message of a run by anyone else in a group, with or without a role")
+    func offered() {
+        let incoming = textItem(isOutgoing: false)
+        
+        #expect(SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .single))
+        #expect(SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .last))
+        #expect(!SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .first))
+        #expect(!SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .middle))
+        #expect(!SelectWritePrivately.isOffered(for: incoming, isDM: true, groupStyle: .single))
+        #expect(!SelectWritePrivately.isOffered(for: textItem(isOutgoing: true), isDM: false, groupStyle: .single))
+    }
+    
+    @Test("The badge: the role in the group comes first, then a Manager of the platform; the rest have none")
     func roles() {
         #expect(SelectWritePrivately.role(powerLevel: 100, platformRole: .manager) == .admin)
         #expect(SelectWritePrivately.role(powerLevel: 50, platformRole: .model) == .moderator)
@@ -70,6 +82,11 @@ struct SelectWritePrivatelyTests {
     }
     
     // MARK: - Helpers
+    
+    private func textItem(isOutgoing: Bool) -> TextRoomTimelineItem {
+        TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: isOutgoing, isEditable: isOutgoing, canBeRepliedTo: true,
+                             sender: .init(id: isOutgoing ? "@alice:select.test" : "@maria:select.test"), content: .init(body: "Кто будет в пятницу?"))
+    }
     
     private func makeDirectChats(_ clientProxy: ClientProxyMock) -> SelectDirectChats {
         SelectDirectChats(clientProxy: clientProxy, startChatScreenHook: DefaultStartChatScreenHook())

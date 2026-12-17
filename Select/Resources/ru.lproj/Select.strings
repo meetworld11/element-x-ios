@@ -173,6 +173,8 @@
 "a11y_select_scroll_to_bottom" = "К последним сообщениям";
 "a11y_select_new_messages" = "Новых сообщений: %1$d";
 "a11y_select_message_menu" = "Действия с сообщением";
+"a11y_select_sending" = "Отправляется";
+"a11y_select_clear_search" = "Очистить поиск";
 "screen_select_composer_placeholder" = "Сообщение";
 "screen_select_composer_photos" = "Фото и видео";
 "screen_select_composer_camera" = "Камера";

@@ -235,7 +235,7 @@ private struct SelectGroupPreview: View {
         .foregroundStyle(.select.textPrimary)
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s12)
-        .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
         .accessibilityElement(children: .combine)
     }
     

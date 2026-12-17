@@ -42,6 +42,8 @@ internal nonisolated enum SL10n {
   internal static func a11ySelectCityShow(_ p1: Any) -> String {
     return SL10n.tr("Select", "a11y_select_city_show", String(describing: p1))
   }
+  /// Clear search
+  internal static var a11ySelectClearSearch: String { return SL10n.tr("Select", "a11y_select_clear_search") }
   /// Encrypted
   internal static var a11ySelectEncrypted: String { return SL10n.tr("Select", "a11y_select_encrypted") }
   /// In reply to %1$@: %2$@
@@ -60,6 +62,8 @@ internal nonisolated enum SL10n {
   }
   /// Jump to the newest messages
   internal static var a11ySelectScrollToBottom: String { return SL10n.tr("Select", "a11y_select_scroll_to_bottom") }
+  /// Sending
+  internal static var a11ySelectSending: String { return SL10n.tr("Select", "a11y_select_sending") }
   /// Send
   internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
   /// Video call

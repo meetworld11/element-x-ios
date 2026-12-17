@@ -20,8 +20,6 @@ struct SelectColors {
     /// Фон экрана (`bg/screen`).
     let bgScreen = Color("Select/bgScreen")
     /// Фон ленты, узор (`bg/timeline`).
-    ///
-    /// Provisional: Экраны ленты в светлой теме используют #E7EEE9, дизайнер выбирает один фон.
     let bgTimeline = Color("Select/bgTimeline")
     /// Карточка, список (`bg/card`).
     let bgCard = Color("Select/bgCard")
@@ -39,6 +37,8 @@ struct SelectColors {
     let overlayScrim = Color("Select/overlayScrim")
     /// Акцент (`accent`).
     let accent = Color("Select/accent")
+    /// Подложка иконки, выбранная строка (`accent/subtle`).
+    let accentSubtle = Color("Select/accentSubtle")
     /// Опасное (`danger`).
     let danger = Color("Select/danger")
     /// Основной текст (`text/primary`).
@@ -51,8 +51,10 @@ struct SelectColors {
     let textOnAccent = Color("Select/textOnAccent")
     /// Текст на жёлтой метке «Админ» и счётчике (`text/on-badge`).
     let textOnBadge = Color("Select/textOnBadge")
-    /// Свой пузырь (`bubble/own`).
+    /// Свой пузырь: акцент 15 % поверх ленты (`bubble/own`).
     let bubbleOwn = Color("Select/bubbleOwn")
+    /// Время в своём пузыре (`bubble/own-secondary`).
+    let bubbleOwnSecondary = Color("Select/bubbleOwnSecondary")
     /// Чужой пузырь (`bubble/incoming`).
     let bubbleIncoming = Color("Select/bubbleIncoming")
     /// Разделитель (`border/divider`).
@@ -76,30 +78,50 @@ struct SelectFonts {
     let titleScreen = Font.system(.title, weight: .bold)
     /// Title/Section: 22 pt semibold, scales with `.title2`.
     let titleSection = Font.system(.title2, weight: .semibold)
+    /// Title/Sheet: 22 pt bold, scales with `.title2`.
+    let titleSheet = Font.system(.title2, weight: .bold)
     /// Body: 17 pt regular, scales with `.body`.
     let body = Font.system(.body, weight: .regular)
+    /// Body/Medium: 17 pt medium, scales with `.body`.
+    let bodyMedium = Font.system(.body, weight: .medium)
     /// Body/Emphasis: 17 pt semibold, scales with `.body`.
     let bodyEmphasis = Font.system(.body, weight: .semibold)
     /// Body/Secondary: 15 pt regular, scales with `.subheadline`.
     let bodySecondary = Font.system(.subheadline, weight: .regular)
+    /// Body/Secondary Medium: 15 pt medium, scales with `.subheadline`.
+    let bodySecondaryMedium = Font.system(.subheadline, weight: .medium)
     /// Body/Secondary Emphasis: 15 pt semibold, scales with `.subheadline`.
     let bodySecondaryEmphasis = Font.system(.subheadline, weight: .semibold)
     /// Caption: 13 pt regular, scales with `.footnote`.
     let caption = Font.system(.footnote, weight: .regular)
+    /// Caption/Medium: 13 pt medium, scales with `.footnote`.
+    let captionMedium = Font.system(.footnote, weight: .medium)
     /// Caption/Emphasis: 13 pt semibold, scales with `.footnote`.
     let captionEmphasis = Font.system(.footnote, weight: .semibold)
+    /// Time: 12 pt regular, scales with `.caption`.
+    let time = Font.system(.caption, weight: .regular)
     /// Button: 17 pt semibold, scales with `.body`.
     let button = Font.system(.body, weight: .semibold)
 }
 
 /// The Select spacing tokens (Figma `space/*`).
 enum Spacing {
+    /// `space/2`.
+    static let s2: CGFloat = 2
+    /// `space/3`.
+    static let s3: CGFloat = 3
     /// `space/4`.
     static let s4: CGFloat = 4
+    /// `space/6`.
+    static let s6: CGFloat = 6
     /// `space/8`.
     static let s8: CGFloat = 8
+    /// `space/10`.
+    static let s10: CGFloat = 10
     /// `space/12`.
     static let s12: CGFloat = 12
+    /// `space/14`.
+    static let s14: CGFloat = 14
     /// `space/16`.
     static let s16: CGFloat = 16
     /// `space/20`.
@@ -113,19 +135,29 @@ enum Spacing {
 /// The Select corner radius tokens (Figma `radius/*`).
 enum Radius {
     /// `radius/card`.
-    static let card: CGFloat = 16
+    static let card: CGFloat = 24
     /// `radius/button`.
-    static let button: CGFloat = 12
+    static let button: CGFloat = 24
+    /// `radius/button-compact`.
+    static let buttonCompact: CGFloat = 20
     /// `radius/input`.
-    static let input: CGFloat = 12
+    static let input: CGFloat = 24
+    /// `radius/input-compact`.
+    static let inputCompact: CGFloat = 20
     /// `radius/avatar`.
-    static let avatar: CGFloat = 16
+    static let avatar: CGFloat = 24
+    /// `radius/avatar-small`.
+    static let avatarSmall: CGFloat = 16
     /// `radius/bubble`.
-    static let bubble: CGFloat = 18
+    static let bubble: CGFloat = 24
     /// `radius/bubble-tail`.
-    static let bubbleTail: CGFloat = 4
+    static let bubbleTail: CGFloat = 14
     /// `radius/sheet`.
-    static let sheet: CGFloat = 28
+    static let sheet: CGFloat = 24
+    /// `radius/segment-track`.
+    static let segmentTrack: CGFloat = 20
+    /// `radius/segment-thumb`.
+    static let segmentThumb: CGFloat = 16
     /// `radius/full`.
     static let full: CGFloat = 999
 }

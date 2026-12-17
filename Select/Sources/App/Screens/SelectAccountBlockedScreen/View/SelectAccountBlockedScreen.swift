@@ -15,7 +15,7 @@ struct SelectAccountBlockedScreen: View {
     let onSignOut: () -> Void
     
     var body: some View {
-        SelectStatusLayout(icon: .lock,
+        SelectStatusLayout(icon: .lockSimple,
                            tone: .danger,
                            title: SL10n.screenSelectAccountBlockedTitle,
                            message: SL10n.screenSelectAccountBlockedMessage,

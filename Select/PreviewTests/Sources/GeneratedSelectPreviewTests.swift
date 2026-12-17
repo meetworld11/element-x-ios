@@ -72,6 +72,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectCodeField() async throws {
+        for index in SelectCodeField_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectCodeField_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectComposer() async throws {
         for index in SelectComposer_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectComposer_Previews._allPreviews }, step: index)
@@ -159,6 +166,13 @@ extension SelectPreviewTests {
     func selectHomeScreen() async throws {
         for index in SelectHomeScreen_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectHomeScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectIconBackdrop() async throws {
+        for index in SelectIconBackdrop_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectIconBackdrop_Previews._allPreviews }, step: index)
         }
     }
 
@@ -460,6 +474,13 @@ extension SelectPreviewTests {
     func selectTimelineItems() async throws {
         for index in SelectTimelineItems_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectTimelineItems_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectTitledLayout() async throws {
+        for index in SelectTitledLayout_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectTitledLayout_Previews._allPreviews }, step: index)
         }
     }
 

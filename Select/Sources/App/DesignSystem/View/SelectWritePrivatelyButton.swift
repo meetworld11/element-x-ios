@@ -6,30 +6,31 @@
 
 import SwiftUI
 
-/// The button under a Manager's or Admin's group message that opens a direct chat with the author
-/// (Figma `Write privately`, 2014:40).
+/// The button under someone's group message that opens a direct chat with the author
+/// (Figma `Write privately`, 2014:40; 1:560, dark 1:626).
 struct SelectWritePrivatelyButton: View {
     let action: () -> Void
     
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.s8) {
-                SelectIconView(.chatCircleText, size: 20)
+                SelectIconView(.chatCircleText, size: 18, relativeTo: .subheadline)
                 Text(SL10n.actionWritePrivately)
-                    .font(.select.button)
+                    .font(.select.bodySecondaryEmphasis)
                     .multilineTextAlignment(.leading)
             }
             .foregroundStyle(.select.accent)
             .padding(.horizontal, Spacing.s16)
             .padding(.vertical, Spacing.s4)
-            .frame(minHeight: 40)
-            .background(.select.bgCard, in: Capsule(style: .circular))
+            .frame(minHeight: 44)
+            .background(.select.bubbleIncoming, in: Capsule(style: .circular))
             .overlay {
                 Capsule(style: .circular)
                     .strokeBorder(.select.borderDivider, lineWidth: 1)
             }
         }
         .buttonStyle(.plain)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

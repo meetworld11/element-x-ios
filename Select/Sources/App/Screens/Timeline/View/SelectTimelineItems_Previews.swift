@@ -22,12 +22,15 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
                                             sender: olga, content: .init(body: "Ужин сегодня в 21:00, центр. Есть 3 места."))))
             item(.text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: true, isEditable: true, canBeRepliedTo: true,
                                             sender: .init(id: "@alice:select.test"), content: .init(body: "Пойду, запишите меня"))))
+            item(text("Можно со мной ещё одного человека?", isOutgoing: true, status: .sending))
+            item(text("Записываю всех, кто придёт, до 19:00.", isOutgoing: false), groupStyle: .first)
+            item(text("Буду в 21:00", isOutgoing: false, reactions: [.init(accountOwnerID: "@alice:select.test", key: "👍", senders: [.init(id: "@alice:select.test", timestamp: .mock)])]), groupStyle: .last)
             item(.state(StateRoomTimelineItem(id: .randomEvent, body: "Ирина Белова вступила в группу", timestamp: .mock, isOutgoing: false,
                                               isEditable: false, canBeRepliedTo: false, sender: olga)))
         }
         .environment(\.timelineContext, viewModel.context)
         .background(Color.select.bgTimeline)
-        .previewLayout(.fixed(width: 402, height: 1100))
+        .previewLayout(.fixed(width: 402, height: 1800))
         .previewDisplayName("Messages")
         
         VStack(spacing: 0) {
@@ -39,6 +42,7 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
         }
         .environment(\.timelineContext, viewModel.context)
         .background(Color.select.bgTimeline)
+        .previewLayout(.fixed(width: 402, height: 1200))
         .previewDisplayName("Fallback")
         
         item(.text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: true, isEditable: true, canBeRepliedTo: true,
@@ -55,6 +59,7 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
         }
         .environment(\.timelineContext, viewModel.context)
         .background(Color.select.bgTimeline)
+        .previewLayout(.fixed(width: 402, height: 1800))
         .previewDisplayName("Replies")
         
         VStack(spacing: 0) {
@@ -64,7 +69,7 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
         }
         .environment(\.timelineContext, viewModel.context)
         .background(Color.select.bgTimeline)
-        .previewLayout(.fixed(width: 402, height: 1100))
+        .previewLayout(.fixed(width: 402, height: 1800))
         .previewDisplayName("Albums")
         
         // The timeline table gets the names asynchronously, too late for a snapshot of the whole screen.
@@ -75,6 +80,12 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
     }
     
     static let photo = ImageRoomTimelineItemContent(filename: "photo.jpg", imageInfo: .mockImage, thumbnailInfo: .mockThumbnail, contentType: .jpeg)
+    
+    static func text(_ body: String, isOutgoing: Bool, reactions: [AggregatedReaction] = [], status: TimelineItemDeliveryStatus? = nil) -> RoomTimelineItemType {
+        .text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: isOutgoing, isEditable: isOutgoing, canBeRepliedTo: true,
+                                   sender: isOutgoing ? .init(id: "@alice:select.test") : olga, content: .init(body: body),
+                                   properties: .init(reactions: reactions, deliveryStatus: status)))
+    }
     
     static func reply(isOutgoing: Bool, to replyDetails: TimelineItemReplyDetails) -> RoomTimelineItemType {
         .text(TextRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: isOutgoing, isEditable: isOutgoing, canBeRepliedTo: true,
@@ -87,7 +98,7 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
                                          content: .init(body: "", caption: caption, items: items)))
     }
     
-    static func item(_ type: RoomTimelineItemType) -> some View {
-        hook.view(for: RoomTimelineItemViewState(type: type, groupStyle: .single), original: AnyView(EmptyView()))
+    static func item(_ type: RoomTimelineItemType, groupStyle: TimelineGroupStyle = .single) -> some View {
+        hook.view(for: RoomTimelineItemViewState(type: type, groupStyle: groupStyle), original: AnyView(EmptyView()))
     }
 }

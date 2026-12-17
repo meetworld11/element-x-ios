@@ -16,6 +16,8 @@ struct SelectSegmentedControl<Value: Hashable>: View {
     
     let segments: [Segment]
     @Binding var selection: Value
+    /// 36 pt in Figma «Создание группы» 1:1079.
+    var segmentHeight: CGFloat = 40
     
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
@@ -28,7 +30,7 @@ struct SelectSegmentedControl<Value: Hashable>: View {
             }
         }
         .padding(Spacing.s4)
-        .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.segmentTrack, style: .continuous))
     }
     
     private func button(_ segment: Segment) -> some View {
@@ -40,13 +42,14 @@ struct SelectSegmentedControl<Value: Hashable>: View {
                 // Three titles don't fit in the larger size.
                 .font(segments.count > 2 ? .select.captionEmphasis : .select.bodySecondaryEmphasis)
                 .foregroundStyle(isSelected ? .select.textPrimary : .select.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
+                .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
                 .padding(.horizontal, Spacing.s4)
-                .frame(maxWidth: .infinity, minHeight: 40)
+                .frame(maxWidth: .infinity, minHeight: segmentHeight)
                 .background {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.segmentThumb, style: .continuous)
                             .fill(.select.bgCard)
                             .selectShadow(SelectShadow.small)
                     }
@@ -65,7 +68,7 @@ struct SelectSegmentedControl_Previews: PreviewProvider, TestablePreview {
         VStack(spacing: Spacing.s16) {
             SelectSegmentedControl(segments: [.init(value: 0, title: "Участники"), .init(value: 1, title: "Модераторы"), .init(value: 2, title: "Настройки")],
                                    selection: .constant(0))
-            SelectSegmentedControl(segments: [.init(value: 0, title: "Открытая"), .init(value: 1, title: "Закрытая")], selection: .constant(1))
+            SelectSegmentedControl(segments: [.init(value: 0, title: "Открытая"), .init(value: 1, title: "Закрытая")], selection: .constant(1), segmentHeight: 36)
                 .padding(Spacing.s16)
                 .selectCard()
         }

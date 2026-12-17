@@ -128,7 +128,7 @@ struct SelectRoomScreen: View {
         } label: {
             HStack(spacing: Spacing.s8) {
                 SelectRemoteImage(url: context.viewState.roomAvatar.selectURL, name: context.viewState.roomTitle, mediaProvider: context.mediaProvider,
-                                  width: 40, height: 40, cornerRadius: Radius.button)
+                                  width: 40, height: 40, cornerRadius: Radius.avatarSmall)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(context.viewState.roomTitle)
                         .font(.select.bodyEmphasis)

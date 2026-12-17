@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Compound
 import SwiftUI
 
 /// The Select tabs: Чаты, Группы, Настройки; an admin also gets «Мои группы», a superuser «Управление».
@@ -65,20 +66,63 @@ enum SelectTabKind: CaseIterable {
         }
     }
     
-    /// Compound icons: the upstream tab bar draws `CompoundIcon`s, not the Phosphor icons of Figma.
+    /// The upstream tab bar takes key paths of `CompoundIcons`: the Phosphor icons are added to it below.
     func makeDetails() -> NavigationTabCoordinator<UserSessionFlowCoordinator.HomeTab>.TabDetails {
         switch self {
         case .chats:
-            .init(tag: tag, title: SL10n.screenSelectTabChats, icon: \.chat, selectedIcon: \.chatSolid, accessibilityIdentifier: SelectA11yIdentifiers.tabChats)
+            .init(tag: tag, title: SL10n.screenSelectTabChats, icon: \.selectChats, selectedIcon: \.selectChatsFill, accessibilityIdentifier: SelectA11yIdentifiers.tabChats)
         case .groups:
-            .init(tag: tag, title: SL10n.screenSelectTabGroups, icon: \.space, selectedIcon: \.spaceSolid, accessibilityIdentifier: SelectA11yIdentifiers.tabGroups)
+            .init(tag: tag, title: SL10n.screenSelectTabGroups, icon: \.selectGroups, selectedIcon: \.selectGroupsFill, accessibilityIdentifier: SelectA11yIdentifiers.tabGroups)
         case .myGroups:
-            .init(tag: tag, title: SL10n.screenSelectTabMyGroups, icon: \.listBulleted, selectedIcon: \.listBulleted, accessibilityIdentifier: SelectA11yIdentifiers.tabMyGroups)
+            .init(tag: tag, title: SL10n.screenSelectTabMyGroups, icon: \.selectMyGroups, selectedIcon: \.selectMyGroupsFill, accessibilityIdentifier: SelectA11yIdentifiers.tabMyGroups)
         case .management:
-            .init(tag: tag, title: SL10n.screenSelectTabManagement, icon: \.admin, selectedIcon: \.admin, accessibilityIdentifier: SelectA11yIdentifiers.tabManagement)
+            .init(tag: tag, title: SL10n.screenSelectTabManagement, icon: \.selectManagement, selectedIcon: \.selectManagementFill, accessibilityIdentifier: SelectA11yIdentifiers.tabManagement)
         case .settings:
-            .init(tag: tag, title: SL10n.screenSelectTabSettings, icon: \.settings, selectedIcon: \.settingsSolid, accessibilityIdentifier: SelectA11yIdentifiers.tabSettings)
+            .init(tag: tag, title: SL10n.screenSelectTabSettings, icon: \.selectSettings, selectedIcon: \.selectSettingsFill, accessibilityIdentifier: SelectA11yIdentifiers.tabSettings)
         }
+    }
+}
+
+/// The tab icons: Regular, and Fill for the selected tab (Figma 1:191, 1:1013, 1:1225, 1:1589).
+private extension CompoundIcons {
+    var selectChats: Image {
+        SelectIcon.chatsCircle.image
+    }
+    
+    var selectChatsFill: Image {
+        SelectIcon.chatsCircleFill.image
+    }
+    
+    var selectGroups: Image {
+        SelectIcon.houseLine.image
+    }
+    
+    var selectGroupsFill: Image {
+        SelectIcon.houseLineFill.image
+    }
+    
+    var selectMyGroups: Image {
+        SelectIcon.storefront.image
+    }
+    
+    var selectMyGroupsFill: Image {
+        SelectIcon.storefrontFill.image
+    }
+    
+    var selectManagement: Image {
+        SelectIcon.squaresFour.image
+    }
+    
+    var selectManagementFill: Image {
+        SelectIcon.squaresFourFill.image
+    }
+    
+    var selectSettings: Image {
+        SelectIcon.gearSix.image
+    }
+    
+    var selectSettingsFill: Image {
+        SelectIcon.gearSixFill.image
     }
 }
 
@@ -86,12 +130,17 @@ enum SelectTabKind: CaseIterable {
 @MainActor
 struct SelectTabRoots {
     typealias Tab = NavigationTabCoordinator<UserSessionFlowCoordinator.HomeTab>.Tab
+    typealias TabDetails = NavigationTabCoordinator<UserSessionFlowCoordinator.HomeTab>.TabDetails
     
     private let tabs: [SelectTabKind: Tab]
     
-    /// `chats` is the upstream tab: its details carry the split view and the unread badge.
+    /// `chats` is the upstream tab: its details carry the split view and the unread badge, so the Select ones follow them.
     init(chats: Tab, settings: NavigationStackCoordinator, context: SelectSessionContext, runtime: SelectRuntime) {
-        tabs = [.chats: chats,
+        let chatsDetails = SelectTabKind.chats.makeDetails()
+        chatsDetails.navigationSplitCoordinator = chats.details.navigationSplitCoordinator
+        Self.mirrorBadge(of: chats.details, to: chatsDetails)
+        
+        tabs = [.chats: .init(coordinator: chats.coordinator, details: chatsDetails, dismissalCallback: chats.dismissalCallback),
                 .groups: .init(coordinator: SelectGroupsTab.makeRoot(runtime: runtime, context: context), details: SelectTabKind.groups.makeDetails()),
                 .myGroups: .init(coordinator: SelectGroupsTab.makeMyGroupsRoot(runtime: runtime, context: context), details: SelectTabKind.myGroups.makeDetails()),
                 .management: .init(coordinator: SelectManagementTab.makeRoot(context: context), details: SelectTabKind.management.makeDetails()),
@@ -100,5 +149,18 @@ struct SelectTabRoots {
     
     func tabs(for role: SelectPlatformRole) -> [Tab] {
         SelectTabKind.kinds(for: role).compactMap { tabs[$0] }
+    }
+    
+    /// Upstream keeps updating the badge of its own details, whose icon can't be changed.
+    private static func mirrorBadge(of source: TabDetails, to target: TabDetails) {
+        target.badgeCount = withObservationTracking {
+            source.badgeCount
+        } onChange: { [weak source, weak target] in
+            // Called before the new value is set.
+            Task { @MainActor [weak source, weak target] in
+                guard let source, let target else { return }
+                mirrorBadge(of: source, to: target)
+            }
+        }
     }
 }

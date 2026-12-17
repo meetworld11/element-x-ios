@@ -158,7 +158,8 @@ private final class ScreenWindow: UIWindow {
         traitOverrides.displayScale = traits.displayScale
         traitOverrides.userInterfaceStyle = traits.userInterfaceStyle
         traitOverrides.preferredContentSizeCategory = traits.preferredContentSizeCategory
-        rootViewController = UIHostingController(rootView: content)
+        // The text size is in the environment too: the traits arrive after the first pass, and a view that has read the size in it doesn't follow.
+        rootViewController = UIHostingController(rootView: content.environment(\.dynamicTypeSize, DynamicTypeSize(traits.preferredContentSizeCategory) ?? .large))
         isHidden = false
     }
     

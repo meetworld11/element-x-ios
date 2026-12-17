@@ -58,9 +58,9 @@ struct SelectFlowLayout_Previews: PreviewProvider, TestablePreview {
     
     static var previews: some View {
         VStack(spacing: Spacing.s24) {
-            SelectFlowLayout(spacing: Spacing.s4) { pills }
+            SelectFlowLayout(spacing: Spacing.s8) { pills }
                 .frame(width: 280, alignment: .leading)
-            SelectFlowLayout(spacing: Spacing.s4, alignment: .trailing) { pills }
+            SelectFlowLayout(spacing: Spacing.s8, alignment: .trailing) { pills }
                 .frame(width: 280, alignment: .trailing)
         }
         .padding(Spacing.s16)

@@ -9,21 +9,34 @@ import SwiftUI
 /// A screen opened from a tab's root (Figma «Пользователи и роли» 1:1311, «Мои запросы» 2004:208): a plain
 /// `bg/screen` bar with the name of the place it goes back to, the title over the content, cards on `bg/secondary`.
 struct SelectNestedScreen<Content: View>: View {
+    enum Style {
+        /// Cards on `bg/secondary`.
+        case cards
+        /// A list on `bg/screen` under a 34 pt title (Figma «Журнал действий» 1:1514).
+        case plain
+    }
+    
     /// Where the screen was opened from, next to the back button.
     var parentTitle: String?
     let title: String
+    var style = Style.cards
+    /// The gap between the title and the blocks: 12 pt in «Пользователи и роли» and «Жалобы» (Figma 1:1311, 1:1395).
+    var spacing: CGFloat = Spacing.s16
     @ViewBuilder let content: Content
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s12) {
-                SelectScreenTitle(title: title)
+            VStack(alignment: .leading, spacing: spacing) {
+                SelectScreenTitle(title: title, font: style == .cards ? .select.titleScreen : .select.titleLarge)
+                    // In line with the section headers, not with the edges of the cards.
+                    .padding(.leading, style == .cards ? Spacing.s4 : 0)
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.s16)
+            .padding([.horizontal, .top], Spacing.s16)
+            .padding(.bottom, Spacing.s24)
         }
-        .background(Color.select.bgSecondary.ignoresSafeArea())
+        .background((style == .cards ? Color.select.bgSecondary : Color.select.bgScreen).ignoresSafeArea())
         .selectPlainNavigationBar()
         .toolbar {
             if let parentTitle {
@@ -43,10 +56,11 @@ struct SelectNestedScreen<Content: View>: View {
 /// The title of a nested screen, a group or a person: 28 pt, smaller than the root screens' one.
 struct SelectScreenTitle: View {
     let title: String
+    var font: Font = .select.titleScreen
     
     var body: some View {
         Text(title)
-            .font(.select.titleScreen)
+            .font(font)
             .foregroundStyle(.select.textPrimary)
             .accessibilityAddTraits(.isHeader)
     }
@@ -78,17 +92,41 @@ extension View {
     /// Buttons pinned below the content: `bg/screen` with a divider on top (Figma «Создание группы» 1:1132).
     ///
     /// Hide it with `isPresented`, not by dropping the modifier: the content would start over, scrolled to the top.
-    func selectBottomBar(isPresented: Bool = true, @ViewBuilder _ buttons: () -> some View) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            if isPresented {
-                VStack(spacing: Spacing.s12, content: buttons)
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.vertical, Spacing.s12)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.select.bgScreen.ignoresSafeArea(edges: .bottom))
-                    .overlay(alignment: .top) { SelectDivider() }
+    /// With two or more buttons hide it at the accessibility text sizes, where it would take half the screen, and put them
+    /// at the end of the content, as `SelectJoinRoomScreen` does.
+    func selectBottomBar(isPresented: Bool = true, topPadding: CGFloat = Spacing.s12, @ViewBuilder _ buttons: () -> some View) -> some View {
+        modifier(SelectBottomBarModifier(isPresented: isPresented, topPadding: topPadding, buttons: buttons()))
+    }
+    
+    /// Tells whether the view ends right above the home indicator, which is enough space below the buttons (Figma «Вход» 1:2).
+    ///
+    /// On a phone with a home button, above the keyboard or a tab bar the buttons need a padding of their own.
+    func selectReadHomeIndicator(_ isAboveHomeIndicator: Binding<Bool>) -> some View {
+        onGeometryChange(for: Bool.self) { (1...40).contains($0.safeAreaInsets.bottom) } action: { isAboveHomeIndicator.wrappedValue = $0 }
+    }
+}
+
+private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {
+    @State private var isAboveHomeIndicator = true
+    
+    let isPresented: Bool
+    let topPadding: CGFloat
+    let buttons: Buttons
+    
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if isPresented {
+                    VStack(spacing: Spacing.s12) { buttons }
+                        .padding(.horizontal, Spacing.s16)
+                        .padding(.top, topPadding)
+                        .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s12)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.select.bgScreen.ignoresSafeArea(edges: .bottom))
+                        .overlay(alignment: .top) { SelectDivider() }
+                }
             }
-        }
+            .selectReadHomeIndicator($isAboveHomeIndicator)
     }
 }
 
@@ -100,7 +138,7 @@ struct SelectHeaderButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.select.body)
+                .font(.select.bodyMedium)
                 .foregroundStyle(.select.accent)
         }
     }
@@ -124,5 +162,16 @@ struct SelectNestedScreen_Previews: PreviewProvider, TestablePreview {
                     .buttonStyle(.select(fillsWidth: true))
             }
         }
+        .previewDisplayName("Cards")
+        
+        NavigationStack {
+            SelectNestedScreen(parentTitle: "Управление", title: "Журнал", style: .plain) {
+                SelectSectionHeader(title: "Сегодня", style: .title, leadingPadding: 0)
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { SelectHeaderButton(title: "Готово") { } }
+            }
+        }
+        .previewDisplayName("Plain")
     }
 }

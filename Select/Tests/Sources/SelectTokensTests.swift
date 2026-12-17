@@ -13,7 +13,7 @@ struct SelectTokensTests {
     func everyColorTokenResolvesFromTheAssetCatalog() throws {
         let tokens = try loadTokens()
         
-        #expect(tokens.count == 18)
+        #expect(tokens.count == 20)
         for token in tokens {
             let color = try #require(UIColor(named: "Select/\(token.swift)"), "\(token.swift) is missing from SelectColors.xcassets")
             
@@ -30,8 +30,10 @@ struct SelectTokensTests {
     
     @Test
     func sizeTokensMatchFigma() {
-        #expect([Spacing.s4, Spacing.s8, Spacing.s12, Spacing.s16, Spacing.s20, Spacing.s24, Spacing.s32] == [4, 8, 12, 16, 20, 24, 32])
-        #expect([Radius.card, Radius.button, Radius.input, Radius.avatar, Radius.bubble, Radius.bubbleTail, Radius.sheet, Radius.full] == [16, 12, 12, 16, 18, 4, 28, 999])
+        #expect([Spacing.s2, Spacing.s3, Spacing.s4, Spacing.s6, Spacing.s8, Spacing.s10, Spacing.s12, Spacing.s14] == [2, 3, 4, 6, 8, 10, 12, 14])
+        #expect([Spacing.s16, Spacing.s20, Spacing.s24, Spacing.s32] == [16, 20, 24, 32])
+        #expect([Radius.card, Radius.button, Radius.buttonCompact, Radius.input, Radius.inputCompact, Radius.avatar, Radius.avatarSmall] == [24, 24, 20, 24, 20, 24, 16])
+        #expect([Radius.bubble, Radius.bubbleTail, Radius.sheet, Radius.segmentTrack, Radius.segmentThumb, Radius.full] == [24, 14, 24, 20, 16, 999])
     }
     
     @Test
@@ -40,6 +42,9 @@ struct SelectTokensTests {
         #expect(Font.select.titleLarge == Font.system(.largeTitle, weight: .bold))
         #expect(Font.select.titleScreen == Font.system(.title, weight: .bold))
         #expect(Font.select.button == Font.system(.body, weight: .semibold))
+        #expect(Font.select.titleSheet == Font.system(.title2, weight: .bold))
+        #expect(Font.select.captionMedium == Font.system(.footnote, weight: .medium))
+        #expect(Font.select.time == Font.system(.caption, weight: .regular))
     }
     
     // MARK: - Helpers

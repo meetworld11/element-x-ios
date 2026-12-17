@@ -39,7 +39,7 @@ enum SelectUITestsScenario: String, CaseIterable {
     case recoveryGateDeepLink
     /// Long press in a direct chat: the own and the incoming message menus.
     case dmMessageMenu
-    /// A group message by the admin with «Написать лично», which opens the direct chat with her.
+    /// Group messages by a member and by the admin with «Написать лично»; the admin's opens the direct chat with her.
     case writePrivately
     /// An invited direct chat from a stranger opened by its route: it opens without «Принять / Отклонить».
     case strangerFirstMessage

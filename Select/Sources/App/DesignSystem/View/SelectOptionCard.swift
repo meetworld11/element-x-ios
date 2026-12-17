@@ -6,28 +6,29 @@
 
 import SwiftUI
 
-/// A tappable option of a choice screen: an icon in a circle, a title and an optional subtitle in a card
+/// A tappable option of a choice screen: an icon on a tinted square, a title and an optional subtitle in a card
 /// (Figma «Подтвердите это устройство» 1:2314, «Ключ восстановления: …» 2041:32, 2041:58).
 struct SelectOptionCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     let icon: SelectIcon
     let title: String
     var subtitle: String?
     let action: () -> Void
     
     var body: some View {
+        // Next to the icon the words of the title don't fit at the accessibility sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s16))
         Button(action: action) {
-            HStack(spacing: Spacing.s12) {
-                SelectIconView(icon, size: 20)
-                    .foregroundStyle(.select.accent)
-                    .frame(width: 40, height: 40)
-                    .background(.select.bgSecondary, in: Circle())
-                VStack(alignment: .leading, spacing: Spacing.s4) {
+            layout {
+                SelectIconBackdrop(icon, size: 48, cornerRadius: Radius.buttonCompact)
+                VStack(alignment: .leading, spacing: Spacing.s2) {
                     Text(title)
                         .font(.select.bodyEmphasis)
                         .foregroundStyle(.select.textPrimary)
                     if let subtitle {
                         Text(subtitle)
-                            .font(.select.caption)
+                            .font(.select.bodySecondary)
                             .foregroundStyle(.select.textSecondary)
                     }
                 }
@@ -35,11 +36,8 @@ struct SelectOptionCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(Spacing.s16)
-            .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(Color.select.borderDivider, lineWidth: 1)
-            }
+            .frame(minHeight: 88)
+            .selectCard()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -49,46 +47,55 @@ struct SelectOptionCard: View {
 /// A screen with a large leading title and a message, content below and buttons at the bottom
 /// (Figma «Подтвердите это устройство», «Введите ключ восстановления», «Сверьте код»).
 struct SelectTitledLayout<Content: View, Buttons: View>: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isAboveHomeIndicator = true
+    
     let title: String
     var message: String?
+    /// 24 pt on the screens with a code or a key to type (Figma 1:2340, 2041:84).
+    var horizontalPadding: CGFloat = Spacing.s20
+    /// The gap between the message and the content.
+    var contentSpacing: CGFloat = Spacing.s32
     @ViewBuilder var content: Content
     @ViewBuilder var buttons: Buttons
     
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s24) {
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                VStack(alignment: .leading, spacing: contentSpacing) {
+                    VStack(alignment: .leading, spacing: Spacing.s12) {
                         Text(title)
                             .font(.select.titleLarge)
                             .foregroundStyle(.select.textPrimary)
                             .accessibilityAddTraits(.isHeader)
                         if let message {
                             Text(message)
-                                .font(.select.bodySecondary)
+                                .font(.select.body)
+                                .lineSpacing(Spacing.s2)
                                 .foregroundStyle(.select.textSecondary)
                         }
                     }
-                    content
-                    // Pinned, the buttons would cover the content at accessibility sizes: the emojis to compare, the key to write down.
-                    if dynamicTypeSize.isAccessibilitySize {
-                        buttonStack
+                    VStack(alignment: .leading, spacing: Spacing.s24) {
+                        content
+                        // Pinned, the buttons would cover the content at accessibility sizes: the emojis to compare, the key to write down.
+                        SelectTextSizeGate(.accessibility) {
+                            buttonStack
+                                .padding(.bottom, Spacing.s16)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.s16)
+                .padding(.horizontal, horizontalPadding)
                 .padding(.top, Spacing.s16)
-                .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? Spacing.s16 : 0)
             }
             .scrollBounceBehavior(.basedOnSize)
             
-            if !dynamicTypeSize.isAccessibilitySize {
+            SelectTextSizeGate(.regular) {
                 buttonStack
-                    .padding(.horizontal, Spacing.s16)
-                    .padding(.bottom, Spacing.s8)
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
             }
         }
+        .selectReadHomeIndicator($isAboveHomeIndicator)
         .background(Color.select.bgScreen.ignoresSafeArea())
     }
     
@@ -110,5 +117,20 @@ struct SelectOptionCard_Previews: PreviewProvider, TestablePreview {
         .padding(Spacing.s16)
         .background(Color.select.bgScreen)
         .previewLayout(.sizeThatFits)
+    }
+}
+
+struct SelectTitledLayout_Previews: PreviewProvider, TestablePreview {
+    static var previews: some View {
+        SelectTitledLayout(title: "Подтвердите это устройство",
+                           message: "Подтвердите вход с другого вашего устройства или ключом восстановления.") {
+            VStack(spacing: Spacing.s12) {
+                SelectOptionCard(icon: .deviceMobile, title: "Открыть на другом устройстве", subtitle: "Появится запрос в Select") { }
+                SelectOptionCard(icon: .key, title: "Ввести ключ восстановления") { }
+            }
+        } buttons: {
+            Button("Нет доступа? Сбросить ключи") { }
+                .buttonStyle(.select(.text, fillsWidth: true))
+        }
     }
 }

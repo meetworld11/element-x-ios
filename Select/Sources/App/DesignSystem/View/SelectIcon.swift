@@ -6,14 +6,14 @@
 
 import SwiftUI
 
-/// A Phosphor Regular icon from `SelectIcons.xcassets`; the raw value is the official Phosphor name.
+/// A Phosphor icon from `SelectIcons.xcassets`; the raw value is the official Phosphor name. Regular, unless the name ends with another weight.
 enum SelectIcon: String, CaseIterable {
     case addressBook = "address-book"
-    case archive
     case arrowBendUpLeft = "arrow-bend-up-left"
     case arrowRight = "arrow-right"
     case arrowUp = "arrow-up"
     case bell
+    case bellRinging = "bell-ringing"
     case bellSlash = "bell-slash"
     case briefcase
     case camera
@@ -21,10 +21,12 @@ enum SelectIcon: String, CaseIterable {
     case caretLeft = "caret-left"
     case caretRight = "caret-right"
     case chatCircleText = "chat-circle-text"
+    case chatCircleTextFill = "chat-circle-text-fill"
     case chatsCircle = "chats-circle"
+    case chatsCircleFill = "chats-circle-fill"
     case check
     case checkCircle = "check-circle"
-    case checks
+    case checksBold = "checks-bold"
     case clock
     case clockCounterClockwise = "clock-counter-clockwise"
     case copy
@@ -34,35 +36,44 @@ enum SelectIcon: String, CaseIterable {
     case eyeSlash = "eye-slash"
     case fileText = "file-text"
     case flag
+    case gearSix = "gear-six"
+    case gearSixFill = "gear-six-fill"
     case globe
+    case globeHemisphereWest = "globe-hemisphere-west"
     case handPalm = "hand-palm"
     case house
     case houseLine = "house-line"
+    case houseLineFill = "house-line-fill"
     case info
     case key
     case lock
     case lockKey = "lock-key"
+    case lockSimple = "lock-simple"
     case lockSimpleOpen = "lock-simple-open"
     case magnifyingGlass = "magnifying-glass"
-    case microphone
+    case microphoneFill = "microphone-fill"
     case minus
     case paperclip
+    case paperPlaneTiltFill = "paper-plane-tilt-fill"
     case pencilSimple = "pencil-simple"
     case photo = "image"
     case plus
     case plusCircle = "plus-circle"
     case prohibit
-    case pushPin = "push-pin"
+    case pushPinFill = "push-pin-fill"
     case question
     case shieldCheck = "shield-check"
     case signOut = "sign-out"
     case slidersHorizontal = "sliders-horizontal"
     case squaresFour = "squares-four"
-    case sun
+    case squaresFourFill = "squares-four-fill"
+    case storefront
+    case storefrontFill = "storefront-fill"
     case userPlus = "user-plus"
     case usersThree = "users-three"
     case videoCamera = "video-camera"
     case warningCircle = "warning-circle"
+    case warningCircleFill = "warning-circle-fill"
     case whatsappLogo = "whatsapp-logo"
     case x
     

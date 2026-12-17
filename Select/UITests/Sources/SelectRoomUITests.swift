@@ -71,10 +71,11 @@ final class SelectRoomUITests: XCTestCase {
     func testWritePrivately() async throws {
         let app = SelectApplication.launch(.writePrivately)
         
-        // Only the admin's message offers it.
-        let button = app.buttons["Написать лично"]
-        XCTAssertTrue(button.waitForExistence(timeout: 30))
-        XCTAssertEqual(app.buttons.matching(identifier: "Написать лично").count, 1)
+        // Under everyone's messages: first Мария, who has no role, then Ольга, the admin.
+        let buttons = app.buttons.matching(identifier: "Написать лично")
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertEqual(buttons.count, 2)
+        let button = try XCTUnwrap(buttons.allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY })
         XCTAssertTrue(app.staticTexts["Админ"].exists)
         try await app.assertScreenshot(step: 1)
         

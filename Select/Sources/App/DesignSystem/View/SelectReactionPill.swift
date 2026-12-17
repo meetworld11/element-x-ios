@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// A reaction under a message: the emoji and the count (Figma `Reaction pill`, 2014:39).
+/// A reaction under a message: the emoji and the count (Figma `Reaction pill`, 2014:39; 1:6792).
 struct SelectReactionPill: View {
     let emoji: String
     let count: Int
@@ -16,19 +16,19 @@ struct SelectReactionPill: View {
     
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.s4) {
+            HStack(spacing: Spacing.s6) {
                 Text(emoji)
-                    .font(.select.body)
+                    .font(.select.bodySecondary)
                 Text("\(count)")
                     .font(.select.bodySecondaryEmphasis)
                     .foregroundStyle(isSelected ? .select.accent : .select.textPrimary)
             }
-            .padding(.horizontal, Spacing.s12)
-            .frame(minHeight: 32)
-            .background(.select.bgCard, in: Capsule(style: .circular))
+            .padding(.horizontal, Spacing.s14)
+            .frame(minHeight: 44)
+            .background(isSelected ? Color.select.bubbleOwn : Color.select.bubbleIncoming, in: Capsule(style: .circular))
             .overlay {
                 Capsule(style: .circular)
-                    .strokeBorder(isSelected ? Color.select.accent : Color.select.borderDivider, lineWidth: isSelected ? 1.5 : 1)
+                    .strokeBorder(isSelected ? Color.select.accent : Color.select.borderDivider, lineWidth: 1)
             }
         }
         .buttonStyle(.plain)

@@ -8,6 +8,7 @@ import SwiftUI
 
 /// The message a bubble replies to (Figma «Группа: ответ, пересылка, реакции» 1:6792); a tap goes to it.
 struct SelectReplyQuote: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// `nil` while the message is loading.
     let preview: SelectReplyPreview?
     let action: () -> Void
@@ -22,18 +23,19 @@ struct SelectReplyQuote: View {
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
             }
-            .lineLimit(1)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             .redacted(reason: preview == nil ? .placeholder : [])
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, Spacing.s16)
             .padding(.trailing, Spacing.s12)
             .padding(.vertical, Spacing.s8)
-            .background(.select.bgInput)
+            // Not `bgInput`: in the dark theme it's the colour of the incoming bubble.
+            .background(.select.bgTimeline)
             .overlay(alignment: .leading) {
                 Color.select.accent
                     .frame(width: 4)
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.avatarSmall, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

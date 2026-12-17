@@ -173,6 +173,8 @@
 "a11y_select_scroll_to_bottom" = "Jump to the newest messages";
 "a11y_select_new_messages" = "New messages: %1$d";
 "a11y_select_message_menu" = "Message actions";
+"a11y_select_sending" = "Sending";
+"a11y_select_clear_search" = "Clear search";
 "screen_select_composer_placeholder" = "Message";
 "screen_select_composer_photos" = "Photos and videos";
 "screen_select_composer_camera" = "Camera";

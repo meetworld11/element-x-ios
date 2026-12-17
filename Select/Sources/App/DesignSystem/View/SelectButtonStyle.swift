@@ -16,7 +16,7 @@ extension ButtonStyle where Self == SelectButtonStyle {
     }
 }
 
-/// The Select button (Figma `Button`, 2011:42): 52 pt high, pressed at 80 % and disabled at 40 % opacity.
+/// The Select button (Figma `Button`, 2011:42): pressed at 80 % opacity, grey while disabled.
 struct SelectButtonStyle: ButtonStyle {
     enum Kind: CaseIterable {
         /// The main action of a screen.
@@ -27,11 +27,15 @@ struct SelectButtonStyle: ButtonStyle {
         case danger
         /// An action without a background.
         case text
+        /// An irreversible action next to safer ones, without a background (Figma «Настройки: выход без ключа» 1:3636).
+        case dangerText
     }
     
     enum Size: CaseIterable {
-        /// 52 pt: the buttons of a screen or a sheet.
+        /// 52 pt: the main button of a form or a sheet.
         case regular
+        /// 48 pt: the buttons of statuses, confirmations and empty states (Figma «Аккаунт заблокирован» 1:2240).
+        case medium
         /// 44 pt: the actions inside a card (Figma «Каталог групп», «Управление группой»).
         case compact
         /// A 36 pt capsule: joining the call above the timeline (Figma «Группа: идёт звонок»).
@@ -73,24 +77,25 @@ struct SelectButtonBody<Label: View>: View {
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
                 .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
         }
-        .font(size == .regular ? .select.button : .select.bodySecondaryEmphasis)
+        .font(font)
         .foregroundStyle(foreground)
         .padding(.horizontal, horizontalPadding)
         .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.s8 : 0)
         .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: minHeight)
         .background(background, in: shape)
         .contentShape(shape)
-        .opacity(opacity)
+        .opacity(isEnabled && isPressed ? 0.8 : 1)
         .allowsHitTesting(!isLoading)
     }
     
     private var shape: AnyShape {
-        size == .capsule ? AnyShape(Capsule(style: .circular)) : AnyShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
+        size == .capsule ? AnyShape(Capsule(style: .circular)) : AnyShape(RoundedRectangle(cornerRadius: size == .compact ? Radius.buttonCompact : Radius.button, style: .continuous))
     }
     
     private var minHeight: CGFloat {
         switch size {
         case .regular: 52
+        case .medium: 48
         case .compact: 44
         case .capsule: 36
         }
@@ -99,36 +104,40 @@ struct SelectButtonBody<Label: View>: View {
     private var horizontalPadding: CGFloat {
         switch size {
         case _ where fillsWidth: Spacing.s12
-        case .regular: Spacing.s24
+        case .regular, .medium: Spacing.s24
         case .compact: Spacing.s20
         case .capsule: Spacing.s16
         }
     }
     
-    private var opacity: Double {
-        if !isEnabled {
-            0.4
-        } else if isPressed {
-            0.8
-        } else {
-            1
+    private var hasBackground: Bool {
+        kind != .text && kind != .dangerText
+    }
+    
+    private var font: Font {
+        switch size {
+        case .regular, .medium: hasBackground ? .select.button : .select.bodyMedium
+        case .compact, .capsule: hasBackground ? .select.bodySecondaryEmphasis : .select.bodySecondaryMedium
         }
     }
     
     private var foreground: Color {
         switch kind {
+        case _ where !isEnabled: .select.textSecondary
         case .primary, .danger: .select.textOnAccent
         case .secondary: .select.textPrimary
         case .text: .select.accent
+        case .dangerText: .select.danger
         }
     }
     
     private var background: Color {
         switch kind {
+        case _ where !hasBackground: .clear
+        case _ where !isEnabled: .select.bgSecondary
         case .primary: .select.accent
-        case .secondary: .select.bgSecondary
         case .danger: .select.danger
-        case .text: .clear
+        default: .select.bgSecondary
         }
     }
 }
@@ -179,6 +188,9 @@ struct SelectButtonStyle_Previews: PreviewProvider, TestablePreview {
             
             Button("Отмена") { }
                 .buttonStyle(.select(.text))
+            
+            Button("Выйти без ключа") { }
+                .buttonStyle(.select(.dangerText))
         }
         .padding(Spacing.s16)
         .background(Color.select.bgScreen)

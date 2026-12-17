@@ -7,8 +7,18 @@
 import Foundation
 
 /// The actions of the Select message menu (AC-C4): the upstream actions, narrowed for direct chats and without
-/// editing after 15 minutes.
+/// editing after 15 minutes, and «Написать лично» in groups.
 enum SelectMessageMenu {
+    enum Item: Hashable, Identifiable {
+        case upstream(TimelineItemMenuAction)
+        /// Opens the direct chat with the author.
+        case writePrivately
+        
+        var id: Self {
+            self
+        }
+    }
+    
     /// How long a message can be edited after it's sent (DMs and groups, enforced by the server too).
     static let editWindow: TimeInterval = 15 * 60
     /// The quick reactions on top of the menu: as many as its compact row shows.
@@ -20,6 +30,20 @@ enum SelectMessageMenu {
         case .reply, .copy, .forward, .edit, .editCaption, .addCaption, .report: true
         default: false
         }
+    }
+    
+    /// The menu in the order of Figma (1:689, 1:6911): answer, copy, forward, write privately, edit, then the rest, and the complaint last.
+    static func items(from upstream: TimelineItemMenuActions?, for item: EventBasedTimelineItemProtocol, isDM: Bool, now: Date = .now) -> [Item] {
+        let actions = actions(from: upstream, for: item, isDM: isDM, now: now)
+        guard !actions.isEmpty else { return [] }
+        var items = actions.map(Item.upstream)
+        if SelectWritePrivately.isOffered(for: item, isDM: isDM) {
+            items.append(.writePrivately)
+        }
+        // Equal ranks keep the upstream order.
+        return items.enumerated()
+            .sorted { (rank(of: $0.element), $0.offset) < (rank(of: $1.element), $1.offset) }
+            .map(\.element)
     }
     
     static func actions(from upstream: TimelineItemMenuActions?,
@@ -45,6 +69,18 @@ enum SelectMessageMenu {
         case .edit: (SL10n.actionSelectEdit, "pencil")
         case .report: (SL10n.actionSelectReport, "flag")
         default: nil
+        }
+    }
+    
+    private static func rank(of item: Item) -> Int {
+        switch item {
+        case .upstream(.reply): 0
+        case .upstream(.copy): 1
+        case .upstream(.forward): 2
+        case .writePrivately: 3
+        case .upstream(.edit): 4
+        case .upstream(.report): 6
+        case .upstream: 5
         }
     }
     

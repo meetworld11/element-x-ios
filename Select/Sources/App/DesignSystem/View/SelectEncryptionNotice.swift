@@ -6,25 +6,23 @@
 
 import SwiftUI
 
-/// The notice at the start of a direct chat or group timeline (Figma `Encryption notice`, 2012:51).
+/// The notice at the start of a direct chat or group timeline (Figma `Encryption notice`, 2012:51; 1:689, dark 1:770).
 struct SelectEncryptionNotice: View {
     let text: String
     
     var body: some View {
-        HStack(spacing: Spacing.s8) {
-            SelectIconView(.lock, size: 16, relativeTo: .footnote)
+        HStack(spacing: Spacing.s6) {
+            SelectIconView(.lockSimple, size: 16, relativeTo: .footnote)
                 .foregroundStyle(.select.textSecondary)
             
             Text(text)
                 .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
-                .multilineTextAlignment(.leading)
+                .multilineTextAlignment(.center)
         }
-        // Figma: 12 × 6 pt; the vertical 6 is off-grid, the nearest token (design-system.md).
         .padding(.horizontal, Spacing.s12)
-        .padding(.vertical, Spacing.s4)
-        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
-        .opacity(0.9)
+        .padding(.vertical, Spacing.s6)
+        .background(Color.select.bgCard.opacity(0.8), in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

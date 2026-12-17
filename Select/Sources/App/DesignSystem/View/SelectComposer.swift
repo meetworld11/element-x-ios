@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// The message composer (Figma `Composer`, 2014:68): attach, the field, then record or send.
+/// The message composer (Figma `Composer`, 2014:68; 1:560, 1:5931): attach, the field, then record or send.
 ///
 /// With a `disabledNotice` it only says why the user can't write here.
 struct SelectComposer: View {
@@ -18,60 +18,98 @@ struct SelectComposer: View {
     var onSend: () -> Void = { }
     
     var body: some View {
-        HStack(spacing: Spacing.s12) {
-            if let disabledNotice {
-                notice(disabledNotice)
+        if let disabledNotice {
+            SelectComposerNotice(text: disabledNotice)
+        } else {
+            editor
+        }
+    }
+    
+    private var editor: some View {
+        HStack(alignment: .bottom, spacing: Spacing.s8) {
+            Button(action: onAttach) {
+                SelectIconView(.paperclip)
+                    .foregroundStyle(.select.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(SL10n.a11yAttach)
+            
+            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary), axis: .vertical)
+                .lineLimit(1...5)
+                .font(.select.body)
+                .foregroundStyle(.select.textPrimary)
+                .tint(.select.accent)
+                .padding(.horizontal, Spacing.s16)
+                .padding(.vertical, Spacing.s8)
+                .frame(minHeight: 40)
+                .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .padding(.vertical, Spacing.s2)
+            
+            if text.isEmpty {
+                SelectComposerButton(kind: .record, action: onRecord)
+                    .accessibilityLabel(SL10n.a11yRecordVoice)
             } else {
-                editor
+                SelectComposerButton(kind: .send, action: onSend)
+                    .accessibilityLabel(SL10n.a11ySend)
             }
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12)
-        .background(Color.select.bgScreen)
+        .padding(.horizontal, Spacing.s12)
+        .padding(.vertical, Spacing.s8)
+        .selectComposerBar()
+    }
+}
+
+/// The round button at the end of the composer.
+struct SelectComposerButton: View {
+    enum Kind: CaseIterable {
+        /// A voice message (1:560).
+        case record
+        /// A new message (1:5931).
+        case send
+        /// An answer (1:5996).
+        case sendReply
+        /// An edited message (1:6074).
+        case saveEdit
     }
     
-    @ViewBuilder
-    private var editor: some View {
-        Button(action: onAttach) {
-            SelectIconView(.paperclip)
-                .foregroundStyle(.select.textSecondary)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(SL10n.a11yAttach)
-        
-        TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary), axis: .vertical)
-            .lineLimit(1...5)
-            .font(.select.body)
-            .foregroundStyle(.select.textPrimary)
-            .tint(.select.accent)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s8)
-            .frame(minHeight: 40)
-            .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.full, style: .continuous))
-        
-        if text.isEmpty {
-            roundButton(icon: .microphone, label: SL10n.a11yRecordVoice, action: onRecord)
-        } else {
-            roundButton(icon: .arrowRight, label: SL10n.a11ySend, action: onSend)
-        }
-    }
+    let kind: Kind
+    let action: () -> Void
     
-    private func roundButton(icon: SelectIcon, label: String, action: @escaping () -> Void) -> some View {
+    var body: some View {
         Button(action: action) {
             SelectIconView(icon, size: 20)
-                .foregroundStyle(.select.textOnAccent)
-                .frame(width: 44, height: 44)
-                .background(.select.accent, in: Circle())
+                // The circle keeps its size, so the icon can't outgrow it.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .foregroundStyle(kind == .send ? .select.textOnBadge : .select.textOnAccent)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(kind == .send ? Color.select.badgeAdmin : Color.select.accent, in: Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
     
-    private func notice(_ text: String) -> some View {
+    private var icon: SelectIcon {
+        switch kind {
+        case .record: .microphoneFill
+        case .send: .arrowUp
+        case .sendReply: .paperPlaneTiltFill
+        case .saveEdit: .check
+        }
+    }
+}
+
+/// Instead of the composer: why the user can't write here (1:626, 1:770).
+struct SelectComposerNotice: View {
+    /// In bold before the text.
+    var title: String?
+    let text: String
+    
+    var body: some View {
         HStack(spacing: Spacing.s12) {
-            SelectIconView(.lock, size: 20)
+            SelectIconView(.lockSimple, size: 20)
                 .foregroundStyle(.select.badgeAdmin)
-            Text(text)
+            label
                 .font(.select.bodySecondary)
                 .foregroundStyle(.select.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,6 +118,26 @@ struct SelectComposer: View {
         .padding(.vertical, Spacing.s12)
         .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s12)
+        .selectComposerBar()
+    }
+    
+    private var label: Text {
+        guard let title else { return Text(text) }
+        return Text("\(Text(title).font(.select.bodySecondaryEmphasis)) \(Text(text))")
+    }
+}
+
+extension View {
+    /// The bar at the bottom of a chat: the card's background down to the edge of the screen and a line on top.
+    func selectComposerBar() -> some View {
+        background(Color.select.bgCard.ignoresSafeArea(edges: .bottom))
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(.select.borderDivider)
+                    .frame(height: 1)
+            }
     }
 }
 
@@ -89,8 +147,14 @@ struct SelectComposer_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         VStack(spacing: Spacing.s16) {
             SelectComposer(placeholder: "Сообщение", text: .constant(""))
-            SelectComposer(placeholder: "Сообщение", text: .constant("Буду в 21:00"))
-            SelectComposer(placeholder: "Сообщение", text: .constant(""), disabledNotice: "Пользователь ограничил сообщения")
+            SelectComposer(placeholder: "Сообщение", text: .constant("Давай в 21:00, центр"))
+            SelectComposer(placeholder: "Сообщение", text: .constant(""), disabledNotice: "Писать в этой группе могут только админы")
+            SelectComposerNotice(title: "Нельзя написать:", text: "пользователь принимает сообщения только от участников общих групп")
+            HStack(spacing: Spacing.s8) {
+                ForEach(SelectComposerButton.Kind.allCases, id: \.self) { kind in
+                    SelectComposerButton(kind: kind) { }
+                }
+            }
         }
         .padding(.vertical, Spacing.s16)
         .background(Color.select.bgTimeline)

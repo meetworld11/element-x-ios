@@ -8,11 +8,21 @@ import SwiftUI
 
 /// A field for a few lines of text, e.g. a complaint's comment (Figma «Жалоба» 1:907, «Отклонить заявку» 1:4331).
 struct SelectTextArea: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     let placeholder: String
     @Binding var text: String
     /// The caption inside the field, above the text.
     var title: String?
     var lineLimit = 2...5
+    /// The smaller field with 15 pt text (Figma «Управление группой: отклонить с причиной» 1:4220).
+    var isCompact = false
+    
+    /// A placeholder doesn't make the field taller, so at accessibility sizes it gets more lines from the start.
+    private var visibleLines: ClosedRange<Int> {
+        guard dynamicTypeSize.isAccessibilitySize, lineLimit.lowerBound > 1 else { return lineLimit }
+        return max(lineLimit.lowerBound, 5)...max(lineLimit.upperBound, 7)
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
@@ -23,15 +33,15 @@ struct SelectTextArea: View {
                     .accessibilityHidden(true)
             }
             TextField(title ?? placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary), axis: .vertical)
-                .font(.select.body)
+                .font(isCompact ? .select.bodySecondary : .select.body)
                 .foregroundStyle(.select.textPrimary)
                 .tint(.select.accent)
-                .lineLimit(lineLimit)
+                .lineLimit(visibleLines)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12)
-        .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
+        .padding(.horizontal, isCompact ? Spacing.s12 : Spacing.s16)
+        .padding(.vertical, isCompact ? Spacing.s8 : Spacing.s12)
+        .background(.select.bgInput, in: RoundedRectangle(cornerRadius: isCompact ? Radius.inputCompact : Radius.input, style: .continuous))
     }
 }
 
@@ -41,7 +51,7 @@ struct SelectTextArea_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         VStack(spacing: Spacing.s16) {
             SelectTextArea(placeholder: "Что произошло? Например, в переписке упомянут возраст 15 лет", text: .constant(""))
-            SelectTextArea(placeholder: "Необязательно", text: .constant(""), title: "Комментарий")
+            SelectTextArea(placeholder: "Необязательно", text: .constant(""), title: "Комментарий", isCompact: true)
             SelectTextArea(placeholder: "О чём группа", text: .constant("Ужины и встречи в центре города"), lineLimit: 1...5)
         }
         .padding(Spacing.s16)

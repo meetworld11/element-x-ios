@@ -45,7 +45,7 @@ struct SelectManagementUsersScreen: View {
     private func row(_ user: SelectAdminUser) -> some View {
         Button { onOpen(user) } label: {
             HStack(spacing: Spacing.s12) {
-                SelectAvatar(name: user.nick ?? "?", size: .chatList)
+                SelectAvatar(name: user.nick ?? "?", size: .userList)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(user.title)
                         .font(.select.bodyEmphasis)
@@ -278,7 +278,7 @@ struct SelectBlockUserSheet: View {
     
     var body: some View {
         SelectBottomSheet(title: SL10n.screenSelectManagementBlockTitle) {
-            SelectTextArea(placeholder: SL10n.screenSelectGroupManagementDeclineReason, text: $reason)
+            SelectTextArea(placeholder: SL10n.screenSelectGroupManagementDeclineReason, text: $reason, lineLimit: 3...5)
             VStack(spacing: Spacing.s8) {
                 Button(SL10n.actionSelectBlock) { onBlock(reason) }
                     .buttonStyle(.select(.danger, fillsWidth: true))

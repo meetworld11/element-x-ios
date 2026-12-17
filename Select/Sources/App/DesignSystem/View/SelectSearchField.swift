@@ -10,6 +10,10 @@ import SwiftUI
 struct SelectSearchField: View {
     let prompt: String
     @Binding var text: String
+    /// 44 pt in Figma «Новый чат: нет доступа к контактам» 1:2802, 48 pt in «Вход: выбор страны» 1:5312.
+    var minHeight: CGFloat = 40
+    /// 16 pt in the 48 pt field.
+    var horizontalPadding: CGFloat = Spacing.s12
     
     var body: some View {
         HStack(spacing: Spacing.s8) {
@@ -22,10 +26,28 @@ struct SelectSearchField: View {
                 .tint(.select.accent)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
+            
+            if !text.isEmpty {
+                clearButton
+            }
         }
-        .padding(.horizontal, Spacing.s12)
-        .frame(minHeight: 40)
+        .padding(.horizontal, horizontalPadding)
+        .frame(minHeight: minHeight)
         .background(.select.bgInput, in: Capsule(style: .circular))
+    }
+    
+    /// Phosphor `x-circle` Fill, drawn from the Regular `x`.
+    private var clearButton: some View {
+        Button { text = "" } label: {
+            SelectIconView(.x, size: 10)
+                .foregroundStyle(.select.bgInput)
+                .padding(Spacing.s3)
+                .background(.select.textSecondary, in: Circle())
+                .frame(minWidth: 24)
+                .contentShape(Rectangle().inset(by: -Spacing.s10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(SL10n.a11ySelectClearSearch)
     }
 }
 
@@ -36,6 +58,7 @@ struct SelectSearchField_Previews: PreviewProvider, TestablePreview {
         VStack(spacing: Spacing.s16) {
             SelectSearchField(prompt: "Поиск", text: .constant(""))
             SelectSearchField(prompt: "Поиск", text: .constant("Москва"))
+            SelectSearchField(prompt: "Поиск страны или кода", text: .constant(""), minHeight: 48, horizontalPadding: Spacing.s16)
         }
         .padding(Spacing.s16)
         .background(Color.select.bgScreen)

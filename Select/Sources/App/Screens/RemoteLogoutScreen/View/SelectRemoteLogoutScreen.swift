@@ -15,7 +15,7 @@ struct SelectRemoteLogoutScreen: View {
     let termsURL: URL
     
     var body: some View {
-        SelectStatusLayout(icon: .lock,
+        SelectStatusLayout(icon: .lockSimple,
                            tone: .danger,
                            title: SL10n.screenSelectSignedOutTitle,
                            message: SL10n.screenSelectSignedOutMessage,

@@ -18,7 +18,8 @@
 | `bgActionPrimaryRest`, `…Hovered`, `…Pressed` | `accent` | основная кнопка |
 | `bgAccentRest`, `…Hovered`, `…Pressed` | `accent` | переключатели, выбранные элементы |
 | `bgCriticalPrimary`, `bgCriticalHovered` | `danger` | опасные кнопки |
-| `textPrimary`, `textActionPrimary` | `textPrimary` | основной текст |
+| `textPrimary` | `textPrimary` | основной текст |
+| `textActionPrimary` | `textPrimary`; в UIKit — `accent` | SwiftUI: подписи кнопок и пунктов меню; UIKit: оттенок окон (`WindowManager`) — выбранная вкладка, системные кнопки панелей и алертов |
 | `textSecondary` | `textSecondary` | подписи |
 | `textActionAccent`, `textLinkExternal` | `accent` | ссылки, текстовые кнопки |
 | `textOnSolidPrimary` | `textOnAccent` | текст на основной кнопке |
@@ -32,5 +33,7 @@
 | `borderInteractiveSecondary` | `borderDivider` | рамки полей |
 | `borderCriticalPrimary` | `danger` | рамка ошибки |
 | `separatorPrimary`, `separatorSecondary` | `borderDivider` | разделители |
+
+Невыбранные вкладки — `textSecondary` через `UITabBar.appearance().unselectedItemTintColor` (ставит `apply()`, снимает `reset()`).
 
 Не подменяем: декоративные цвета аватаров (`bgDecorative*`, `textDecorative*`), бейджи, градиенты, `info`/`success`/`warning` — у Select для них нет токенов. Пузыри сообщений upstream (`_bgBubbleIncoming`, `_bgBubbleOutgoing`) не переопределяются через `override`: ленту рисуют наши View (P4.3).

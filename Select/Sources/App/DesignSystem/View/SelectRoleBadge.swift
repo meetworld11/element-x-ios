@@ -17,21 +17,22 @@ struct SelectRoleBadge: View {
     }
     
     let role: Role
-    /// Without the role's own colour, as in the profile and the user's card (Figma 1:841, 1:3872).
+    /// Without the role's own colour and wider, as in the profile and the user's card (Figma 1:841, 1:3872).
     var isNeutral = false
+    /// The text of the user's card (Figma 1:3872).
+    var isLarge = false
     
     var body: some View {
         Text(title)
-            .font(.select.captionEmphasis)
+            .font(isLarge ? .select.bodySecondaryEmphasis : .select.captionEmphasis)
             .foregroundStyle(foreground)
             .lineLimit(1)
-            // Figma uses an off-grid 10 × 3 pt; the nearest tokens (design-system.md).
-            .padding(.horizontal, Spacing.s8)
+            .padding(.horizontal, isNeutral ? Spacing.s12 : Spacing.s6)
             .padding(.vertical, Spacing.s4)
             .background(background, in: Capsule(style: .circular))
             .overlay {
                 if role == .moderator, !isNeutral {
-                    Capsule(style: .circular).strokeBorder(Color.select.badgeModerator, lineWidth: 1.5)
+                    Capsule(style: .circular).strokeBorder(Color.select.badgeModerator, lineWidth: 1)
                 }
             }
             .fixedSize()
@@ -51,8 +52,7 @@ struct SelectRoleBadge: View {
         case _ where isNeutral: .select.textPrimary
         case .admin: .select.textOnBadge
         case .moderator: .select.badgeModerator
-        case .manager: .select.textPrimary
-        case .model: .select.textSecondary
+        case .manager, .model: .select.textPrimary
         }
     }
     
@@ -72,12 +72,13 @@ struct SelectRoleBadge_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             ForEach([false, true], id: \.self) { isNeutral in
-                HStack(spacing: Spacing.s12) {
+                SelectFlowLayout(spacing: Spacing.s12) {
                     ForEach(SelectRoleBadge.Role.allCases, id: \.self) { role in
                         SelectRoleBadge(role: role, isNeutral: isNeutral)
                     }
                 }
             }
+            SelectRoleBadge(role: .admin, isNeutral: true, isLarge: true)
         }
         .padding(Spacing.s16)
         .background(Color.select.bgScreen)

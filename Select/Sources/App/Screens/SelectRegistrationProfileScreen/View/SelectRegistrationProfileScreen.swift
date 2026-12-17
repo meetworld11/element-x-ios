@@ -87,7 +87,7 @@ struct SelectRegistrationProfileScreen: View {
                 }
             }
             .frame(width: 88, height: 88)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.avatar, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.avatarSmall, style: .continuous))
             .overlay(alignment: .bottomTrailing) {
                 SelectIconView(.camera, size: 16)
                     .foregroundStyle(.select.textOnAccent)

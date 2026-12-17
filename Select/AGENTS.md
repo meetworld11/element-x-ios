@@ -36,7 +36,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `TestEnv/` | стенд e2e: `docker-compose.yml` (стенд из `$SELECT_SERVER_DIR`), копия `test-api.yaml` (маршруты `/test/*`) |
 | `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
 | `Tools/LintFixtures/View/` | фикстура правил токенов SwiftLint (не компилируется) |
-| `DesignSystem/icons.txt` | иконки Phosphor Regular → `Tools/fetch-icons.sh` → `Resources/SelectIcons.xcassets`, лицензия — `Resources/Licenses/` |
+| `DesignSystem/icons.txt` | иконки Phosphor → `Tools/fetch-icons.sh` → `Resources/SelectIcons.xcassets`, лицензия — `Resources/Licenses/` |
 | `Sources/App/DesignSystem/View/` | компоненты дизайн-системы; список, узлы Figma и отличия — `Docs/design-system.md` |
 
 ## Сборка
@@ -56,7 +56,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 
 - **Строки:** `SL10n` из `Resources/*/Select.strings`, не `Untranslated.strings` и не Localazy. Таблица названа `Select`, а не `Localizable`, иначе файл совпадёт по имени с upstream в бандле.
 - **Заголовок файла:** `Copyright 2026 Select`, `SPDX-License-Identifier: AGPL-3.0-only` (лицензия — решение юриста до релиза).
-- **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`. Экран рисуется 402 × 874, как кадры Figma, с безопасной зоной 56 сверху и 32 снизу; более высокий кадр — `.previewLayout(.fixed(width: 402, height: …))` у превью. Каждый вариант — новое значение превью в новом окне с нужной темой и размером шрифта: `NavigationStack` из того же значения держит traits первого снимка, а смена размера на открытом экране не перестраивает строки, которые читают его в замыкании. Окно привязано к сцене, иначе под скрытой панелью остаётся место для крупного заголовка.
+- **Snapshot-харнесс** `PreviewTests/Sources/SelectPreviewTests.swift` — урезанная копия upstream `PreviewTests`: SnapshotTesting кладёт эталоны рядом с файлом, который вызывает `verifySnapshot`, и upstream-хелпер писал бы наши эталоны в `PreviewTests/Sources/__Snapshots__`. Варианты: light, dark, accessibility XL; отсутствующий эталон — падение (`.never`), запись — `RECORD_FAILURES=true`. Экран рисуется 402 × 874, как кадры Figma, с безопасной зоной 56 сверху и 32 снизу; более высокий кадр — `.previewLayout(.fixed(width: 402, height: …))` у превью. Каждый вариант — новое значение превью в новом окне с нужной темой и размером шрифта (размер — и в traits, и в среде): `NavigationStack` из того же значения держит traits первого снимка, а смена размера на открытом экране не перестраивает строки, которые читают его в замыкании. Окно привязано к сцене, иначе под скрытой панелью остаётся место для крупного заголовка.
 - **Эталоны снимков** — Git LFS через вложенный `Select/.gitattributes`; корневой `.gitattributes` не трогаем.
 
 ## Дизайн-система
@@ -64,7 +64,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Токены: `Color.select.*`, `Spacing.s4…s32`, `Radius.*`, `Font.select.*` (SF Pro + Dynamic Type), `SelectShadow.*`. Править `DesignSystem/tokens.json`, затем `swift run --package-path Select/Tools generate-tokens`; `test.sh fast` проверяет `--check`.
 - В `Select/Sources/**/View/` литеральные цвета, отступы, радиусы и шрифты запрещены (`Select/.swiftlint.yml`, правила `select_literal_*`, AC-C2). Цвета и шрифты Compound во View тоже. Размеры элементов (`frame`) — не токены, литералы допустимы.
 - Компоненты (25 из Figma, `Sources/App/DesignSystem/View/`, префикс `Select`): экраны собираются из них. Таблица «Figma-узел → тип → превью», отличия от Figma и вопросы дизайнеру — `Docs/design-system.md`; новый компонент или отличие — строка там же.
-- Иконки: новая иконка — имя Phosphor в `DesignSystem/icons.txt`, `Tools/fetch-icons.sh`, `case` в `SelectIcon`; `test.sh fast` сверяет каталог со списком, unit-тест — `SelectIcon` со списком.
+- Иконки: новая иконка — имя Phosphor в `DesignSystem/icons.txt` (другое начертание — суффикс `-fill`, `-bold`), `Tools/fetch-icons.sh`, `case` в `SelectIcon`; `test.sh fast` сверяет каталог со списком, unit-тест — `SelectIcon` со списком.
 - Превью компонентов — `.previewLayout(.sizeThatFits)`, иначе снимок во весь экран. Капсулы — `Capsule(style: .circular)`: у `.continuous` обводка рисуется с артефактами.
 - Тема поверх Compound: `SelectTheme.apply()` из `setUp()` подменяет цвета Compound (SwiftUI и UIKit) цветами Select, чтобы незаменённые upstream-экраны выглядели в стиле Select. Таблица — `DesignSystem/compound-mapping.md`.
 - Фикстуры `Tools/LintFixtures/View/**`: строка с `// violation: <правило>` должна сработать ровно этим правилом — `test.sh fast` сверяет. Тени тоже из токенов (`selectShadow(SelectShadow.*)`), `radius:` литералом запрещён.
@@ -77,11 +77,12 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Свои данные — `SelectRuntime` (заполняет наш `RootFlowHook`).
 - Свои экраны: `Sources/App/Screens/Select<Name>Screen/` — `Models`, `ViewModel` (`StateStoreViewModelV2`), `Coordinator`, `View/`; файла `ViewModelProtocol` нет. `viewModel` координатора не `private`: флоу-тесты ведут экран через него. Флоу — `Sources/App/Flows/`.
 - Вход: `AuthenticationFlowHook` (upstream-style, §3.1 плана) → `SelectAuthenticationFlowCoordinator`: номер → код из WhatsApp → JWT (`AuthenticationService.login(customLogin:homeserver:)`) или регистрация. Ссылки на правила и поддержку — `SelectLinks(serverName:)`.
+- Крупный шрифт: закреплённые внизу кнопки уходят в конец прокрутки — `SelectTextSizeGate`. `dynamicTypeSize` читать в маленьком вложенном View: экран вне `NavigationStack` может остаться с размером, с которым создан.
 - Кнопки экранов на всю ширину — `.buttonStyle(.select(fillsWidth: true))`.
 - Регистрация: «Кто вы?» → профиль → `registration/complete` → JWT. Черновик (токен, роль) — `SelectRegistrationStoreProtocol` (keychain, в тестах — в памяти); фото ждёт сессии в файле `SelectPendingAvatar` и загружается из `SelectRootFlowHook`.
 - Замена upstream-View с логикой: логика — в Select-VM вне `View/` (покрытие), View-замена только связывает её с upstream-контекстом (пример: `EncryptionResetPasswordScreen` → `SelectReauthCodeScreen`, reauth-код уходит в upstream `password`).
 - Неотправленное своё сообщение — «Не отправлено · Подробнее» под пузырём (`SelectNotSentButton`) → upstream `.itemSendInfoTapped`: повторить, удалить или решить, что делать с неподтверждённым устройством.
-- «Написать лично» и метка — по уровню прав в группе, затем по роли платформы: Менеджер (`SelectSenderRoles`, `GET /roles` пачками).
+- «Написать лично» — под последним сообщением серии любого собеседника в группе и в меню его сообщения, при любой роли (решение пользователя 2026-12-17, AC-C10). Метка — по уровню прав в группе, затем по роли платформы: Менеджер (`SelectSenderRoles`, `GET /roles` пачками).
 - Аналитики нет: `SelectRootFlowHook` ставит `.optedOut` на каждую сессию, запрос upstream не показывается.
 - Гейт обязательного ключа — `selectRecoveryGate(_:perform:)` на заменённых экранах; таб-бар прячется через `setTabBarHidden` у контроллера вкладок (спайк `Docs/spikes/p4.1c.md`).
 - Ключ восстановления — существующий upstream `RecoveryKeyScreenHook` через наш `SelectUserSessionHook` (upstream-VM, наш View).

@@ -103,7 +103,7 @@ struct SelectGroupManagementScreen: View {
     /// The group in the bar: the cover, the name and the member count.
     private var header: some View {
         HStack(spacing: Spacing.s8) {
-            SelectRemoteImage(url: model.coverURL, name: model.name, mediaProvider: mediaProvider, width: 40, height: 40, cornerRadius: Radius.button)
+            SelectRemoteImage(url: model.coverURL, name: model.name, mediaProvider: mediaProvider, width: 40, height: 40, cornerRadius: Radius.avatarSmall)
             VStack(alignment: .leading, spacing: 0) {
                 Text(model.name)
                     .font(.select.bodyEmphasis)

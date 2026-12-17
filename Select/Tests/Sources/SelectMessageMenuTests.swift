@@ -48,6 +48,28 @@ struct SelectMessageMenuTests {
             == (upstream?.actions ?? []) + (upstream?.secondaryActions ?? []))
     }
     
+    @Test("The menu's order: reply, copy, forward, «Написать лично» to someone else in a group, edit, and the complaint last")
+    func order() {
+        func items(isOutgoing: Bool, isDM: Bool) -> [SelectMessageMenu.Item] {
+            let item = textItem(isOutgoing: isOutgoing)
+            return SelectMessageMenu.items(from: provider(for: item, isDM: isDM).makeActions(), for: item, isDM: isDM, now: Self.now)
+        }
+        let first: [SelectMessageMenu.Item] = [.upstream(.reply(isThread: false)), .upstream(.copy), .upstream(.forward(itemID: itemID))]
+        
+        #expect(items(isOutgoing: false, isDM: true) == first + [.upstream(.report)])
+        #expect(items(isOutgoing: true, isDM: true) == first + [.upstream(.edit)])
+        
+        let incoming = items(isOutgoing: false, isDM: false)
+        #expect(Array(incoming.prefix(4)) == first + [.writePrivately])
+        #expect(incoming.last == .upstream(.report))
+        #expect(!items(isOutgoing: true, isDM: false).contains(.writePrivately))
+    }
+    
+    @Test("Without the upstream menu there is nothing to show")
+    func noMenu() {
+        #expect(SelectMessageMenu.items(from: nil, for: textItem(isOutgoing: false), isDM: false, now: Self.now).isEmpty)
+    }
+    
     @Test("Editing ends 15 minutes after sending, in direct chats and groups", arguments: [true, false])
     func editWindow(isDM: Bool) {
         let fresh = textItem(isOutgoing: true, sentAgo: 14 * 60)

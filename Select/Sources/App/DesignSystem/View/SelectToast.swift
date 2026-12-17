@@ -8,6 +8,8 @@ import SwiftUI
 
 /// A short confirmation at the top of the screen for 2–3 seconds (Figma `Toast`, 2016:89).
 struct SelectToast: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     let text: String
     var icon: SelectIcon? = .check
     
@@ -23,9 +25,18 @@ struct SelectToast: View {
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s12)
-        .background(.select.bgCard, in: Capsule(style: .circular))
-        .selectShadow(SelectShadow.toast)
+        // The shadow is the shape's: on the whole view the text would cast one too.
+        .background {
+            shape
+                .fill(.select.bgCard)
+                .selectShadow(SelectShadow.toast)
+        }
         .accessibilityElement(children: .combine)
+    }
+    
+    /// The ends of a capsule as tall as several lines would cut into the text.
+    private var shape: AnyShape {
+        dynamicTypeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous)) : AnyShape(Capsule(style: .circular))
     }
 }
 

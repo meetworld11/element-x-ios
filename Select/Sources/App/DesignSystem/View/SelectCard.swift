@@ -20,7 +20,8 @@ private struct SelectCardModifier: ViewModifier {
     let lineWidth: CGFloat
     
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        // Not `.continuous`: around one row its outline gets notches in the middle of the sides.
+        RoundedRectangle(cornerRadius: Radius.card, style: .circular)
     }
     
     func body(content: Content) -> some View {

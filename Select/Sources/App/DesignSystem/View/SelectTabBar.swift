@@ -6,14 +6,16 @@
 
 import SwiftUI
 
-/// The bottom tab bar (Figma `Tab bar`, 2016:88); the active tab is in the accent.
+/// The bottom tab bar (Figma `Tab bar`, 2016:88; 1:191, 1:1013, 1:1225, dark 1:332); the active tab is in the accent with a filled icon.
 ///
+/// The app's tabs are the system bar with the same icons and colours (`SelectHomeTabsHook`, `SelectTheme`).
 /// The set of tabs depends on the role: users get Chats, Groups and Settings, admins also My groups
 /// with the join request counter, superusers also Management.
 struct SelectTabBar<ID: Hashable>: View {
     struct Item {
         let id: ID
         let icon: SelectIcon
+        let selectedIcon: SelectIcon
         let title: String
         var badgeCount = 0
     }
@@ -29,6 +31,8 @@ struct SelectTabBar<ID: Hashable>: View {
         }
         .padding(.top, Spacing.s8)
         .frame(maxWidth: .infinity)
+        // As the system tab bar, which shows a large title on a long press instead.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .background(Color.select.bgScreen.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
             Rectangle()
@@ -43,7 +47,7 @@ struct SelectTabBar<ID: Hashable>: View {
             selection = item.id
         } label: {
             VStack(spacing: Spacing.s4) {
-                SelectIconView(item.icon)
+                SelectIconView(isSelected ? item.selectedIcon : item.icon)
                     .overlay(alignment: .topTrailing) {
                         if item.badgeCount > 0 {
                             SelectCounter(count: item.badgeCount)
@@ -52,7 +56,7 @@ struct SelectTabBar<ID: Hashable>: View {
                         }
                     }
                 Text(item.title)
-                    .font(.select.caption)
+                    .font(.select.captionMedium)
                     .lineLimit(1)
             }
             .foregroundStyle(isSelected ? .select.accent : .select.textSecondary)
@@ -68,11 +72,11 @@ struct SelectTabBar<ID: Hashable>: View {
 // MARK: - Previews
 
 struct SelectTabBar_Previews: PreviewProvider, TestablePreview {
-    static let chats = SelectTabBar<Int>.Item(id: 0, icon: .chatsCircle, title: "Чаты")
-    static let groups = SelectTabBar<Int>.Item(id: 1, icon: .houseLine, title: "Группы")
-    static let myGroups = SelectTabBar<Int>.Item(id: 2, icon: .archive, title: "Мои группы", badgeCount: 3)
-    static let management = SelectTabBar<Int>.Item(id: 3, icon: .squaresFour, title: "Управление")
-    static let settings = SelectTabBar<Int>.Item(id: 4, icon: .sun, title: "Настройки")
+    static let chats = SelectTabBar<Int>.Item(id: 0, icon: .chatsCircle, selectedIcon: .chatsCircleFill, title: "Чаты")
+    static let groups = SelectTabBar<Int>.Item(id: 1, icon: .houseLine, selectedIcon: .houseLineFill, title: "Группы")
+    static let myGroups = SelectTabBar<Int>.Item(id: 2, icon: .storefront, selectedIcon: .storefrontFill, title: "Мои группы", badgeCount: 3)
+    static let management = SelectTabBar<Int>.Item(id: 3, icon: .squaresFour, selectedIcon: .squaresFourFill, title: "Управление")
+    static let settings = SelectTabBar<Int>.Item(id: 4, icon: .gearSix, selectedIcon: .gearSixFill, title: "Настройки")
     
     static var previews: some View {
         VStack(spacing: Spacing.s16) {
