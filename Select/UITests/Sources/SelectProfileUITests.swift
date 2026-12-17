@@ -15,11 +15,13 @@ final class SelectProfileUITests: XCTestCase {
         message.press(forDuration: 1.2)
         app.buttons["Пожаловаться"].tap()
         
-        XCTAssertTrue(app.staticTexts["Пожаловаться на пользователя"].waitForExistence(timeout: 10))
+        // With the name: the complaint is about the message of someone the chat knows.
+        let title = app.staticTexts["Пожаловаться: Анна Смирнова"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
         app.buttons["Спам"].tap()
         try await app.assertScreenshot(step: 1)
         app.buttons[SelectA11yIdentifiers.reportSend].tap()
-        XCTAssertFalse(app.staticTexts["Пожаловаться на пользователя"].waitForExistence(timeout: 3), "The complaint went out and the sheet closed")
+        XCTAssertFalse(title.waitForExistence(timeout: 3), "The complaint went out and the sheet closed")
     }
     
     func testProfileView() async throws {
@@ -71,7 +73,8 @@ final class SelectProfileUITests: XCTestCase {
         for digit in "123456" {
             app.typeText(String(digit))
         }
-        confirmSignOut(app)
+        // Signs out without the question of «Выйти»: there's no account any more.
+        XCTAssertFalse(app.staticTexts["Выйти из аккаунта?"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.loginPhoneField].waitForExistence(timeout: 30), "Back to signing in")
     }
     
@@ -85,12 +88,13 @@ final class SelectProfileUITests: XCTestCase {
     
     // MARK: - Helpers
     
-    /// Upstream confirms removing the device in a sheet («Удалить»).
+    /// The sheet asks first; its button keeps the upstream identifier.
     private func confirmSignOut(_ app: XCUIApplication) {
-        let remove = app.buttons["Удалить"]
-        if remove.waitForExistence(timeout: 10) {
-            remove.tap()
-        }
+        let signOut = app.buttons["secure_backup_logout_confirmation-logout"]
+        XCTAssertTrue(signOut.waitForExistence(timeout: 10))
+        // Tapped during the sheet's animation, it misses.
+        XCTAssertTrue(signOut.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        signOut.tap()
     }
     
     private func openSettings(_ app: XCUIApplication) {

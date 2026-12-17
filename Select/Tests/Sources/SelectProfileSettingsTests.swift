@@ -71,6 +71,8 @@ struct SelectProfileSettingsTests {
         
         #expect(model.policy == saved)
         #expect(model.hasFailed)
+        model.dismissFailure()
+        #expect(!model.hasFailed)
     }
     
     // MARK: - Who can message me (AC-C21)

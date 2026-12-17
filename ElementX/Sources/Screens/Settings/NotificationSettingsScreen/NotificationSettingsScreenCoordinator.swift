@@ -62,7 +62,7 @@ final class NotificationSettingsScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(NotificationSettingsScreen(context: viewModel.context))
+        AnyView(NotificationSettingsScreen(context: viewModel.context).screenOverridable())
     }
     
     // MARK: - Private

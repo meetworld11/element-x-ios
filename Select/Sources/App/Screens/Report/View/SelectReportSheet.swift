@@ -30,10 +30,12 @@ private struct SelectReportForm: View {
     let onClose: () -> Void
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectReportTitle, message: SL10n.screenSelectReportMessage) {
+        SelectBottomSheet(title: model.target.name.map(SL10n.screenSelectReportTitleName) ?? SL10n.screenSelectReportTitle,
+                          message: model.target.name.map(SL10n.screenSelectReportMessageName) ?? SL10n.screenSelectReportMessage,
+                          titleFont: .select.titleSection) {
             VStack(spacing: 0) {
                 ForEach(SelectReportModel.Reason.allCases, id: \.self) { reason in
-                    SelectListRow(title: reason.title, accessory: .radio(isSelected: model.reason == reason)) {
+                    SelectListRow(title: reason.title, accessory: .radio(isSelected: model.reason == reason), minHeight: 48) {
                         model.reason = reason
                     }
                 }
@@ -42,7 +44,7 @@ private struct SelectReportForm: View {
             
             VStack(spacing: Spacing.s8) {
                 SelectSectionHeader(title: SL10n.screenSelectReportCommentTitle)
-                SelectTextArea(placeholder: SL10n.screenSelectReportComment, text: $model.comment, lineLimit: 3...5)
+                SelectReportCommentField(text: $model.comment)
             }
             
             Text(model.target.eventID == nil ? SL10n.screenSelectReportNoticeProfile : SL10n.screenSelectReportNoticeMessage)
@@ -50,7 +52,7 @@ private struct SelectReportForm: View {
                 .foregroundStyle(.select.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             
-            VStack(spacing: Spacing.s4) {
+            VStack(spacing: 0) {
                 Button(SL10n.actionSelectSendReport) {
                     Task {
                         await model.send()
@@ -69,11 +71,24 @@ private struct SelectReportForm: View {
     }
 }
 
+private struct SelectReportCommentField: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Binding var text: String
+    
+    var body: some View {
+        // Room for the whole hint, which takes more lines at accessibility sizes.
+        SelectTextArea(placeholder: SL10n.screenSelectReportComment, text: $text, lineLimit: dynamicTypeSize.isAccessibilitySize ? 6...10 : 3...5)
+            // Three lines of SF Pro are lower than the field in Figma.
+            .frame(minHeight: 96, alignment: .top)
+            .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
+    }
+}
+
 // MARK: - Previews
 
 struct SelectReportSheet_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
-        SelectReportForm(model: model(reason: .minor)) { }
+        SelectReportForm(model: model(reason: .minor, name: "Ольга Соколова")) { }
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Reason picked")
         SelectReportForm(model: model(reason: nil)) { }
@@ -81,8 +96,8 @@ struct SelectReportSheet_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("New")
     }
     
-    static func model(reason: SelectReportModel.Reason?) -> SelectReportModel {
-        let model = SelectReportModel(target: .init(targetUserID: "@bob:select.test", roomID: "!room", eventID: "$event"),
+    static func model(reason: SelectReportModel.Reason?, name: String? = nil) -> SelectReportModel {
+        let model = SelectReportModel(target: .init(targetUserID: "@olga:select.test", name: name, roomID: "!room", eventID: "$event"),
                                       apiClient: SelectAPIClientMock(.existingUser))
         model.reason = reason
         return model

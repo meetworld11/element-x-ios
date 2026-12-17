@@ -60,7 +60,7 @@ final class UserDetailsEditScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(UserDetailsEditScreen(context: viewModel.context))
+        AnyView(UserDetailsEditScreen(context: viewModel.context).screenOverridable())
     }
     
     // MARK: Private

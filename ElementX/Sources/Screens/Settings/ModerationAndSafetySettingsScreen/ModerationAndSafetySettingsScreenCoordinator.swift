@@ -44,6 +44,6 @@ final class ModerationAndSafetySettingsScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(ModerationAndSafetySettingsScreen(context: viewModel.context))
+        AnyView(ModerationAndSafetySettingsScreen(context: viewModel.context).screenOverridable())
     }
 }

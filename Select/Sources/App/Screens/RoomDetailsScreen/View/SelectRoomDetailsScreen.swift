@@ -13,6 +13,9 @@ import SwiftUI
 /// too). Groups keep the upstream screen until their own one (P4.4).
 struct SelectRoomDetailsScreen: View {
     @Bindable var context: RoomDetailsScreenViewModel.Context
+    let runtime: SelectRuntime
+    @State private var isConfirmingBlock = false
+    @State private var reportTarget: SelectReportTarget?
     
     var body: some View {
         ScrollView {
@@ -21,8 +24,9 @@ struct SelectRoomDetailsScreen: View {
                 actions
                 list
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s16)
+            .padding(.horizontal, Spacing.s20)
+            .padding(.top, Spacing.s8)
+            .padding(.bottom, Spacing.s16)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
@@ -34,6 +38,19 @@ struct SelectRoomDetailsScreen: View {
             }
         } message: { item in
             Text(item.description)
+        }
+        .selectBottomSheet(isPresented: $isConfirmingBlock) {
+            SelectBlockProfileSheet(name: name) {
+                isConfirmingBlock = false
+                context.send(viewAction: .ignoreConfirmed)
+            } onCancel: {
+                isConfirmingBlock = false
+            }
+        }
+        .sheet(item: $reportTarget) { target in
+            if let apiClient = runtime.sessionContext?.apiClient {
+                SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
+            }
         }
         .interactiveQuickLook(item: $context.mediaPreviewItem, allowEditing: false)
     }
@@ -76,9 +93,7 @@ struct SelectRoomDetailsScreen: View {
                         context.send(viewAction: .processTapUnignore)
                     }
                 } else {
-                    SelectActionTile(title: SL10n.actionSelectBlock, icon: .prohibit, kind: .danger) {
-                        context.send(viewAction: .processTapIgnore)
-                    }
+                    SelectActionTile(title: SL10n.actionSelectBlock, icon: .prohibit, kind: .danger) { isConfirmingBlock = true }
                 }
             }
         }
@@ -90,9 +105,10 @@ struct SelectRoomDetailsScreen: View {
             SelectListRow(title: SL10n.screenSelectDmDetailsMedia, icon: .photo, accessory: .chevron) {
                 context.send(viewAction: .processTapMediaEvents)
             }
-            if context.viewState.reportRoomEnabled {
+            // To the Select moderators, not to the homeserver as upstream.
+            if let recipient {
                 SelectListRow(title: SL10n.actionSelectReport, icon: .flag, style: .danger) {
-                    context.send(viewAction: .processTapReport)
+                    reportTarget = SelectReportTarget(targetUserID: recipient.id, name: name)
                 }
             }
         }
@@ -107,7 +123,7 @@ struct SelectRoomDetailsScreen_Previews: PreviewProvider, TestablePreview {
     
     static var previews: some View {
         NavigationStack {
-            SelectRoomDetailsScreen(context: viewModel.context)
+            SelectRoomDetailsScreen(context: viewModel.context, runtime: SelectRuntime())
         }
         .snapshotPreferences(expect: viewModel.context.observe(\.viewState.dmRecipientInfo).map { $0 != nil })
     }

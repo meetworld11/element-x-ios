@@ -55,6 +55,6 @@ final class SecureBackupLogoutConfirmationScreenCoordinator: CoordinatorProtocol
     }
     
     func toPresentable() -> AnyView {
-        AnyView(SecureBackupLogoutConfirmationScreen(context: viewModel.context))
+        AnyView(SecureBackupLogoutConfirmationScreen(context: viewModel.context).screenOverridable())
     }
 }

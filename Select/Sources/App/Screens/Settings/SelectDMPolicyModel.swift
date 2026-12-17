@@ -75,6 +75,11 @@ final class SelectDMPolicyModel {
         }
     }
     
+    /// Back to the screen after the alert.
+    func dismissFailure() {
+        hasFailed = false
+    }
+    
     private func matchContacts() async {
         if contactsStore.access != .authorized {
             guard await contactsStore.requestAccess() else { return }

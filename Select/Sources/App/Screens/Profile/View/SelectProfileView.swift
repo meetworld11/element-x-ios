@@ -38,7 +38,9 @@ struct SelectProfileView: View {
                     actions
                 }
             }
-            .padding(Spacing.s16)
+            .padding(.horizontal, Spacing.s20)
+            .padding(.top, Spacing.s8)
+            .padding(.bottom, Spacing.s16)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
@@ -49,7 +51,7 @@ struct SelectProfileView: View {
             }
         }
         .selectBottomSheet(isPresented: $isConfirmingBlock) {
-            SelectBlockProfileSheet {
+            SelectBlockProfileSheet(name: name) {
                 isConfirmingBlock = false
                 onBlock()
             } onCancel: {
@@ -66,7 +68,7 @@ struct SelectProfileView: View {
         HStack(spacing: Spacing.s12) {
             SelectIconView(.prohibit, size: 20, relativeTo: .subheadline)
             Text(SL10n.screenSelectProfileBlockedBanner)
-                .font(.select.bodySecondary)
+                .font(.select.bodySecondaryMedium)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(.select.danger)
@@ -85,18 +87,19 @@ struct SelectProfileView: View {
                     .foregroundStyle(.select.textPrimary)
                     .accessibilityIdentifier(SelectA11yIdentifiers.profilePhone)
                 SelectRoleBadge(role: profile.role.badge, isNeutral: true)
-                    .padding(.top, Spacing.s8)
+                    .padding(.top, Spacing.s6)
             }
         }
     }
     
     private var actions: some View {
-        VStack(alignment: .leading, spacing: Spacing.s24) {
+        VStack(alignment: .leading, spacing: Spacing.s32) {
             SelectButtonRow {
-                SelectActionTile(title: SL10n.actionSelectWrite, icon: .chatCircleText, kind: .prominent) { writePrivately() }
+                // Grey for a blocked person (1:3720), the pale accent for one who limits messages (2041:248).
+                SelectActionTile(title: SL10n.actionSelectWrite, icon: .chatCircleTextFill, kind: isBlocked == true ? .regular : .prominent) { writePrivately() }
                     .disabled(profile?.canMessage == false || isBlocked == true)
                 SelectActionTile(title: SL10n.actionSelectReport, icon: .flag) {
-                    reportTarget = SelectReportTarget(targetUserID: userID)
+                    reportTarget = SelectReportTarget(targetUserID: userID, name: name)
                 }
                 if let isBlocked {
                     if isBlocked {
@@ -108,7 +111,7 @@ struct SelectProfileView: View {
             }
             if profile?.canMessage == false {
                 Text(SL10n.screenSelectProfileMessagesRestricted)
-                    .font(.select.caption)
+                    .font(.select.captionMedium)
                     .foregroundStyle(.select.textSecondary)
                     .padding(.horizontal, Spacing.s4)
             }
@@ -141,32 +144,37 @@ struct SelectPersonHeader<Details: View>: View {
     @ViewBuilder let details: Details
     
     var body: some View {
-        VStack(spacing: Spacing.s4) {
+        VStack(spacing: Spacing.s6) {
             SelectRemoteImage(url: avatarURL, name: name, mediaProvider: mediaProvider, width: 128, height: 128)
-                .padding(.bottom, Spacing.s12)
+                .padding(.bottom, Spacing.s10)
             SelectScreenTitle(title: name)
-            details
-                .font(.select.bodySecondary)
+            VStack(spacing: Spacing.s8) {
+                details
+                    .font(.select.bodySecondary)
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
     }
 }
 
-/// Confirms blocking someone (Figma «Профиль: подтверждение блокировки» 1:3781).
+/// Confirms blocking someone (Figma «Профиль: подтверждение блокировки» 1:3781). Promises only what Matrix does: it hides
+/// the person's messages.
 struct SelectBlockProfileSheet: View {
+    let name: String
     let onBlock: () -> Void
     let onCancel: () -> Void
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectProfileBlockTitle, message: SL10n.screenSelectProfileBlockMessage) {
+        SelectBottomSheet(title: SL10n.screenSelectProfileBlockTitle(name), message: SL10n.screenSelectProfileBlockMessage, isCentered: true) {
             VStack(spacing: Spacing.s8) {
                 Button(SL10n.actionSelectBlock, action: onBlock)
-                    .buttonStyle(.select(.danger, fillsWidth: true))
+                    .buttonStyle(.select(.danger, size: .medium, fillsWidth: true))
                     .accessibilityIdentifier(SelectA11yIdentifiers.profileBlockConfirm)
                 Button(SL10n.actionSelectCancel, action: onCancel)
-                    .buttonStyle(.select(.secondary, fillsWidth: true))
+                    .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
             }
+            .padding(.top, Spacing.s8)
         }
     }
 }
@@ -181,7 +189,7 @@ struct SelectProfileView_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("Messages restricted")
         screen(canMessage: true, role: .model, isBlocked: true)
             .previewDisplayName("Blocked")
-        SelectBlockProfileSheet(onBlock: { }, onCancel: { })
+        SelectBlockProfileSheet(name: "Ольга Соколова", onBlock: { }, onCancel: { })
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Block")
     }

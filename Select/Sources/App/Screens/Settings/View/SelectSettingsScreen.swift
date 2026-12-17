@@ -6,12 +6,14 @@
 
 import SwiftUI
 
-/// The Select settings (Figma «Настройки» 1:1589): profile, privacy, requests, notifications, security, blocked users,
-/// signing out and deleting the account. No upstream account deactivation (AC-C20).
+/// The Select settings (Figma «Настройки» 1:1589): profile, privacy, notifications, security, the terms, signing out and
+/// deleting the account. No upstream account deactivation (AC-C20). Figma has no «Мои запросы» and «О приложении».
 struct SelectSettingsScreen: View {
+    @Environment(\.openURL) private var openURL
     @Bindable var context: SettingsScreenViewModel.Context
     let runtime: SelectRuntime
-    let contactsStore: SelectContactsStoreProtocol
+    let termsURL: URL
+    var deletedAccount = SelectDeletedAccount()
     
     /// The backend profile before it loads, for previews.
     var initialProfile: SelectProfile?
@@ -20,8 +22,6 @@ struct SelectSettingsScreen: View {
     @State private var sheet: Sheet?
     
     enum Sheet: Identifiable {
-        case dmPolicy
-        case myRequests
         case deleteAccount
         
         var id: Self {
@@ -30,51 +30,45 @@ struct SelectSettingsScreen: View {
     }
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: Spacing.s20) {
-                profile
-                VStack(spacing: 0) {
-                    row(SL10n.screenSelectSettingsDmPolicy, icon: .handPalm, identifier: SelectA11yIdentifiers.settingsDMPolicy) { sheet = .dmPolicy }
-                    row(SL10n.screenSelectMyRequestsTitle, icon: .userPlus) { sheet = .myRequests }
-                    row(SL10n.screenSelectSettingsNotifications, icon: .bell) { context.send(viewAction: .notifications) }
-                    row(SL10n.screenSelectSettingsSecurity, icon: .shieldCheck, detail: SL10n.screenSelectSettingsSecurityDetails) { context.send(viewAction: .secureBackup) }
-                    row(SL10n.screenSelectSettingsBlocked, icon: .prohibit) { context.send(viewAction: .moderationAndSafety) }
-                }
-                .selectCard()
-                row(SL10n.screenSelectSettingsAbout, icon: .fileText) { context.send(viewAction: .about) }
+        VStack(alignment: .leading, spacing: 0) {
+            SelectScreenTitle(title: SL10n.screenSelectTabSettings, font: .select.titleLarge)
+                .padding(.horizontal, Spacing.s16)
+                .padding(.bottom, Spacing.s12)
+            ScrollView {
+                VStack(spacing: Spacing.s20) {
+                    profile
+                    VStack(spacing: 0) {
+                        row(SL10n.screenSelectSettingsPrivacy, icon: .handPalm, identifier: SelectA11yIdentifiers.settingsDMPolicy) { context.send(viewAction: .moderationAndSafety) }
+                        row(SL10n.screenSelectSettingsNotifications, icon: .bell) { context.send(viewAction: .notifications) }
+                        row(SL10n.screenSelectSettingsSecurity, icon: .shieldCheck, detail: SL10n.screenSelectSettingsSecurityDetails) { context.send(viewAction: .secureBackup) }
+                    }
                     .selectCard()
-                dangerRow(SL10n.actionSelectSignOut, identifier: SelectA11yIdentifiers.settingsLogout) { context.send(viewAction: .logout) }
-                dangerRow(SL10n.actionSelectDeleteAccount, identifier: SelectA11yIdentifiers.settingsDeleteAccount) { sheet = .deleteAccount }
+                    VStack(spacing: 0) {
+                        row(SL10n.screenSelectMyRequestsTitle, icon: .userPlus, identifier: SelectA11yIdentifiers.myRequests) { runtime.openMyRequests?() }
+                        row(SL10n.actionSelectTerms, icon: .fileText) { openURL(termsURL) }
+                        row(SL10n.screenSelectSettingsAbout, icon: .info) { context.send(viewAction: .about) }
+                    }
+                    .selectCard()
+                    dangerRow(SL10n.actionSelectSignOut, identifier: SelectA11yIdentifiers.settingsLogout) { context.send(viewAction: .logout) }
+                    dangerRow(SL10n.actionSelectDeleteAccount, identifier: SelectA11yIdentifiers.settingsDeleteAccount) { sheet = .deleteAccount }
+                }
+                .padding(.horizontal, Spacing.s16)
+                .padding(.vertical, Spacing.s8)
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s8)
         }
         .background(Color.select.bgSecondary.ignoresSafeArea())
+        // Only for the back button of the sections: the title on the screen is the one above.
         .navigationTitle(SL10n.screenSelectTabSettings)
-        .navigationBarTitleDisplayMode(.large)
+        .toolbar(.hidden, for: .navigationBar)
         .task { await loadProfile() }
         .sheet(item: $sheet) { sheet in
             if let session = runtime.sessionContext {
                 switch sheet {
-                case .dmPolicy:
-                    SelectDMPolicyScreen(model: SelectDMPolicyModel(apiClient: session.apiClient, contactsStore: contactsStore, userID: session.userID))
-                case .myRequests:
-                    NavigationStack {
-                        SelectMyRequestsScreen(apiClient: session.apiClient, mediaProvider: session.mediaProvider) { group in
-                            self.sheet = nil
-                            runtime.knownGroups[group.roomID] = group
-                            runtime.openRoute?(.room(roomID: group.roomID, via: []))
-                        }
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                SelectHeaderButton(title: SL10n.actionSelectDone) { self.sheet = nil }
-                            }
-                        }
-                    }
                 case .deleteAccount:
                     SelectDeleteAccountScreen(apiClient: session.apiClient, userID: session.userID) {
                         self.sheet = nil
-                        // The token is gone with the account: sign out locally.
+                        // The token is gone with the account: sign out locally, without the questions of «Выйти».
+                        deletedAccount.userID = session.userID
                         context.send(viewAction: .logout)
                     }
                 }
@@ -88,7 +82,7 @@ struct SelectSettingsScreen: View {
                 SelectRemoteImage(url: context.viewState.userProfile.avatarURL,
                                   name: context.viewState.userProfile.displayName ?? context.viewState.userProfile.id,
                                   mediaProvider: context.mediaProvider, width: 64, height: 64)
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: Spacing.s4) {
                     Text(context.viewState.userProfile.displayName ?? context.viewState.userProfile.id)
                         .font(.select.bodyEmphasis)
                         .foregroundStyle(.select.textPrimary)
@@ -131,7 +125,7 @@ struct SelectSettingsScreen: View {
     private func dangerRow(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.select.body)
+                .font(.select.bodyMedium)
                 .foregroundStyle(.select.danger)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .selectCard()
@@ -139,42 +133,6 @@ struct SelectSettingsScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
-    }
-}
-
-/// «Кто может писать мне» (Figma «Приватность» 1:1655). The contact sync and «Кто может найти меня» aren't in v1.
-struct SelectDMPolicyScreen: View {
-    @Environment(\.dismiss) private var dismiss
-    /// The sheet's own: the settings make a new one on each of their updates.
-    @State var model: SelectDMPolicyModel
-    
-    var body: some View {
-        NavigationStack {
-            SelectNestedScreen(title: SL10n.screenSelectSettingsDmPolicy) {
-                VStack(spacing: 0) {
-                    option(.everyone, title: SL10n.screenSelectDmPolicyEveryone)
-                    option(.sharedGroups, title: SL10n.screenSelectDmPolicySharedGroups)
-                    option(.contacts, title: SL10n.screenSelectDmPolicyContacts)
-                }
-                .selectCard()
-                Text(SL10n.screenSelectDmPolicyFootnote)
-                    .font(.select.caption)
-                    .foregroundStyle(.select.textSecondary)
-                    .padding(.horizontal, Spacing.s4)
-            }
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    SelectHeaderButton(title: SL10n.actionSelectDone) { dismiss() }
-                }
-            }
-            .task { await model.load() }
-        }
-    }
-    
-    private func option(_ policy: SelectDMPolicy, title: String) -> some View {
-        SelectListRow(title: title, accessory: .radio(isSelected: model.policy == policy)) {
-            Task { await model.select(policy) }
-        }
     }
 }
 
@@ -269,24 +227,8 @@ struct SelectSettingsScreen_Previews: PreviewProvider, TestablePreview {
     
     static var previews: some View {
         NavigationStack {
-            SelectSettingsScreen(context: viewModel.context, runtime: runtime, contactsStore: SelectFixedContactsStore(access: .authorized), initialProfile: profile)
+            SelectSettingsScreen(context: viewModel.context, runtime: runtime, termsURL: SelectLinks(serverName: "select.test").terms, initialProfile: profile)
         }
         .snapshotPreferences(expect: viewModel.context.observe(\.viewState.userProfile).map { $0.displayName != nil })
-    }
-}
-
-struct SelectDMPolicyScreen_Previews: PreviewProvider, TestablePreview {
-    static let apiClient: SelectAPIClientMock = {
-        let apiClient = SelectAPIClientMock(.existingUser)
-        apiClient.dmPolicyReturnValue = .success(.sharedGroups)
-        return apiClient
-    }()
-    
-    static var previews: some View {
-        SelectDMPolicyScreen(model: SelectDMPolicyModel(apiClient: apiClient,
-                                                        contactsStore: SelectFixedContactsStore(access: .authorized),
-                                                        userID: "@alice:select.test",
-                                                        userDefaults: UserDefaults(suiteName: "previews") ?? .standard,
-                                                        policy: .sharedGroups))
     }
 }
