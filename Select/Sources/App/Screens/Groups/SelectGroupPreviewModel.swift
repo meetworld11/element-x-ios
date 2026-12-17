@@ -13,25 +13,28 @@ import Observation
 final class SelectGroupPreviewModel {
     /// How long a join or request gets to change the screen before the backend is asked why not.
     static let actionTimeout: Duration = .seconds(3)
+    /// How often a waiting request is asked about.
+    static let answerInterval: Duration = .seconds(5)
     
     private(set) var group: SelectGroup?
     private(set) var summary: SelectGroupSummary
-    /// The nick of the group's admin, once their profile loads.
+    /// The nick of the group's admin, loaded when they have no name.
     private(set) var adminNick: String?
     
     @ObservationIgnored private let apiClient: SelectAPIClientProtocol
+    @ObservationIgnored private let userProfiles: SelectUserProfiles
     @ObservationIgnored private let now: () -> Date
     
-    /// `group` and `adminNick` are what shows before `load()`, for previews.
+    /// `group` is what shows before `load()`, for previews.
     init(summary: SelectGroupSummary,
          apiClient: SelectAPIClientProtocol,
+         userProfiles: SelectUserProfiles = .init(),
          group: SelectGroup? = nil,
-         adminNick: String? = nil,
          now: @escaping () -> Date = { .now }) {
         self.summary = summary
         self.apiClient = apiClient
+        self.userProfiles = userProfiles
         self.group = group
-        self.adminNick = adminNick
         self.now = now
     }
     
@@ -67,32 +70,67 @@ final class SelectGroupPreviewModel {
         group?.reason
     }
     
+    /// The admin's name, else «@nick»; `nil` until either loads.
+    var adminName: String? {
+        group?.adminUserID.flatMap(userProfiles.name(of:)) ?? adminNick.map { "@\($0)" }
+    }
+    
+    var adminAvatarURL: URL? {
+        group?.adminUserID.flatMap(userProfiles.avatarURL(of:))
+    }
+    
     /// Requests and joins wait for `rejoinAllowedAt` after a rejection or a removal (AC-C18).
     var isBlocked: Bool {
         SelectGroupRejoin.isBlocked(until: group?.rejoinAllowedAt, now: now())
     }
     
-    /// «Снова можно после …» while blocked.
+    /// «Отклонён · повторно после …» while blocked.
     var rejoinText: String? {
         guard isBlocked, let rejoinAllowedAt = group?.rejoinAllowedAt else { return nil }
-        return SelectGroupRejoin.againText(rejoinAllowedAt)
+        return SelectGroupRejoin.blockedText(until: rejoinAllowedAt, status: myStatus)
     }
     
     func load() async {
         switch await apiClient.group(id: summary.groupID) {
         case .success(let group):
-            self.group = group
+            // The same answer, e.g. to a waiting request, doesn't draw the screen again.
+            if self.group != group {
+                self.group = group
+            }
             await loadAdmin(of: group)
         case .failure(let error):
             MXLog.error("Failed loading the group \(summary.groupID): \(error)")
         }
     }
     
-    /// The group shows without its admin's nick until this answers, and when it can't.
+    /// The group shows without its admin until this answers, and when it can't.
     private func loadAdmin(of group: SelectGroup) async {
-        guard adminNick == nil, let adminUserID = group.adminUserID,
+        guard let adminUserID = group.adminUserID else { return }
+        await userProfiles.load([adminUserID])
+        guard userProfiles.name(of: adminUserID) == nil, adminNick == nil,
               case let .success(profile) = await apiClient.profile(userID: adminUserID) else { return }
         adminNick = profile.nick
+    }
+    
+    /// Asks the backend again when the membership changes under the open screen, e.g. the admin declines the request.
+    func membershipDidChange(to mode: JoinRoomScreenMode) async {
+        await load()
+        // The backend hears of the change from the homeserver, maybe a moment after the app.
+        if myStatus == .knocked, mode != .knocked {
+            try? await Task.sleep(for: Self.actionTimeout)
+            guard !Task.isCancelled else { return }
+            await load()
+        }
+    }
+    
+    /// Asks for the answer to a waiting request until it's refused or the task is cancelled: a refused room leaves the room list,
+    /// so the upstream view model stays at `.knocked`. Back in the app the pause is over, and it asks at once.
+    func waitForAnswer(interval: Duration = answerInterval) async {
+        while !isBlocked {
+            try? await Task.sleep(for: interval)
+            guard !Task.isCancelled else { return }
+            await load()
+        }
     }
     
     /// Asks the backend again when a join or request didn't get anywhere: the upstream view model drops the

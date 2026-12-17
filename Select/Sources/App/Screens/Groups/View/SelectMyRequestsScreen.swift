@@ -9,6 +9,8 @@ import SwiftUI
 /// The user's requests to join closed groups (Figma «Мои запросы» 2004:208, `GET /me/requests`): the ones waiting
 /// for an answer, then the answered ones with the reason and when asking again is possible.
 struct SelectMyRequestsScreen: View {
+    /// Where the screen was opened from, next to the back button.
+    let parentTitle: String
     let apiClient: SelectAPIClientProtocol
     var mediaProvider: MediaProviderProtocol?
     var now = Date.now
@@ -21,7 +23,7 @@ struct SelectMyRequestsScreen: View {
     @State private var hasFailed = false
     
     var body: some View {
-        SelectNestedScreen(title: SL10n.screenSelectMyRequestsTitle) {
+        SelectNestedScreen(parentTitle: parentTitle, title: SL10n.screenSelectMyRequestsTitle) {
             if let requests {
                 if requests.isEmpty {
                     SelectEmptyState(icon: .userPlus, title: SL10n.screenSelectMyRequestsEmptyTitle, message: SL10n.screenSelectMyRequestsEmptyMessage)
@@ -51,7 +53,7 @@ struct SelectMyRequestsScreen: View {
     private func section(_ title: String, requests: [SelectJoinRequest]) -> some View {
         if !requests.isEmpty {
             SelectSectionHeader(title: title)
-                .padding(.top, Spacing.s4)
+                .padding(.vertical, Spacing.s4)
             SelectCardRows(data: requests, id: \.group.groupID, row: row)
         }
     }
@@ -119,9 +121,9 @@ enum SelectGroupRejoin {
         rejoinAllowedAt.map { $0 > now } ?? false
     }
     
-    /// «Снова можно после 15 дек., 13:00».
-    static func againText(_ rejoinAllowedAt: Date) -> String {
-        SL10n.screenSelectGroupRejoinAfter(formatted(rejoinAllowedAt))
+    /// «Отклонён · повторно после 15 дек., 13:00»; without a rejection, e.g. after a removal, «Снова можно после …».
+    static func blockedText(until rejoinAllowedAt: Date, status: SelectMyGroupStatus) -> String {
+        status == .rejected ? SL10n.screenSelectGroupRejectedUntil(formatted(rejoinAllowedAt)) : SL10n.screenSelectGroupRejoinAfter(formatted(rejoinAllowedAt))
     }
     
     /// The status at the end of a request's row: «Ждёт ответа», «Отклонён до 15 дек., 13:00».
@@ -169,7 +171,8 @@ struct SelectMyRequestsScreen_Previews: PreviewProvider, TestablePreview {
         let apiClient = SelectAPIClientMock(.existingUser)
         apiClient.myRequestsReturnValue = .success(requests)
         return NavigationStack {
-            SelectMyRequestsScreen(apiClient: apiClient, mediaProvider: MediaProviderMock(.init()), now: now, initialRequests: requests) { _ in }
+            SelectMyRequestsScreen(parentTitle: SL10n.screenSelectTabSettings, apiClient: apiClient, mediaProvider: MediaProviderMock(.init()), now: now,
+                                   initialRequests: requests) { _ in }
         }
     }
     

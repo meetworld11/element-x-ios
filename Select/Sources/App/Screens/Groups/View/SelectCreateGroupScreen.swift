@@ -24,7 +24,7 @@ struct SelectCreateGroupScreen: View {
                 details
                 kindPicker
             }
-            .padding(Spacing.s16)
+            .padding([.horizontal, .bottom], Spacing.s16)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .selectBottomBar {
@@ -43,7 +43,14 @@ struct SelectCreateGroupScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                SelectHeaderButton(title: SL10n.actionSelectCancel, action: onCancel)
+                SelectHeaderButton(title: SL10n.actionSelectCancel, font: .select.body, action: onCancel)
+            }
+            // The system title is black.
+            ToolbarItem(placement: .principal) {
+                Text(SL10n.screenSelectCreateGroupTitle)
+                    .font(.select.bodyEmphasis)
+                    .foregroundStyle(.select.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
             }
         }
         .onChange(of: cities.selectedCityID, initial: true) { _, cityID in
@@ -73,16 +80,19 @@ struct SelectCreateGroupScreen: View {
                     cover
                         .resizable()
                         .scaledToFill()
+                        .frame(width: 140, height: 144)
                 } else {
                     VStack(spacing: Spacing.s4) {
-                        SelectIconView(.photo, size: 28)
+                        SelectIconView(.photoSquare, size: 28)
                         Text(SL10n.screenSelectCreateGroupCover)
-                            .font(.select.caption)
+                            .font(.select.captionMedium)
                     }
                     .foregroundStyle(.select.accent)
+                    .padding(.horizontal, Spacing.s12)
+                    // Wider with a large text.
+                    .frame(minWidth: 140, minHeight: 144)
                 }
             }
-            .frame(width: 140, height: 144)
             .background(Color.select.accent.opacity(0.05))
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay {
@@ -95,15 +105,8 @@ struct SelectCreateGroupScreen: View {
     
     private var details: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Spacing.s12) {
-                Text(SL10n.screenSelectCreateGroupName)
-                    .foregroundStyle(.select.textPrimary)
-                TextField(SL10n.screenSelectCreateGroupName, text: $model.name, prompt: placeholder(SL10n.screenSelectCreateGroupNamePlaceholder))
-                    .foregroundStyle(.select.textPrimary)
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier(SelectA11yIdentifiers.createGroupName)
-            }
-            .formRow()
+            SelectGroupNameRow(name: $model.name)
+                .formRow()
             SelectDivider()
             Menu {
                 ForEach(cities.sections(matching: "").flatMap(\.cities), id: \.id) { city in
@@ -129,9 +132,9 @@ struct SelectCreateGroupScreen: View {
                     .foregroundStyle(.select.textPrimary)
                     .accessibilityHidden(true)
                 TextField(SL10n.screenSelectCreateGroupDescription, text: $model.description,
-                          prompt: placeholder(SL10n.screenSelectCreateGroupDescriptionPlaceholder), axis: .vertical)
+                          prompt: Text(SL10n.screenSelectCreateGroupDescriptionPlaceholder).foregroundStyle(.select.textSecondary), axis: .vertical)
                     .font(.select.bodySecondary)
-                    .foregroundStyle(.select.textPrimary)
+                    .foregroundStyle(.select.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .formRow()
@@ -141,10 +144,6 @@ struct SelectCreateGroupScreen: View {
         .selectCard()
     }
     
-    private func placeholder(_ text: String) -> Text {
-        Text(text).foregroundStyle(.select.textSecondary)
-    }
-    
     private var kindPicker: some View {
         VStack(alignment: .leading, spacing: Spacing.s8) {
             Text(SL10n.screenSelectCreateGroupKind)
@@ -152,7 +151,8 @@ struct SelectCreateGroupScreen: View {
                 .foregroundStyle(.select.textPrimary)
             SelectSegmentedControl(segments: [.init(value: SelectGroupKind.open, title: SL10n.screenSelectGroupKindOpen),
                                               .init(value: .closed, title: SL10n.screenSelectGroupKindClosedTitle)],
-                                   selection: $model.kind)
+                                   selection: $model.kind,
+                                   segmentHeight: 36)
             Text(model.kind == .open ? SL10n.screenSelectCreateGroupKindOpenHint : SL10n.screenSelectCreateGroupKindClosedHint)
                 .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
@@ -160,6 +160,26 @@ struct SelectCreateGroupScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .formRow()
         .selectCard()
+    }
+}
+
+/// The name with its title on the left, above the field at the accessibility sizes.
+private struct SelectGroupNameRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Binding var name: String
+    
+    var body: some View {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        layout {
+            Text(SL10n.screenSelectCreateGroupName)
+                .foregroundStyle(.select.textPrimary)
+            TextField(SL10n.screenSelectCreateGroupName, text: $name,
+                      prompt: Text(SL10n.screenSelectCreateGroupNamePlaceholder).foregroundStyle(.select.textSecondary))
+                .foregroundStyle(.select.textSecondary)
+                .multilineTextAlignment(isStacked ? .leading : .trailing)
+                .accessibilityIdentifier(SelectA11yIdentifiers.createGroupName)
+        }
     }
 }
 

@@ -9,39 +9,43 @@ import SwiftUI
 /// The root of the «Группы» tab (Figma «Каталог групп»): the city chip, the search and the group cards.
 ///
 /// A card opens its group's room: the upstream flow shows the group before joining (our `JoinRoomScreen`)
-/// or the chat. «Вступить» on an open group's card joins on the way.
+/// or the chat. «Вступить» on an open group's card joins on the way. The user's requests are in the settings.
 struct SelectGroupsCatalogScreen: View {
     let runtime: SelectRuntime
     @State var catalog: SelectGroupsCatalogModel
     @State var cities: SelectCitiesModel
     var onCreateGroup: (() -> Void)?
-    var onMyRequests: () -> Void
     
     @State private var isPickingCity = false
     
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: Spacing.s12) {
-                filters
-                content
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                LazyVStack(spacing: Spacing.s12) {
+                    filters
+                        .padding(.bottom, Spacing.s4)
+                    content
+                }
+                .padding(.horizontal, Spacing.s16)
+                .padding(.bottom, Spacing.s16)
             }
-            .padding(.horizontal, Spacing.s16)
-            .padding(.bottom, Spacing.s16)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
+        // Only for the back button of the next screen: the title on the screen is the header.
         .navigationTitle(SL10n.screenSelectTabGroups)
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar { toolbar }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $isPickingCity) {
             SelectCityPickerSheet(model: cities)
         }
-        .task(id: TaskID(cityID: cities.selectedCityID, query: catalog.query)) {
+        .task(id: TaskID(cityID: cities.filterCityID, isReady: cities.isFilterReady, query: catalog.query)) {
+            guard cities.isFilterReady else { return }
             // The search waits for the typing to pause.
             if !catalog.query.isEmpty {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
             }
-            await catalog.reload(cityID: cities.selectedCityID)
+            await catalog.reload(cityID: cities.filterCityID)
         }
         .task {
             await cities.load()
@@ -53,30 +57,25 @@ struct SelectGroupsCatalogScreen: View {
     
     private struct TaskID: Equatable {
         let cityID: String?
+        let isReady: Bool
         let query: String
     }
     
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button(SL10n.screenSelectMyRequestsTitle, action: onMyRequests)
-                .accessibilityIdentifier(SelectA11yIdentifiers.myRequests)
-        }
+    @ViewBuilder
+    private var header: some View {
         if let onCreateGroup {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(action: onCreateGroup) {
-                    SelectIconView(.plusCircle, size: 24)
-                }
-                .accessibilityLabel(SL10n.actionSelectCreateGroup)
+            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabGroups,
+                                                   action: .init(icon: .plusCircle, label: SL10n.actionSelectCreateGroup, perform: onCreateGroup)))
                 .accessibilityIdentifier(SelectA11yIdentifiers.createGroup)
-            }
+        } else {
+            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabGroups, action: nil))
         }
     }
     
     private var filters: some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             Button { isPickingCity = true } label: {
-                HStack(spacing: Spacing.s4) {
+                HStack(spacing: Spacing.s6) {
                     Text(cities.selectedCityName)
                         .font(.select.bodySecondaryEmphasis)
                     SelectIconView(.caretDown, size: 16)
@@ -119,7 +118,7 @@ struct SelectGroupsCatalogScreen: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { open(group, joining: false) }
-                    .task { await catalog.loadMore(after: group, cityID: cities.selectedCityID) }
+                    .task { await catalog.loadMore(after: group, cityID: cities.filterCityID) }
                 }
             }
         }
@@ -128,9 +127,9 @@ struct SelectGroupsCatalogScreen: View {
     @ViewBuilder
     private var emptyState: some View {
         if !catalog.query.isEmpty {
-            SelectEmptyState(icon: .magnifyingGlass, title: SL10n.screenSelectGroupsNotFoundTitle, message: SL10n.screenSelectGroupsNotFoundMessage)
-        } else if cities.selectedCityID != nil {
-            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyCityTitle)
+            SelectEmptyState(icon: .magnifyingGlass, title: SL10n.screenSelectGroupsNotFoundTitle, message: SL10n.screenSelectGroupsNotFoundMessage, tone: .neutral)
+        } else if cities.filterCityID != nil {
+            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyCityTitle, titleFont: .select.bodyEmphasis)
         } else {
             SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyTitle, message: SL10n.screenSelectGroupsEmptyMessage)
         }
@@ -169,7 +168,7 @@ struct SelectGroupsCatalogScreen_Previews: PreviewProvider, TestablePreview {
             SelectGroupsCatalogScreen(runtime: runtime,
                                       catalog: SelectGroupsCatalogModel(apiClient: apiClient, page: .init(cityID: "moscow", query: query, groups: groups)),
                                       cities: SelectGroupFixtures.citiesModel(apiClient: apiClient, selectedCityID: "moscow"),
-                                      onCreateGroup: onCreateGroup) { }
+                                      onCreateGroup: onCreateGroup)
         }
     }
 }

@@ -6,15 +6,14 @@
 
 import SwiftUI
 
-/// The «Группы» tab: the catalogue, with «Мои запросы» pushed and the new group as a sheet.
+/// The «Группы» and «Мои группы» tabs: the catalogue and the admin's groups, with the new group over them.
 @MainActor
 enum SelectGroupsTab {
     static func makeRoot(runtime: SelectRuntime, context: SelectSessionContext) -> NavigationStackCoordinator {
         let stack = NavigationStackCoordinator()
         let createGroup: (() -> Void)? = if canCreateGroups(context.role.value) {
             { [weak stack] in
-                guard let stack else { return }
-                presentCreateGroup(on: stack, runtime: runtime, context: context)
+                presentCreateGroup(runtime: runtime, context: context) { stack?.setFullScreenCoverCoordinator($0) }
             }
         } else {
             nil
@@ -22,9 +21,7 @@ enum SelectGroupsTab {
         let catalog = SelectGroupsCatalogScreen(runtime: runtime,
                                                 catalog: SelectGroupsCatalogModel(apiClient: context.apiClient),
                                                 cities: SelectCitiesModel(apiClient: context.apiClient, userID: context.userID),
-                                                onCreateGroup: createGroup) { [weak stack] in
-            stack?.push(SelectHostingCoordinator(view: AnyView(myRequests(runtime: runtime, context: context))))
-        }
+                                                onCreateGroup: createGroup)
         stack.setRootCoordinator(SelectHostingCoordinator(view: AnyView(catalog)))
         return stack
     }
@@ -34,40 +31,49 @@ enum SelectGroupsTab {
         role == .admin || role == .superuser
     }
     
-    private static func myRequests(runtime: SelectRuntime, context: SelectSessionContext) -> some View {
-        SelectMyRequestsScreen(apiClient: context.apiClient, mediaProvider: context.mediaProvider) { group in
-            runtime.knownGroups[group.roomID] = group
-            runtime.openRoute?(.room(roomID: group.roomID, via: []))
-        }
-    }
-    
-    /// The admin's «Мои группы» tab: a group opens its management through the room details route.
+    /// The admin's «Мои группы» tab: a group opens its management through the room details route, its requests are pushed.
     static func makeMyGroupsRoot(runtime: SelectRuntime, context: SelectSessionContext) -> NavigationStackCoordinator {
         let stack = NavigationStackCoordinator()
+        let requests = SelectGroupRequestsModel(groupRooms: context.groupRooms, ownUserID: context.userID)
         let screen = SelectMyGroupsScreen(apiClient: context.apiClient,
                                           mediaProvider: context.mediaProvider,
+                                          requests: requests,
                                           cities: SelectCitiesModel(apiClient: context.apiClient, userID: context.userID, persistsSelection: false)) { group in
             runtime.knownGroups[group.roomID] = group
             runtime.openRoute?(.roomDetails(roomID: group.roomID))
+        } onOpenRequests: { [weak stack] group in
+            requests.selectedGroupID = group.groupID
+            stack?.push(SelectHostingCoordinator(view: AnyView(SelectGroupRequestsScreen(model: requests, mediaProvider: context.mediaProvider))))
         } onCreateGroup: { [weak stack] in
-            guard let stack else { return }
-            presentCreateGroup(on: stack, runtime: runtime, context: context)
+            presentCreateGroup(runtime: runtime, context: context) { stack?.setFullScreenCoverCoordinator($0) }
         }
         stack.setRootCoordinator(SelectHostingCoordinator(view: AnyView(screen)))
         return stack
     }
     
-    private static func presentCreateGroup(on stack: NavigationStackCoordinator, runtime: SelectRuntime, context: SelectSessionContext) {
-        let sheet = NavigationStackCoordinator()
+    /// «Мои запросы», pushed on the settings: a request opens its group.
+    static func makeMyRequests(runtime: SelectRuntime, context: SelectSessionContext) -> SelectHostingCoordinator {
+        let screen = SelectMyRequestsScreen(parentTitle: SL10n.screenSelectTabSettings,
+                                            apiClient: context.apiClient,
+                                            mediaProvider: context.mediaProvider) { group in
+            runtime.knownGroups[group.roomID] = group
+            runtime.openRoute?(.room(roomID: group.roomID, via: []))
+        }
+        return SelectHostingCoordinator(view: AnyView(screen))
+    }
+    
+    /// The new group in a full screen cover of the tab, which `setCover` sets and removes; once created, its chat opens.
+    static func presentCreateGroup(runtime: SelectRuntime, context: SelectSessionContext, setCover: @escaping (NavigationStackCoordinator?) -> Void) {
+        let cover = NavigationStackCoordinator()
         let model = SelectCreateGroupModel(apiClient: context.apiClient, groupRooms: context.groupRooms)
         let screen = SelectCreateGroupScreen(model: model,
                                              cities: SelectCitiesModel(apiClient: context.apiClient, userID: context.userID, persistsSelection: false),
-                                             onCancel: { [weak stack] in stack?.setSheetCoordinator(nil) },
-                                             onCreated: { [weak stack] roomID in
-                                                 stack?.setSheetCoordinator(nil)
+                                             onCancel: { setCover(nil) },
+                                             onCreated: { roomID in
+                                                 setCover(nil)
                                                  runtime.openRoute?(.room(roomID: roomID, via: []))
                                              })
-        sheet.setRootCoordinator(SelectHostingCoordinator(view: AnyView(screen)))
-        stack.setSheetCoordinator(sheet)
+        cover.setRootCoordinator(SelectHostingCoordinator(view: AnyView(screen)))
+        setCover(cover)
     }
 }
