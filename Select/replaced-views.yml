@@ -38,6 +38,10 @@ views:
     upstream:
       - ElementX/Sources/Screens/StartChatScreen/View
     replacement: Select/Sources/App/Screens/StartChatScreen/View/SelectStartChatScreen.swift
+  - type: EncryptionResetScreen
+    upstream:
+      - ElementX/Sources/Screens/EncryptionReset/EncryptionResetScreen/View
+    replacement: Select/Sources/App/Screens/EncryptionResetScreen/View/SelectEncryptionResetScreen.swift
   - type: EncryptionResetPasswordScreen
     upstream:
       - ElementX/Sources/Screens/EncryptionReset/EncryptionResetPasswordScreen/View
@@ -62,3 +66,23 @@ views:
     upstream:
       - ElementX/Sources/Screens/Settings/SettingsScreen/View
     replacement: Select/Sources/App/Screens/Settings/View/SelectSettingsScreen.swift
+  - type: ModerationAndSafetySettingsScreen
+    upstream:
+      - ElementX/Sources/Screens/Settings/ModerationAndSafetySettingsScreen/View
+    replacement: Select/Sources/App/Screens/ModerationAndSafetySettingsScreen/View/SelectPrivacyScreen.swift
+  - type: NotificationSettingsScreen
+    upstream:
+      - ElementX/Sources/Screens/Settings/NotificationSettingsScreen/View
+    replacement: Select/Sources/App/Screens/NotificationSettingsScreen/View/SelectNotificationSettingsScreen.swift
+  - type: UserDetailsEditScreen
+    upstream:
+      - ElementX/Sources/Screens/Settings/UserDetailsEditScreen/View
+    replacement: Select/Sources/App/Screens/UserDetailsEditScreen/View/SelectUserDetailsEditScreen.swift
+  - type: SecureBackupLogoutConfirmationScreen
+    upstream:
+      - ElementX/Sources/Screens/SecureBackup/SecureBackupLogoutConfirmationScreen/View
+    replacement: Select/Sources/App/Screens/SecureBackupLogoutConfirmationScreen/View/SelectLogoutScreen.swift
+  - type: MediaUploadPreviewScreen
+    upstream:
+      - ElementX/Sources/Screens/MediaUploadPreviewScreen/View
+    replacement: Select/Sources/App/Screens/MediaUploadPreviewScreen/View/SelectMediaUploadPreviewScreen.swift

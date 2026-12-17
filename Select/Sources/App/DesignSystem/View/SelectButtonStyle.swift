@@ -11,8 +11,10 @@ extension ButtonStyle where Self == SelectButtonStyle {
     static func select(_ kind: SelectButtonStyle.Kind = .primary,
                        size: SelectButtonStyle.Size = .regular,
                        isLoading: Bool = false,
-                       fillsWidth: Bool = false) -> SelectButtonStyle {
-        SelectButtonStyle(kind: kind, size: size, isLoading: isLoading, fillsWidth: fillsWidth)
+                       fillsWidth: Bool = false,
+                       isEmphasized: Bool = false,
+                       horizontalPadding: CGFloat? = nil) -> SelectButtonStyle {
+        SelectButtonStyle(kind: kind, size: size, isLoading: isLoading, fillsWidth: fillsWidth, isEmphasized: isEmphasized, horizontalPadding: horizontalPadding)
     }
 }
 
@@ -46,9 +48,20 @@ struct SelectButtonStyle: ButtonStyle {
     var size = Size.regular
     var isLoading = false
     var fillsWidth = false
+    /// Semibold instead of medium in a button without a background (Figma 1:2461, 1:2495, 1:2775).
+    var isEmphasized = false
+    /// Instead of the padding of the size: 16 pt for «Написать» among the contacts (Figma 1:2916).
+    var horizontalPadding: CGFloat?
     
     func makeBody(configuration: Configuration) -> some View {
-        SelectButtonBody(label: configuration.label, kind: kind, size: size, isPressed: configuration.isPressed, isLoading: isLoading, fillsWidth: fillsWidth)
+        SelectButtonBody(label: configuration.label,
+                         kind: kind,
+                         size: size,
+                         isPressed: configuration.isPressed,
+                         isLoading: isLoading,
+                         fillsWidth: fillsWidth,
+                         isEmphasized: isEmphasized,
+                         horizontalPadding: horizontalPadding)
     }
 }
 
@@ -63,6 +76,8 @@ struct SelectButtonBody<Label: View>: View {
     let isPressed: Bool
     let isLoading: Bool
     var fillsWidth = false
+    var isEmphasized = false
+    var horizontalPadding: CGFloat?
     
     var body: some View {
         HStack(spacing: Spacing.s8) {
@@ -79,7 +94,7 @@ struct SelectButtonBody<Label: View>: View {
         }
         .font(font)
         .foregroundStyle(foreground)
-        .padding(.horizontal, horizontalPadding)
+        .padding(.horizontal, horizontalPadding ?? defaultHorizontalPadding)
         .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.s8 : 0)
         .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: minHeight)
         .background(background, in: shape)
@@ -101,7 +116,7 @@ struct SelectButtonBody<Label: View>: View {
         }
     }
     
-    private var horizontalPadding: CGFloat {
+    private var defaultHorizontalPadding: CGFloat {
         switch size {
         case _ where fillsWidth: Spacing.s12
         case .regular, .medium: Spacing.s24
@@ -115,9 +130,10 @@ struct SelectButtonBody<Label: View>: View {
     }
     
     private var font: Font {
-        switch size {
-        case .regular, .medium: hasBackground ? .select.button : .select.bodyMedium
-        case .compact, .capsule: hasBackground ? .select.bodySecondaryEmphasis : .select.bodySecondaryMedium
+        let isSemibold = hasBackground || isEmphasized
+        return switch size {
+        case .regular, .medium: isSemibold ? .select.button : .select.bodyMedium
+        case .compact, .capsule: isSemibold ? .select.bodySecondaryEmphasis : .select.bodySecondaryMedium
         }
     }
     
@@ -188,6 +204,9 @@ struct SelectButtonStyle_Previews: PreviewProvider, TestablePreview {
             
             Button("Отмена") { }
                 .buttonStyle(.select(.text))
+            
+            Button("Не сейчас") { }
+                .buttonStyle(.select(.text, isEmphasized: true))
             
             Button("Выйти без ключа") { }
                 .buttonStyle(.select(.dangerText))

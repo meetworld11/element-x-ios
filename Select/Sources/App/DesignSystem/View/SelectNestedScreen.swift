@@ -133,12 +133,14 @@ private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {
 /// A text button of a toolbar or a sheet header in the accent, e.g. «Готово», «Отмена».
 struct SelectHeaderButton: View {
     let title: String
+    /// `bodyEmphasis` in «Мои города» (Figma 1:4963), `body` in «Создание группы» (1:1079).
+    var font: Font = .select.bodyMedium
     let action: () -> Void
     
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.select.bodyMedium)
+                .font(font)
                 .foregroundStyle(.select.accent)
         }
     }

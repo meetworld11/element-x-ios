@@ -56,6 +56,8 @@ struct SelectEmptyState: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 320)
+        // All the text, however little height a centred layout offers.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, verticalPadding)
         .accessibilityElement(children: .combine)
     }
@@ -63,23 +65,27 @@ struct SelectEmptyState: View {
 
 extension View {
     /// Centres an empty state in the free part of a scrolling screen, under its title and search.
-    func selectCenteredInScreen() -> some View {
-        modifier(CenteredInScreenModifier())
+    ///
+    /// `heightShare` is the part of the scroll view the state takes: more of it when the title and the search are outside.
+    func selectCenteredInScreen(heightShare: CGFloat = 0.75) -> some View {
+        modifier(CenteredInScreenModifier(heightShare: heightShare))
     }
 }
 
 private struct CenteredInScreenModifier: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let heightShare: CGFloat
     
     func body(content: Content) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
             // As tall as its text: a share of the screen would cut it.
             content
                 .frame(maxWidth: .infinity)
+                .padding(.top, Spacing.s16)
         } else {
             content
                 .frame(maxWidth: .infinity)
-                .containerRelativeFrame(.vertical) { height, _ in height * 0.75 }
+                .containerRelativeFrame(.vertical) { height, _ in height * heightShare }
         }
     }
 }

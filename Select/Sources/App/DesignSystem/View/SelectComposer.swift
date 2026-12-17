@@ -29,6 +29,7 @@ struct SelectComposer: View {
         HStack(alignment: .bottom, spacing: Spacing.s8) {
             Button(action: onAttach) {
                 SelectIconView(.paperclip)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .foregroundStyle(.select.textSecondary)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -70,6 +71,8 @@ struct SelectComposerButton: View {
         case send
         /// An answer (1:5996).
         case sendReply
+        /// Picked files (1:6495).
+        case sendFiles
         /// An edited message (1:6074).
         case saveEdit
     }
@@ -92,22 +95,25 @@ struct SelectComposerButton: View {
     private var icon: SelectIcon {
         switch kind {
         case .record: .microphoneFill
-        case .send: .arrowUp
+        case .send: .arrowUpBold
         case .sendReply: .paperPlaneTiltFill
-        case .saveEdit: .check
+        case .sendFiles: .paperPlaneRightFill
+        case .saveEdit: .checkBold
         }
     }
 }
 
 /// Instead of the composer: why the user can't write here (1:626, 1:770).
 struct SelectComposerNotice: View {
+    @State private var isAboveHomeIndicator = true
+    
     /// In bold before the text.
     var title: String?
     let text: String
     
     var body: some View {
         HStack(spacing: Spacing.s12) {
-            SelectIconView(.lockSimple, size: 20)
+            SelectIconView(.lockSimple, size: 20, relativeTo: .subheadline)
                 .foregroundStyle(.select.badgeAdmin)
             label
                 .font(.select.bodySecondary)
@@ -119,8 +125,10 @@ struct SelectComposerNotice: View {
         .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
         .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12)
+        .padding(.top, Spacing.s12)
+        .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s12)
         .selectComposerBar()
+        .selectReadHomeIndicator($isAboveHomeIndicator)
     }
     
     private var label: Text {

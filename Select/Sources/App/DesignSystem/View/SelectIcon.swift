@@ -11,12 +11,13 @@ enum SelectIcon: String, CaseIterable {
     case addressBook = "address-book"
     case arrowBendUpLeft = "arrow-bend-up-left"
     case arrowRight = "arrow-right"
-    case arrowUp = "arrow-up"
+    case arrowUpBold = "arrow-up-bold"
     case bell
     case bellRinging = "bell-ringing"
     case bellSlash = "bell-slash"
     case briefcase
     case camera
+    case cameraFill = "camera-fill"
     case caretDown = "caret-down"
     case caretLeft = "caret-left"
     case caretRight = "caret-right"
@@ -25,6 +26,7 @@ enum SelectIcon: String, CaseIterable {
     case chatsCircle = "chats-circle"
     case chatsCircleFill = "chats-circle-fill"
     case check
+    case checkBold = "check-bold"
     case checkCircle = "check-circle"
     case checksBold = "checks-bold"
     case clock
@@ -34,6 +36,7 @@ enum SelectIcon: String, CaseIterable {
     case downloadSimple = "download-simple"
     case eye
     case eyeSlash = "eye-slash"
+    case filePDFFill = "file-pdf-fill"
     case fileText = "file-text"
     case flag
     case gearSix = "gear-six"
@@ -47,16 +50,19 @@ enum SelectIcon: String, CaseIterable {
     case info
     case key
     case lock
-    case lockKey = "lock-key"
     case lockSimple = "lock-simple"
+    case lockSimpleFill = "lock-simple-fill"
     case lockSimpleOpen = "lock-simple-open"
     case magnifyingGlass = "magnifying-glass"
     case microphoneFill = "microphone-fill"
     case minus
     case paperclip
+    case paperPlaneRightFill = "paper-plane-right-fill"
     case paperPlaneTiltFill = "paper-plane-tilt-fill"
     case pencilSimple = "pencil-simple"
+    case pencilSimpleFill = "pencil-simple-fill"
     case photo = "image"
+    case photoSquare = "image-square"
     case plus
     case plusCircle = "plus-circle"
     case prohibit
@@ -72,6 +78,7 @@ enum SelectIcon: String, CaseIterable {
     case userPlus = "user-plus"
     case usersThree = "users-three"
     case videoCamera = "video-camera"
+    case warning
     case warningCircle = "warning-circle"
     case warningCircleFill = "warning-circle-fill"
     case whatsappLogo = "whatsapp-logo"
@@ -84,7 +91,7 @@ enum SelectIcon: String, CaseIterable {
     /// Arrows and carets point the other way in right-to-left layouts.
     var isDirectional: Bool {
         switch self {
-        case .arrowBendUpLeft, .arrowRight, .caretLeft, .caretRight: true
+        case .arrowBendUpLeft, .arrowRight, .caretLeft, .caretRight, .paperPlaneRightFill: true
         default: false
         }
     }

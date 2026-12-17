@@ -63,7 +63,7 @@ final class SelectE2ETests: XCTestCase {
         }
         app.buttons[SelectA11yIdentifiers.profileContinue].tap()
         
-        try await app.completeOnboarding(on: stand)
+        try await app.completeOnboarding(on: stand, isNewUser: true)
         XCTAssertTrue(app.staticTexts["Чатов пока нет"].waitForExistence(timeout: 20))
         // The number is registered now: its code gives a JWT instead of a registration.
         _ = try await stand.jwt(phone: phone)

@@ -78,7 +78,12 @@ screens:
   - id: HomeScreen
     unit: [SelectHooksTests, ScreenViewHooksTests, SelectRecoveryGateTests, SelectHomeTabsTests, SelectChatListModelTests]
     previews: [SelectHomeScreen]
-    ui: [restoreSession, tabsByRole, swipeActions]
+    ui: [restoreSession, tabsByRole, swipeActions, createGroup]
+
+  - id: SelectContactsAccessScreen
+    unit: [SelectContactsAccessModelTests, SelectAuthenticationFlowCoordinatorTests]
+    previews: [SelectContactsAccessScreen]
+    ui: [registrationModel]
 
   - id: SelectPhoneLoginScreen
     unit: [SelectPhoneLoginScreenViewModelTests]
@@ -116,7 +121,7 @@ screens:
     ui: [onboardingAfterLogin]
 
   - id: SessionVerificationScreen
-    unit: "n/a: view only, the upstream view model is unchanged; the replacement is checked by ScreenViewHooksTests"
+    unit: [SelectSessionVerificationScreenTests]
     previews: [SelectSessionVerificationScreen]
     ui: "n/a: needs a second device; the emoji comparison is covered by previews"
 
@@ -139,6 +144,11 @@ screens:
     unit: "n/a: view only, the upstream view model is unchanged; the replacement is checked by ScreenViewHooksTests"
     previews: [SelectSecureBackupScreen]
     ui: "n/a: settings screen, reached from the settings tab (P4.6)"
+
+  - id: EncryptionResetScreen
+    unit: "n/a: view only, the upstream view model is unchanged; the replacement is checked by ScreenViewHooksTests"
+    previews: [SelectEncryptionResetScreen]
+    ui: [encryptionResetByCode]
 
   - id: EncryptionResetPasswordScreen
     unit: [SelectEncryptionResetPasswordScreenTests]
@@ -168,14 +178,30 @@ screens:
     ui: [profileView]
   - id: SettingsScreen
     unit: [SelectProfileSettingsTests]
-    previews: [SelectSettingsScreen, SelectDMPolicyScreen]
+    previews: [SelectSettingsScreen]
     ui: [whoCanDmMe, deleteAccount, logout]
   - id: Settings
     unit: [SelectProfileSettingsTests]
-    previews: [SelectSettingsScreen, SelectDMPolicyScreen]
+    previews: [SelectSettingsScreen]
     ui: [whoCanDmMe, deleteAccount, logout]
+  - id: ModerationAndSafetySettingsScreen
+    unit: [SelectBlockedUsersModelTests, SelectProfileSettingsTests]
+    previews: [SelectPrivacyScreen]
+    ui: [whoCanDmMe]
+  - id: NotificationSettingsScreen
+    unit: [SelectDefaultNotificationsModelTests]
+    previews: [SelectNotificationSettingsScreen]
+    ui: "n/a: one screen of switches; the model is covered by unit tests, the look by previews"
+  - id: UserDetailsEditScreen
+    unit: [SelectProfileEditModelTests]
+    previews: [SelectUserDetailsEditScreen]
+    ui: "n/a: one form; the model is covered by unit tests, the look by previews"
+  - id: SecureBackupLogoutConfirmationScreen
+    unit: [SelectDeletedAccountTests]
+    previews: [SelectLogoutScreen]
+    ui: [logout, deleteAccount]
   - id: Management
-    unit: [SelectManagementTests]
+    unit: [SelectManagementTests, SelectUserProfilesTests]
     previews: [SelectManagementScreens, SelectManagementUsersScreen, SelectManagementComplaintsScreen, SelectManagementSettingsScreen]
     ui: [superuserManagement, superuserModeration, tabsByRole]
 
@@ -185,25 +211,29 @@ screens:
     ui: [newChatContacts]
 
   - id: Timeline
-    unit: [SelectTimelineItemViewHookTests, SelectMessageMenuTests, SelectWritePrivatelyTests]
+    unit: [SelectTimelineItemViewHookTests, SelectTimelineContentTests, SelectTimelineEventsTests, SelectMessageMenuTests, SelectWritePrivatelyTests]
     previews: [SelectTimelineItems]
     ui: [dmMessageMenu, writePrivately]
 
   - id: RoomScreen
-    unit: [SelectRoomScreenTests, SelectIdentityWarningTests, SelectNewMessagesCounterTests, SelectReplyPreviewTests, SelectGalleryLayoutTests]
-    previews: [SelectRoomScreen, SelectScrollToBottomButton]
+    unit: [SelectRoomScreenTests, SelectRoomModelTests, SelectChatStateTests, SelectIdentityWarningTests, SelectNewMessagesCounterTests, SelectReplyPreviewTests, SelectGalleryLayoutTests]
+    previews: [SelectRoomScreen, SelectRoomHeader, SelectRoomBanners, SelectAttachmentPanel, SelectTimelineStart, SelectScrollToBottomButton]
     ui: [composerNoPollsLocation, recoveryGateDeepLink, messagingBasics, callEntry]
+  - id: MediaUploadPreviewScreen
+    unit: [SelectMediaUploadPreviewTests]
+    previews: [SelectMediaUploadPreview]
+    ui: "n/a: the media picker isn't reachable from a UI test; the upstream view model is unchanged"
   - id: RoomDetailsScreen
-    unit: "n/a: no logic of its own, the upstream view model's actions"
-    previews: [SelectRoomDetailsScreen, SelectGroupInfoScreen]
+    unit: [SelectGroupManagementTests]
+    previews: [SelectRoomDetailsScreen, SelectGroupInfoScreen, SelectGroupMembersScreen]
     ui: [dmNoLeave, openGroupJoinLeave]
   - id: Groups
     unit: [SelectGroupsTests, SelectGroupRoomsTests]
     previews: [SelectGroupsCatalogScreen, SelectCityPickerSheet, SelectMyRequestsScreen, SelectCreateGroupScreen]
     ui: [citySelection, openGroupJoinLeave, closedGroupKnock, createGroup]
   - id: GroupManagement
-    unit: [SelectGroupManagementTests]
-    previews: [SelectMyGroupsScreen, SelectGroupManagementScreen, SelectGroupManagementSheets]
+    unit: [SelectGroupManagementTests, SelectGroupRequestsTests]
+    previews: [SelectMyGroupsScreen, SelectGroupManagementScreen, SelectGroupManagementSheets, SelectGroupRequestsScreen]
     ui: [assignModerator]
   - id: JoinRoomScreen
     unit: [SelectJoinRoomAutoActionTests]

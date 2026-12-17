@@ -17,12 +17,18 @@ final class SelectRuntime {
     @ObservationIgnored var selectTab: ((SelectTabKind) -> Void)?
     /// Navigates the session like a deep link, set by the tabs hook for the session.
     @ObservationIgnored var openRoute: ((AppRoute) -> Void)?
+    /// Opens the new group over the chats, set by the tabs hook for the session.
+    @ObservationIgnored var createGroup: (() -> Void)?
+    /// Opens «Мои запросы» from the settings, set by the tabs hook for the session.
+    @ObservationIgnored var openMyRequests: (() -> Void)?
+    /// Whether the recovery key is on screen: nothing may cover it.
+    var isShowingRecoveryKey = false
     /// The members' power levels of the rooms whose timeline is open, by room ID: the role badges.
     var roomPowerLevels: [String: [String: Int64]] = [:]
     /// The platform roles of the people who write in groups: the Manager badge and «Написать лично».
     private(set) var senderRoles = SelectSenderRoles()
-    /// The Select groups the user opened from our lists, by room ID: the join screen shows their backend details.
-    @ObservationIgnored var knownGroups: [String: SelectGroupSummary] = [:]
+    /// The Select groups from the backend's lists, by room ID: their city and type in the chat list, their details on the join screen.
+    var knownGroups: [String: SelectGroupSummary] = [:]
     /// The city names by ID, once a screen with cities loaded them: the groups carry only the ID.
     var cityNames: [String: String] = [:]
     /// The group room to join once its join screen shows («Вступить» on a catalogue card).
@@ -38,6 +44,9 @@ final class SelectRuntime {
         sessionContext = nil
         selectTab = nil
         openRoute = nil
+        createGroup = nil
+        openMyRequests = nil
+        isShowingRecoveryKey = false
         roomPowerLevels = [:]
         senderRoles = SelectSenderRoles()
         knownGroups = [:]
@@ -62,4 +71,8 @@ struct SelectSessionContext {
     var directChats: SelectDirectChatsProtocol?
     /// Joins group rooms and uploads covers.
     var groupRooms: SelectGroupRoomsProtocol?
+    /// The names and photos of people the backend gives only by nick or user ID.
+    var userProfiles = SelectUserProfiles()
+    /// `nil` without a live session, e.g. in previews.
+    var blockedUsers: SelectBlockedUsersProtocol?
 }

@@ -82,6 +82,12 @@ modified:
     hook_lines:
       - .screenOverridable()
 
+  - path: ElementX/Sources/Screens/EncryptionReset/EncryptionResetScreen/EncryptionResetScreenCoordinator.swift
+    reason: "Replaces the view: what the reset of the keys keeps and loses, in Russian too (upstream has it in English only)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
   - path: ElementX/Sources/Screens/EncryptionReset/EncryptionResetPasswordScreen/EncryptionResetPasswordScreenCoordinator.swift
     reason: Replaces the password with a WhatsApp code (Select accounts have no password, F9 of the server plan).
     max_changed_lines: 2
@@ -155,6 +161,36 @@ modified:
 
   - path: ElementX/Sources/Screens/Settings/SettingsScreen/SettingsScreenCoordinator.swift
     reason: "Replaces the view: Select settings without account deactivation (AC-C20)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/Settings/ModerationAndSafetySettingsScreen/ModerationAndSafetySettingsScreenCoordinator.swift
+    reason: "Replaces the view with «Приватность» (Figma 1:1655): who can message me and the blocked people."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/Settings/NotificationSettingsScreen/NotificationSettingsScreenCoordinator.swift
+    reason: "Replaces the view (Figma «Настройки: уведомления» 2004:2)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/Settings/UserDetailsEditScreen/UserDetailsEditScreenCoordinator.swift
+    reason: "Replaces the view (Figma «Редактирование профиля» 2004:291): the nick and the city from the Select backend too."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/SecureBackup/SecureBackupLogoutConfirmationScreen/SecureBackupLogoutConfirmationScreenCoordinator.swift
+    reason: "Replaces the view with a sheet (Figma «Настройки: выход без ключа» 1:3636)."
+    max_changed_lines: 2
+    hook_lines:
+      - .screenOverridable()
+
+  - path: ElementX/Sources/Screens/MediaUploadPreviewScreen/MediaUploadPreviewScreenCoordinator.swift
+    reason: "Replaces the view (Figma «Предпросмотр фото» 1:6495): the Select caption field and the picked files in a strip."
     max_changed_lines: 2
     hook_lines:
       - .screenOverridable()

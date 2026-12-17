@@ -30,6 +30,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectAttachmentPanel() async throws {
+        for index in SelectAttachmentPanel_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectAttachmentPanel_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectAvatar() async throws {
         for index in SelectAvatar_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectAvatar_Previews._allPreviews }, step: index)
@@ -86,6 +93,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectContactsAccessScreen() async throws {
+        for index in SelectContactsAccessScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectContactsAccessScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectCounter() async throws {
         for index in SelectCounter_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectCounter_Previews._allPreviews }, step: index)
@@ -100,13 +114,6 @@ extension SelectPreviewTests {
     }
 
     @Test
-    func selectDMPolicyScreen() async throws {
-        for index in SelectDMPolicyScreen_Previews._allPreviews.indices {
-            try await assertSnapshots(matching: { SelectDMPolicyScreen_Previews._allPreviews }, step: index)
-        }
-    }
-
-    @Test
     func selectEmptyState() async throws {
         for index in SelectEmptyState_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectEmptyState_Previews._allPreviews }, step: index)
@@ -117,6 +124,13 @@ extension SelectPreviewTests {
     func selectEncryptionNotice() async throws {
         for index in SelectEncryptionNotice_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectEncryptionNotice_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectEncryptionResetScreen() async throws {
+        for index in SelectEncryptionResetScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectEncryptionResetScreen_Previews._allPreviews }, step: index)
         }
     }
 
@@ -156,9 +170,30 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectGroupMembersScreen() async throws {
+        for index in SelectGroupMembersScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectGroupMembersScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectGroupRequestsScreen() async throws {
+        for index in SelectGroupRequestsScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectGroupRequestsScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectGroupsCatalogScreen() async throws {
         for index in SelectGroupsCatalogScreen_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectGroupsCatalogScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectHighlightedText() async throws {
+        for index in SelectHighlightedText_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectHighlightedText_Previews._allPreviews }, step: index)
         }
     }
 
@@ -173,6 +208,13 @@ extension SelectPreviewTests {
     func selectIconBackdrop() async throws {
         for index in SelectIconBackdrop_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectIconBackdrop_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectIconNote() async throws {
+        for index in SelectIconNote_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectIconNote_Previews._allPreviews }, step: index)
         }
     }
 
@@ -194,6 +236,13 @@ extension SelectPreviewTests {
     func selectListRow() async throws {
         for index in SelectListRow_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectListRow_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectLogoutScreen() async throws {
+        for index in SelectLogoutScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectLogoutScreen_Previews._allPreviews }, step: index)
         }
     }
 
@@ -275,6 +324,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectNotificationSettingsScreen() async throws {
+        for index in SelectNotificationSettingsScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectNotificationSettingsScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectOTPScreen() async throws {
         for index in SelectOTPScreen_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectOTPScreen_Previews._allPreviews }, step: index)
@@ -292,6 +348,13 @@ extension SelectPreviewTests {
     func selectPhoneLoginScreen() async throws {
         for index in SelectPhoneLoginScreen_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectPhoneLoginScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectPrivacyScreen() async throws {
+        for index in SelectPrivacyScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectPrivacyScreen_Previews._allPreviews }, step: index)
         }
     }
 
@@ -373,9 +436,23 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectRoomBanners() async throws {
+        for index in SelectRoomBanners_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectRoomBanners_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectRoomDetailsScreen() async throws {
         for index in SelectRoomDetailsScreen_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectRoomDetailsScreen_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectRoomHeader() async throws {
+        for index in SelectRoomHeader_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectRoomHeader_Previews._allPreviews }, step: index)
         }
     }
 
@@ -478,6 +555,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectTimelineStart() async throws {
+        for index in SelectTimelineStart_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectTimelineStart_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectTitledLayout() async throws {
         for index in SelectTitledLayout_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectTitledLayout_Previews._allPreviews }, step: index)
@@ -499,9 +583,9 @@ extension SelectPreviewTests {
     }
 
     @Test
-    func selectUpstreamSettings() async throws {
-        for index in SelectUpstreamSettings_Previews._allPreviews.indices {
-            try await assertSnapshots(matching: { SelectUpstreamSettings_Previews._allPreviews }, step: index)
+    func selectUserDetailsEditScreen() async throws {
+        for index in SelectUserDetailsEditScreen_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectUserDetailsEditScreen_Previews._allPreviews }, step: index)
         }
     }
 

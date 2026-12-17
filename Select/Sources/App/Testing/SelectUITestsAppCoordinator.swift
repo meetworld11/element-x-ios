@@ -22,6 +22,7 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
     private let navigationRootCoordinator = NavigationRootCoordinator()
     private let runtime = SelectRuntime()
     private let roleCache = SelectRoleCache(suiteName: "io.select.uitests.roles")
+    private let pendingContactsAccess = SelectPendingContactsAccess(suiteName: "io.select.uitests.contacts-access")
     /// The platform role of `tabsByRole`, from `SELECT_UI_TESTS_ROLE`.
     private let role = ProcessInfo.processInfo.environment["SELECT_UI_TESTS_ROLE"].flatMap(SelectPlatformRole.init(rawValue:)) ?? .model
     
@@ -40,12 +41,14 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         // Every scenario starts without Select state from an earlier run; the session's role goes in before it starts.
         UserDefaults.standard.removePersistentDomain(forName: SelectChatListModel.suiteName)
         UserDefaults.standard.removePersistentDomain(forName: SelectCitiesModel.suiteName)
+        pendingContactsAccess.removeAll()
         roleCache.removeAll()
         roleCache.setRole(role, for: SelectMockFactory.userID)
         SelectHooks.register(on: appHooks, dependencies: .init(runtime: runtime,
                                                                serverName: "select.test",
                                                                apiClientFactory: .mock(Self.makeAPIClient(for: scenario)),
                                                                registrationStore: Self.makeRegistrationStore(for: scenario),
+                                                               pendingContactsAccess: pendingContactsAccess,
                                                                contactsStore: SelectFixedContactsStore(access: Self.contactsAccess),
                                                                roleCache: roleCache))
         appSettings = appHooks.appSettingsHook.configure(.volatile())
@@ -188,6 +191,14 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             }
             // Like a push or a tap in the list: the route of the invited direct chat.
             flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
+        case .superuserModeration:
+            if let clientProxy = userSession.clientProxy as? ClientProxyMock {
+                // The people of the contract examples.
+                let names = ["@uaaaaaaaaaaaaaaaaaaaa:select.test": "Анна Смирнова",
+                             "@ubbbbbbbbbbbbbbbbbbbb:select.test": "Виталий Зуев",
+                             "@udddddddddddddddddddd:select.test": "Максим Громов"]
+                clientProxy.profileForClosure = { .success(UserProfile(userID: $0, displayName: names[$0])) }
+            }
         default:
             break
         }

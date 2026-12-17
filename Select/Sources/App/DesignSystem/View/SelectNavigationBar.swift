@@ -73,7 +73,7 @@ struct SelectNavigationBar: View {
                             .foregroundStyle(.select.textPrimary)
                             .lineLimit(titleLineLimit)
                         if chat.isEncrypted {
-                            SelectIconView(.lockSimple, size: 16, accessibilityLabel: SL10n.a11ySelectEncrypted)
+                            SelectIconView(.lockSimpleFill, size: 16, accessibilityLabel: SL10n.a11ySelectEncrypted)
                                 .foregroundStyle(.select.accent)
                         }
                     }

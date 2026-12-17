@@ -16,6 +16,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     private let sessionLoginService: SelectSessionLoginServiceProtocol
     private let registrationStore: SelectRegistrationStoreProtocol
     private let pendingAvatar: SelectPendingAvatar
+    private let pendingContactsAccess: SelectPendingContactsAccess
     private let roleCache: SelectRoleCache
     private let links: SelectLinks
     private var cancellables = Set<AnyCancellable>()
@@ -30,6 +31,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
          sessionLoginService: SelectSessionLoginServiceProtocol,
          registrationStore: SelectRegistrationStoreProtocol,
          pendingAvatar: SelectPendingAvatar,
+         pendingContactsAccess: SelectPendingContactsAccess,
          roleCache: SelectRoleCache,
          links: SelectLinks) {
         self.navigationStackCoordinator = navigationStackCoordinator
@@ -37,6 +39,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
         self.sessionLoginService = sessionLoginService
         self.registrationStore = registrationStore
         self.pendingAvatar = pendingAvatar
+        self.pendingContactsAccess = pendingContactsAccess
         self.roleCache = roleCache
         self.links = links
     }
@@ -88,6 +91,8 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
             guard let self else { return }
             switch action {
             case .signedIn(let userSession):
+                // Signing in to an account registered here earlier isn't a registration.
+                pendingContactsAccess.setPending(false, for: userSession.clientProxy.userID)
                 actionsSubject.send(.signInComplete(userSession: userSession))
             case .register(let token):
                 let draft = SelectRegistrationDraft(phone: phoneNumber.e164, token: token)
@@ -135,6 +140,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
                 if let avatar {
                     pendingAvatar.save(avatar)
                 }
+                pendingContactsAccess.setPending(true, for: userSession.clientProxy.userID)
                 actionsSubject.send(.signInComplete(userSession: userSession))
             case .registrationExpired:
                 registrationStore.draft = nil

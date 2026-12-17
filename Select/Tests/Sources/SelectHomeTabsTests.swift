@@ -46,6 +46,37 @@ struct SelectHomeTabsTests {
         }
     }
     
+    @Test("«Создать группу» in the chats covers them with the new group")
+    func createGroupFromChats() {
+        let split = NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false))
+        let details = TabDetails(tag: .chats, title: "Chats", icon: \.chat, selectedIcon: \.chatSolid)
+        details.navigationSplitCoordinator = split
+        let runtime = SelectRuntime()
+        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)))
+        SelectHomeTabsHook(runtime: runtime).configure(NavigationTabCoordinator(), defaults: [.init(coordinator: split, details: details)],
+                                                       makeSettingsTab: { NavigationStackCoordinator() }, openRoute: { _ in })
+        #expect(split.fullScreenCoverCoordinator == nil)
+        
+        runtime.createGroup?()
+        
+        #expect((split.fullScreenCoverCoordinator as? NavigationStackCoordinator)?.rootCoordinator is SelectHostingCoordinator)
+    }
+    
+    @Test("«Мои запросы» is pushed on the settings")
+    func myRequests() {
+        let split = NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false))
+        let settings = NavigationStackCoordinator()
+        let runtime = SelectRuntime()
+        runtime.startSession(SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser)))
+        SelectHomeTabsHook(runtime: runtime).configure(NavigationTabCoordinator(), defaults: [.init(coordinator: split, details: .init(tag: .chats, title: "Chats", icon: \.chat, selectedIcon: \.chatSolid))],
+                                                       makeSettingsTab: { settings }, openRoute: { _ in })
+        
+        runtime.openMyRequests?()
+        
+        #expect(settings.stackCoordinators.count == 1)
+        #expect(settings.stackCoordinators.first is SelectHostingCoordinator)
+    }
+    
     @Test("The cached role is used first, then the backend's role replaces and caches it")
     func roleRefresh() async throws {
         let roleCache = SelectRoleCache(suiteName: "select.tabs.tests")

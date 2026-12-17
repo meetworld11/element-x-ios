@@ -44,7 +44,7 @@ struct ScreenViewHooksTests {
     
     @Test
     func selectHookReplacesEveryExpectedScreen() {
-        let hook = SelectScreenViewHook(runtime: SelectRuntime(), links: SelectLinks(serverName: "select.test"), contactsStore: SelectFixedContactsStore(access: .notDetermined))
+        let hook = makeSelectHook()
         
         for type in SelectReplacedViews.expectedTypes {
             #expect(hook.replacements[ObjectIdentifier(type)] != nil, "No Select replacement for \(type)")
@@ -53,7 +53,7 @@ struct ScreenViewHooksTests {
     
     @Test("The upstream signed-out screen shows Select's «Сеанс завершён»")
     func remoteLogoutReplacement() {
-        let hook = SelectScreenViewHook(runtime: SelectRuntime(), links: SelectLinks(serverName: "select.test"), contactsStore: SelectFixedContactsStore(access: .notDetermined))
+        let hook = makeSelectHook()
         let viewModel = RemoteLogoutScreenViewModel(userSessionDetails: .init(userProfile: .mockAlice, unreadCount: 0, mediaProvider: MediaProviderMock(.init())))
         
         #expect(hook.view(for: RemoteLogoutScreen(context: viewModel.context)) != nil)
@@ -70,6 +70,14 @@ struct ScreenViewHooksTests {
         
         #expect(ScreenViewHooks.hook is SelectScreenViewHook)
         #expect(ScreenViewHooks.isExpected(HomeScreen.self))
+    }
+    
+    // MARK: - Helpers
+    
+    private func makeSelectHook() -> SelectScreenViewHook {
+        SelectScreenViewHook(runtime: SelectRuntime(), links: SelectLinks(serverName: "select.test"),
+                             contactsStore: SelectFixedContactsStore(access: .notDetermined),
+                             pendingContactsAccess: SelectPendingContactsAccess(suiteName: "select.hooks.tests.contacts-access"))
     }
 }
 

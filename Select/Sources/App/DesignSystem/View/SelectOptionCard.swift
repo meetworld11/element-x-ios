@@ -53,6 +53,8 @@ struct SelectTitledLayout<Content: View, Buttons: View>: View {
     var message: String?
     /// 24 pt on the screens with a code or a key to type (Figma 1:2340, 2041:84).
     var horizontalPadding: CGFloat = Spacing.s20
+    /// The gap above the title, below the navigation bar.
+    var topPadding: CGFloat = Spacing.s16
     /// The gap between the message and the content.
     var contentSpacing: CGFloat = Spacing.s32
     @ViewBuilder var content: Content
@@ -85,7 +87,7 @@ struct SelectTitledLayout<Content: View, Buttons: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, horizontalPadding)
-                .padding(.top, Spacing.s16)
+                .padding(.top, topPadding)
             }
             .scrollBounceBehavior(.basedOnSize)
             

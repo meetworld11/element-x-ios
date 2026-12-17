@@ -14,7 +14,7 @@
 | Avatar | `2010:9` | `SelectAvatar`: размеры `.reply` 32, `.header` 40, `.list` 44, `.userList` 48, `.chatList` 56, `.settings` 64, `.profile` 112 | `SelectAvatar_Previews` |
 | Counter | `2010:10` | `SelectCounter`; у заголовка раздела — `isLarge: true` (1:1135), ноль — серый | `SelectCounter_Previews` |
 | Role badge | `2010:20` | `SelectRoleBadge`; в профиле — `isNeutral: true`, в карточке пользователя — ещё `isLarge: true` | `SelectRoleBadge_Previews` |
-| Button | `2011:42` | `SelectButtonStyle` (`.buttonStyle(.select(…))`; на всю ширину — `fillsWidth: true`; размеры `.regular` 52, `.medium` 48, `.compact` 44, `.capsule` 36; без фона — `.text`, `.dangerText`; неактивная — серая; ряд кнопок — `SelectButtonRow`) | `SelectButtonStyle_Previews` |
+| Button | `2011:42` | `SelectButtonStyle` (`.buttonStyle(.select(…))`; на всю ширину — `fillsWidth: true`; размеры `.regular` 52, `.medium` 48, `.compact` 44, `.capsule` 36; без фона — `.text`, `.dangerText`, 600 вместо 500 — `isEmphasized`; другой боковой отступ — `horizontalPadding`; неактивная — серая; ряд кнопок — `SelectButtonRow`) | `SelectButtonStyle_Previews` |
 | Toggle | `2010:25` | `.toggleStyle(.selectSwitch)` | `SelectToggleStyle_Previews` |
 | Radio | `2010:29` | `SelectRadioMark` | `SelectToggleStyle_Previews` |
 | Checkbox | `2010:34` | `SelectCheckmark`, `.toggleStyle(.selectCheckbox)` | `SelectToggleStyle_Previews` |
@@ -27,11 +27,13 @@
 | Message bubble | `2014:32` | `SelectMessageBubble` (текст или любое содержимое; `status`, `isMedia`), имя и метка над ним — `SelectMessageSender`; предел ширины — `SelectTimelineMessage` | `SelectMessageBubble_Previews` |
 | Reaction pill | `2014:39` | `SelectReactionPill` | `SelectReactionPill_Previews` |
 | — (несколько реакций, 1:6792) | — | `SelectFlowLayout`: ряд с переносом на новую строку | `SelectFlowLayout_Previews` |
+| — (строка карточки с иконкой, 1:2461, 1:2495) | — | `SelectIconNote`: на крупном шрифте текст под иконкой | `SelectIconNote_Previews` |
+| — (найденное в имени чата, 1:4643) | — | `SelectHighlightedText`: плашка под совпадением | `SelectHighlightedText_Previews` |
 | Write privately | `2014:40` | `SelectWritePrivatelyButton` | `SelectWritePrivatelyButton_Previews` |
 | Composer | `2014:68` | `SelectComposer`; по частям — `SelectComposerButton(kind:)`, `SelectComposerNotice`, `.selectComposerBar()` | `SelectComposer_Previews` |
 | Chat row | `2015:44` | `SelectChatRow` (`groupType`, `isRead`, `showsDivider`) | `SelectChatRow_Previews` |
 | Group card | `1:932` (кадр «Каталог групп»), `2015:85` | `SelectGroupCard` | `SelectGroupCard_Previews` |
-| Empty state | `2016:109` | `SelectEmptyState`: круг 80 или 112 (`size`), «ничего не найдено» — `tone: .neutral` | `SelectEmptyState_Previews` |
+| Empty state | `2016:109` | `SelectEmptyState`: круг 80 или 112 (`size`), «ничего не найдено» — `tone: .neutral`; по центру экрана — `.selectCenteredInScreen(heightShare:)` | `SelectEmptyState_Previews` |
 | Navigation bar | `2016:31` | `SelectNavigationBar` (`.largeTitle`, `.back`, `.chat`) | `SelectNavigationBar_Previews` |
 | Tab bar | `2016:88` | `SelectTabBar`; в приложении — системный таб-бар: иконки — `SelectHomeTabsHook`, цвета — `SelectTheme` | `SelectTabBar_Previews` |
 | Toast | `2016:89` | `SelectToast` | `SelectToast_Previews` |
@@ -39,12 +41,12 @@
 | Bottom sheet | `2016:101` | `SelectBottomSheet`, показ — `.selectBottomSheet(isPresented:)`, `.selectBottomSheet(item:)`: высота по содержимому; предупреждение — `icon`, по центру — `isCentered` | `SelectBottomSheet_Previews` |
 | — (карточка секции, 1:1252, 1:1161) | — | `.selectCard()`, строки с разделителем — `SelectCardRows`, линия — `SelectDivider` | `SelectCard_Previews` |
 | — (переключатель разделов, 1:1148, 1:1116) | — | `SelectSegmentedControl`: плашка 40, в «Создании группы» 36 (`segmentHeight`) | `SelectSegmentedControl_Previews` |
-| — (вложенный экран, 1:1311, 2004:208) | — | `SelectNestedScreen` (`.cards`, `.plain`), `SelectScreenTitle`, `.selectPlainNavigationBar()`, `.selectBottomBar { }` | `SelectNestedScreen_Previews` |
+| — (вложенный экран, 1:1311, 2004:208) | — | `SelectNestedScreen` (`.cards`, `.plain`), `SelectScreenTitle`, `.selectPlainNavigationBar()`, `.selectBottomBar { }`, `SelectHeaderButton` (начертание — `font`) | `SelectNestedScreen_Previews` |
 | — (обложка группы, фото человека) | — | `SelectRemoteImage`: картинка по `mxc://`, без неё — инициалы | `SelectRemoteImage_Previews` |
 | — (многострочное поле, 1:907, 1:4331) | — | `SelectTextArea`; с текстом 15 pt — `isCompact` | `SelectTextArea_Previews` |
 | — (действия профиля, 1:843) | — | `SelectActionTile` | `SelectActionTile_Previews` |
 | — (статус-экраны 1:2240, 2041:2) | — | `SelectStatusLayout`: иконка в круге, заголовок, текст, кнопки внизу, ссылка на правила | `SelectStatusLayout_Previews` |
-| — (экраны с крупным заголовком 1:2314, 2041:58) | — | `SelectTitledLayout`, карточка выбора — `SelectOptionCard` | `SelectTitledLayout_Previews`, `SelectOptionCard_Previews` |
+| — (экраны с крупным заголовком 1:2314, 2041:58) | — | `SelectTitledLayout` (`topPadding`, `contentSpacing`, `horizontalPadding`), карточка выбора — `SelectOptionCard` | `SelectTitledLayout_Previews`, `SelectOptionCard_Previews` |
 | — (код из WhatsApp 1:36, 2041:84) | — | `SelectCodeField` | `SelectCodeField_Previews` |
 | — (иконка на подложке 1:2240, 1:2314) | — | `SelectIconBackdrop`: круг или скруглённый квадрат вдвое больше иконки, растёт со шрифтом | `SelectIconBackdrop_Previews` |
 
@@ -64,6 +66,10 @@
 | Composer | поле в одну строку | поле растёт до 5 строк | длинные сообщения |
 | Group card | в компоненте обложка 64 и кнопка 52 под текстом; в кадре каталога — обложка 88 × 104 и кнопка 44 справа внизу | как в кадре каталога; Rejected — красная подпись на `bg/secondary`, не кнопка | экраны важнее компонента, он отстал |
 | Button | у части кнопок 48 pt радиус 20 (1:2625, 1:2775, 1:3528); 50 pt в 1:3232, 1:3636; неактивная в 2041:150 — `accent` 40 % | 48 pt — радиус 24; 50 pt нет, ближайшая — 52; неактивная — `bg/secondary` и `text/secondary` | одно значение на размер, по большинству кадров; по умолчанию |
+| Avatar в ленте | фото | без фото — инициалы на `bg/card`, меньше 32 pt — одна буква | `bg/secondary` совпадает с цветом ленты |
+| Message bubble: время | в строке с длительностью голосового, в остальных — под текстом (1:6625) | `timePlacement`; с размера xxLarge — всегда отдельной строкой | на крупном шрифте не помещается |
+| Message bubble: неотправленное (1:6316) | «Повторить» | капсула «Не отправлено · Подробнее» | upstream повторяет отправку только через своё окно |
+| Message bubble: эмодзи (1:6983) | около 48 pt | 34 pt, `titleLarge` | крупнее текстового стиля нет |
 | Search field, тёмная тема | фон #17251F (1:332) | `bg/input` #1E2B25 | у поля ввода один цвет; в светлой теме совпадает |
 | Tab bar, Composer | — | не растут на крупном шрифте | как системная панель вкладок и круглые кнопки фиксированного размера |
 | Text field | фокус в кадрах не нарисован; рамка ячеек кода #D1D9D4 | фокус — `accent` 1.5 pt, как в компоненте; рамка — `border/divider` | цвета #D1D9D4 нет среди токенов |

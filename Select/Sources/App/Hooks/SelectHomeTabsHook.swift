@@ -36,6 +36,14 @@ struct SelectHomeTabsHook: HomeTabsHookProtocol {
             tabCoordinator?.selectedTab = kind.tag
         }
         runtime.openRoute = openRoute
+        runtime.createGroup = { [weak split = chats.details.navigationSplitCoordinator, weak runtime = runtime] in
+            guard let runtime else { return }
+            SelectGroupsTab.presentCreateGroup(runtime: runtime, context: context) { split?.setFullScreenCoverCoordinator($0) }
+        }
+        runtime.openMyRequests = { [weak settings, weak runtime = runtime] in
+            guard let runtime else { return }
+            settings?.push(SelectGroupsTab.makeMyRequests(runtime: runtime, context: context))
+        }
     }
 }
 

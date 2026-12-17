@@ -11,15 +11,21 @@ struct SelectCounter: View {
     let count: Int
     /// Beside a section's title (1:1135).
     var isLarge = false
+    /// A muted chat's (1:4341).
+    var isMuted = false
     
     var body: some View {
         Text(count > 99 ? "99+" : "\(count)")
             .font(.select.captionEmphasis)
-            .foregroundStyle(count == 0 ? .select.textSecondary : .select.textOnBadge)
+            .foregroundStyle(isQuiet ? .select.textSecondary : .select.textOnBadge)
             .padding(.horizontal, isLarge ? Spacing.s8 : Spacing.s6)
             .frame(minWidth: isLarge ? 24 : 22, minHeight: isLarge ? 24 : 22)
-            .background(count == 0 ? Color.select.bgSecondary : Color.select.badgeAdmin, in: Capsule(style: .circular))
+            .background(isQuiet ? Color.select.bgSecondary : Color.select.badgeAdmin, in: Capsule(style: .circular))
             .fixedSize()
+    }
+    
+    private var isQuiet: Bool {
+        count == 0 || isMuted
     }
 }
 
@@ -33,6 +39,7 @@ struct SelectCounter_Previews: PreviewProvider, TestablePreview {
             SelectCounter(count: 150)
             SelectCounter(count: 3, isLarge: true)
             SelectCounter(count: 0, isLarge: true)
+            SelectCounter(count: 3, isMuted: true)
         }
         .padding(Spacing.s16)
         .background(Color.select.bgScreen)

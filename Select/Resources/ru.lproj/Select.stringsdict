@@ -14,5 +14,11 @@
 		<key>count</key>
 		<dict><key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string><key>NSStringFormatValueTypeKey</key><string>d</string><key>one</key><string>%d группа</string><key>few</key><string>%d группы</string><key>many</key><string>%d групп</string><key>other</key><string>%d группы</string></dict>
 	</dict>
+	<key>screen_select_room_knock_requests</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key><string>%#@count@</string>
+		<key>count</key>
+		<dict><key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string><key>NSStringFormatValueTypeKey</key><string>d</string><key>one</key><string>%d запрос на вступление</string><key>few</key><string>%d запроса на вступление</string><key>many</key><string>%d запросов на вступление</string><key>other</key><string>%d запроса на вступление</string></dict>
+	</dict>
 </dict>
 </plist>

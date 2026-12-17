@@ -14,5 +14,11 @@
 		<key>count</key>
 		<dict><key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string><key>NSStringFormatValueTypeKey</key><string>d</string><key>one</key><string>%d group</string><key>other</key><string>%d groups</string></dict>
 	</dict>
+	<key>screen_select_room_knock_requests</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key><string>%#@count@</string>
+		<key>count</key>
+		<dict><key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string><key>NSStringFormatValueTypeKey</key><string>d</string><key>one</key><string>%d request to join</string><key>other</key><string>%d requests to join</string></dict>
+	</dict>
 </dict>
 </plist>

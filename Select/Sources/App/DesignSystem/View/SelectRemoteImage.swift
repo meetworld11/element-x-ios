@@ -19,9 +19,11 @@ struct SelectRemoteImage: View {
     let width: CGFloat?
     let height: CGFloat
     var cornerRadius = Radius.avatarSmall
+    /// Behind the initials. The default is the timeline's colour too.
+    var placeholderColor = Color.select.bgSecondary
     
     var body: some View {
-        Color.select.bgSecondary
+        placeholderColor
             // A filled image is larger than its clip, and would take the taps of its neighbours.
             .overlay { content.allowsHitTesting(false) }
             .frame(width: width, height: height)
@@ -44,13 +46,27 @@ struct SelectRemoteImage: View {
     }
     
     private var initials: some View {
-        Text(SelectAvatar.initials(of: name))
-            .font(min(width ?? height, height) > 60 ? .select.titleLarge : .select.bodyEmphasis)
+        Text(SelectAvatar.initials(of: name, maxCount: side < 32 ? 1 : 2))
+            .font(initialsFont)
             .foregroundStyle(.select.textSecondary)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .padding(Spacing.s4)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .padding(side < 32 ? 0 : Spacing.s4)
+            // The picture keeps its size, so the letters of a small one can't grow.
+            .dynamicTypeSize(...(side > 32 ? DynamicTypeSize.xxxLarge : .large))
+    }
+    
+    private var initialsFont: Font {
+        switch side {
+        case ..<32: .select.time
+        case ...32: .select.captionEmphasis
+        case ...60: .select.bodyEmphasis
+        default: .select.titleLarge
+        }
+    }
+    
+    private var side: CGFloat {
+        min(width ?? height, height)
     }
     
     /// In pixels; a banner asks for twice its height, the widest one in the app.
@@ -84,6 +100,8 @@ struct SelectRemoteImage_Previews: PreviewProvider, TestablePreview {
                 SelectRemoteImage(url: .mockMXCUserAvatar, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 56, height: 56, cornerRadius: Radius.avatar)
                 SelectRemoteImage(url: .mockMXCUserAvatar, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 44, height: 44)
                 SelectRemoteImage(url: nil, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 44, height: 44)
+                SelectRemoteImage(url: nil, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 32, height: 32)
+                SelectRemoteImage(url: nil, name: "@anna:select.test", mediaProvider: mediaProvider, width: 24, height: 24)
             }
         }
         .padding(Spacing.s16)

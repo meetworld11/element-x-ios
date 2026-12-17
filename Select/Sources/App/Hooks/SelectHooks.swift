@@ -16,6 +16,8 @@ struct SelectDependencies {
     var registrationStore: SelectRegistrationStoreProtocol = SelectInMemoryRegistrationStore()
     /// The registration photo waiting for a session.
     var pendingAvatar = SelectPendingAvatar(fileURL: .temporaryDirectory.appending(path: "select-pending-avatar"))
+    /// Who still has to see «Доступ к контактам».
+    var pendingContactsAccess = SelectPendingContactsAccess(suiteName: "io.select.tests.contacts-access")
     /// The phone's address book.
     var contactsStore: SelectContactsStoreProtocol = SelectFixedContactsStore(access: .notDetermined)
     /// The platform roles between launches.
@@ -28,6 +30,7 @@ struct SelectDependencies {
                                   apiClientFactory: .live(serverName: serverName),
                                   registrationStore: SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier),
                                   pendingAvatar: .live,
+                                  pendingContactsAccess: .live,
                                   contactsStore: SelectContactsStore(),
                                   roleCache: .live)
     }
@@ -50,11 +53,13 @@ enum SelectHooks {
                                                                              apiClientFactory: dependencies.apiClientFactory,
                                                                              registrationStore: dependencies.registrationStore,
                                                                              pendingAvatar: dependencies.pendingAvatar,
+                                                                             pendingContactsAccess: dependencies.pendingContactsAccess,
                                                                              roleCache: dependencies.roleCache))
         TimelineItemViewHooks.register(SelectTimelineItemViewHook(runtime: dependencies.runtime))
         ScreenViewHooks.register(SelectScreenViewHook(runtime: dependencies.runtime,
                                                       links: SelectLinks(serverName: dependencies.serverName),
-                                                      contactsStore: dependencies.contactsStore),
+                                                      contactsStore: dependencies.contactsStore,
+                                                      pendingContactsAccess: dependencies.pendingContactsAccess),
                                  expecting: SelectReplacedViews.expectedTypes)
     }
 }

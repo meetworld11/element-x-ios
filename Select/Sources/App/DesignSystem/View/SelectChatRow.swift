@@ -23,6 +23,8 @@ struct SelectChatRow<Avatar: View>: View {
     var isRead = false
     /// The line under the row; the last one goes without it.
     var showsDivider = true
+    /// The search query, marked in the name (1:4643).
+    var highlight: String?
     /// Fills the 56 pt square it's offered.
     @ViewBuilder var avatar: Avatar
     
@@ -85,9 +87,14 @@ struct SelectChatRow<Avatar: View>: View {
     }
     
     private var nameText: some View {
-        Text(name)
+        SelectHighlightedText(text: name, highlight: highlight)
             .font(.select.bodyEmphasis)
             .foregroundStyle(.select.textPrimary)
+    }
+    
+    /// New messages of a muted chat don't stand out (1:4341).
+    private var hasNews: Bool {
+        unreadCount > 0 && !isMuted
     }
     
     private var timeLabel: some View {
@@ -97,8 +104,8 @@ struct SelectChatRow<Avatar: View>: View {
                     .foregroundStyle(.select.accent)
             }
             Text(time)
-                .font(unreadCount > 0 ? .select.captionMedium : .select.caption)
-                .foregroundStyle(unreadCount > 0 ? .select.accent : .select.textSecondary)
+                .font(hasNews ? .select.captionMedium : .select.caption)
+                .foregroundStyle(hasNews ? .select.accent : .select.textSecondary)
         }
     }
     
@@ -132,7 +139,7 @@ struct SelectChatRow<Avatar: View>: View {
                 .foregroundStyle(.select.textSecondary)
         }
         if unreadCount > 0 {
-            SelectCounter(count: unreadCount)
+            SelectCounter(count: unreadCount, isMuted: isMuted)
         }
     }
 }

@@ -88,7 +88,9 @@ struct SelectWarningBanner: View {
                 SelectWarningIcon(icon: icon)
                 VStack(alignment: .leading, spacing: Spacing.s4) {
                     label(title, font: .select.bodyEmphasis, color: .select.textPrimary)
+                        .frame(minHeight: 26)
                     label(text, font: .select.bodySecondary, color: .select.textSecondary)
+                        .lineSpacing(Spacing.s2)
                 }
             }
         }

@@ -33,6 +33,7 @@ struct SelectActionTile: View {
                     .minimumScaleFactor(0.7)
             }
             .padding(.horizontal, Spacing.s4)
+            .padding(.vertical, Spacing.s8)
             .frame(maxWidth: .infinity, minHeight: 64)
         }
         .buttonStyle(SelectActionTileStyle(kind: kind))
@@ -46,14 +47,26 @@ private struct SelectActionTileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(foreground)
-            // Only the background is dimmed, as in the frame of a person who limits messages (2041:248).
-            .background((kind == .prominent ? Color.select.accent : Color.select.bgSecondary).opacity(isEnabled ? 1 : 0.4),
-                        in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .background(background, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .opacity(opacity(isPressed: configuration.isPressed))
+    }
+    
+    /// Of a disabled prominent tile only the background is dimmed (Figma 2041:248), the others are dimmed whole (1:3720).
+    private var background: Color {
+        kind == .prominent ? .select.accent.opacity(isEnabled ? 1 : 0.4) : .select.bgSecondary
+    }
+    
+    private func opacity(isPressed: Bool) -> Double {
+        if !isEnabled, kind != .prominent {
+            0.6
+        } else {
+            isPressed ? 0.8 : 1
+        }
     }
     
     private var foreground: Color {
         switch kind {
+        case _ where !isEnabled && kind != .prominent: .select.textSecondary
         case .regular: .select.textPrimary
         case .prominent: .select.textOnAccent
         case .danger: .select.danger

@@ -80,9 +80,11 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Крупный шрифт: закреплённые внизу кнопки уходят в конец прокрутки — `SelectTextSizeGate`. `dynamicTypeSize` читать в маленьком вложенном View: экран вне `NavigationStack` может остаться с размером, с которым создан.
 - Кнопки экранов на всю ширину — `.buttonStyle(.select(fillsWidth: true))`.
 - Регистрация: «Кто вы?» → профиль → `registration/complete` → JWT. Черновик (токен, роль) — `SelectRegistrationStoreProtocol` (keychain, в тестах — в памяти); фото ждёт сессии в файле `SelectPendingAvatar` и загружается из `SelectRootFlowHook`.
+- «Доступ к контактам» — один раз после регистрации, поверх «Чатов», когда ключ уже создан и его экран закрыт (`SelectContactsAccessModel`); до ответа ждёт в `SelectPendingContactsAccess`. Обычный вход его не показывает.
 - Замена upstream-View с логикой: логика — в Select-VM вне `View/` (покрытие), View-замена только связывает её с upstream-контекстом (пример: `EncryptionResetPasswordScreen` → `SelectReauthCodeScreen`, reauth-код уходит в upstream `password`).
 - Неотправленное своё сообщение — «Не отправлено · Подробнее» под пузырём (`SelectNotSentButton`) → upstream `.itemSendInfoTapped`: повторить, удалить или решить, что делать с неподтверждённым устройством.
 - «Написать лично» — под последним сообщением серии любого собеседника в группе и в меню его сообщения, при любой роли (решение пользователя 2026-12-17, AC-C10). Метка — по уровню прав в группе, затем по роли платформы: Менеджер (`SelectSenderRoles`, `GET /roles` пачками).
+- Имя и фото человека, которого backend отдаёт только ником или ID, — `SelectSessionContext.userProfiles` (`SelectUserProfiles`: Matrix-профиль, один запрос на человека за сессию): `load(_:)`, потом `name(of:)`; нет имени — показывай ник.
 - Аналитики нет: `SelectRootFlowHook` ставит `.optedOut` на каждую сессию, запрос upstream не показывается.
 - Гейт обязательного ключа — `selectRecoveryGate(_:perform:)` на заменённых экранах; таб-бар прячется через `setTabBarHidden` у контроллера вкладок (спайк `Docs/spikes/p4.1c.md`).
 - Ключ восстановления — существующий upstream `RecoveryKeyScreenHook` через наш `SelectUserSessionHook` (upstream-VM, наш View).

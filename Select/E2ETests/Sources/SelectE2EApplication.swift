@@ -53,8 +53,9 @@ extension XCUIApplication {
     }
     
     /// Gets a new device to the chats: the reset of the keys when the account already has some (a second run on the same
-    /// stand), no notifications, then the mandatory recovery key.
-    func completeOnboarding(on stand: SelectStand) async throws {
+    /// stand), no notifications, then the mandatory recovery key. Someone who has just registered in the app (`isNewUser`)
+    /// also skips the contacts.
+    func completeOnboarding(on stand: SelectStand, isNewUser: Bool = false) async throws {
         let notNow = buttons[SelectA11yIdentifiers.notificationsNotNow]
         let confirmation = buttons.matching(NSPredicate(format: "identifier IN %@", [SelectA11yIdentifiers.identityRecoveryKey,
                                                                                      SelectA11yIdentifiers.identityOtherDevice])).firstMatch
@@ -67,6 +68,9 @@ extension XCUIApplication {
         notNow.tapWhenSettled(timeout: 60)
         
         createRecoveryKey()
+        if isNewUser {
+            buttons[SelectA11yIdentifiers.contactsAccessSkip].tapWhenSettled(timeout: 30)
+        }
         XCTAssertTrue(element(SelectA11yIdentifiers.homeScreen).waitForHittable(timeout: 30))
     }
     

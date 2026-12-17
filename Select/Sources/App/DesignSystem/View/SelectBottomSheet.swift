@@ -21,6 +21,8 @@ struct SelectBottomSheet<Content: View>: View {
     var titleFont: Font = .select.titleSheet
     /// `body` in «Покинуть группу?» (Figma 1:3291).
     var messageFont: Font = .select.bodySecondary
+    /// More space under the title in «Выход без ключа» (Figma 1:3636).
+    var messageTopPadding: CGFloat = 0
     /// 16 pt in the sheets of cities and of a group's management (Figma 1:4559, 1:4220, 1:5209).
     var horizontalPadding: CGFloat = Spacing.s20
     @ViewBuilder let content: Content
@@ -50,6 +52,7 @@ struct SelectBottomSheet<Content: View>: View {
                         .font(messageFont)
                         .lineSpacing(Spacing.s2)
                         .foregroundStyle(.select.textSecondary)
+                        .padding(.top, messageTopPadding)
                 }
             }
             .multilineTextAlignment(isHeaderCentered ? .center : .leading)
@@ -143,7 +146,8 @@ struct SelectBottomSheet_Previews: PreviewProvider, TestablePreview {
         OnScrim {
             SelectBottomSheet(title: "Выйти из аккаунта?",
                               message: "Ключ восстановления не сохранён. Без него на новом телефоне не будет старой переписки.",
-                              icon: .warningCircle,
+                              icon: .warning,
+                              messageTopPadding: Spacing.s4,
                               horizontalPadding: Spacing.s16) {
                 VStack(spacing: Spacing.s8) {
                     Button("Сохранить ключ") { }

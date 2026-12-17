@@ -38,6 +38,27 @@ struct SelectJoinRoomAutoActionTests {
             #expect(autoAction.action(for: mode, roomCreator: Self.bot, inviter: Self.bot, myStatus: .knocked, elapsed: 60) == nil)
         }
     }
+    
+    @Test("The chat has no name until it's known: upstream's title says that there is no preview")
+    func name() {
+        func name(_ details: JoinRoomScreenRoomDetails?, _ mode: JoinRoomScreenMode) -> String? {
+            SelectJoinRoomScreen.name(in: .init(roomID: "!dm:select.test", roomDetails: details, mode: mode))
+        }
+        let inviter = RoomInviterDetails(member: RoomMemberProxyMock.mockDan)
+        
+        #expect(name(nil, .invited(isDM: true)) == nil)
+        // The details come before the mode.
+        #expect(name(details(inviter: inviter), .loading) == nil)
+        #expect(name(details(inviter: inviter), .invited(isDM: true)) == inviter.displayName)
+        // Once the user is in, or when the inviter isn't known.
+        #expect(name(details(), .invited(isDM: true)) == nil)
+        #expect(name(details(name: "Ужины в центре"), .invited(isDM: false)) == "Ужины в центре")
+    }
+    
+    private func details(name: String? = nil, inviter: RoomInviterDetails? = nil) -> JoinRoomScreenRoomDetails {
+        JoinRoomScreenRoomDetails(name: name, topic: nil, canonicalAlias: nil, avatar: nil, memberCount: nil, heroes: [], inviter: inviter,
+                                  isDirect: true, isSpace: false, childrenCount: nil, spaceVisibility: nil)
+    }
 }
 
 private extension Optional where Wrapped == JoinRoomScreenViewAction {

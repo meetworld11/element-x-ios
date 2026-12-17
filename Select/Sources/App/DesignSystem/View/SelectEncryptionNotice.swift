@@ -19,6 +19,7 @@ struct SelectEncryptionNotice: View {
                 .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, Spacing.s12)
         .padding(.vertical, Spacing.s6)

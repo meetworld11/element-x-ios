@@ -5,6 +5,7 @@ magnifying-glass
 bell
 bell-ringing
 caret-right
+warning
 warning-circle
 lock
 checks-bold
@@ -25,8 +26,8 @@ check
 caret-down
 x
 whatsapp-logo
-lock-key
 camera
+camera-fill
 briefcase
 shield-check
 device-mobile
@@ -38,13 +39,14 @@ download-simple
 check-circle
 address-book
 question
-arrow-up
+arrow-up-bold
 users-three
 flag
 sliders-horizontal
 clock-counter-clockwise
 clock
 image
+image-square
 globe
 sign-out
 prohibit
@@ -69,3 +71,8 @@ push-pin-fill
 warning-circle-fill
 microphone-fill
 paper-plane-tilt-fill
+paper-plane-right-fill
+file-pdf-fill
+lock-simple-fill
+check-bold
+pencil-simple-fill

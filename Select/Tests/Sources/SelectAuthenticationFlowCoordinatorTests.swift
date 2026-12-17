@@ -14,11 +14,13 @@ struct SelectAuthenticationFlowCoordinatorTests {
     private var flowCoordinator: SelectAuthenticationFlowCoordinator!
     private var registrationStore: SelectInMemoryRegistrationStore!
     private var pendingAvatar: SelectPendingAvatar!
+    private let pendingContactsAccess = SelectPendingContactsAccess(suiteName: "select.flow.tests.contacts-access.\(UUID().uuidString)")
     private var client: ClientSDKMock!
     
-    @Test("A known number goes from the phone screen to the code and signs in")
+    @Test("A known number goes from the phone screen to the code and signs in, without «Доступ к контактам» left from a registration")
     mutating func signIn() async throws {
         setupFlowCoordinator()
+        pendingContactsAccess.setPending(true, for: "@alice:select.test")
         flowCoordinator.start()
         #expect(navigationStackCoordinator.stackCoordinators.isEmpty)
         try await requestCode()
@@ -34,6 +36,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
         codeScreen.viewModel.context.code = "000000"
         codeScreen.viewModel.context.send(viewAction: .codeChanged)
         try await deferredSignIn.fulfill()
+        #expect(!pendingContactsAccess.isPending(for: "@alice:select.test"))
     }
     
     @Test("A blocked account shows its screen; signing out goes back to the phone screen")
@@ -53,9 +56,10 @@ struct SelectAuthenticationFlowCoordinatorTests {
         #expect(navigationStackCoordinator.stackCoordinators.isEmpty)
     }
     
-    @Test("A new number registers: role, profile, then the Matrix login; the draft is dropped and the photo waits")
+    @Test("A new number registers: role, profile, then the Matrix login; the draft is dropped, the photo and «Доступ к контактам» wait")
     mutating func register() async throws {
         setupFlowCoordinator(apiClient: SelectAPIClientMock(.newUser))
+        #expect(!pendingContactsAccess.isPending(for: "@alice:select.test"))
         flowCoordinator.start()
         try await requestCode()
         let codeScreen = try #require(navigationStackCoordinator.stackCoordinators.first as? SelectOTPScreenCoordinator)
@@ -98,6 +102,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
         #expect(client.customLoginWithJwtJwtInitialDeviceNameDeviceIdCalled)
         #expect(registrationStore.draft == nil)
         #expect(pendingAvatar.isPending)
+        #expect(pendingContactsAccess.isPending(for: "@alice:select.test"))
     }
     
     @Test("After a restart an unfinished registration opens at «Кто вы?» with its role")
@@ -149,13 +154,17 @@ struct SelectAuthenticationFlowCoordinatorTests {
     
     private mutating func setupFlowCoordinator(apiClient: SelectAPIClientMock = SelectAPIClientMock(.existingUser), draft: SelectRegistrationDraft? = nil) {
         client = ClientSDKMock(.init(serverName: "select.test", homeserverURL: "https://matrix.select.test", userID: "@alice:select.test"))
-        let authenticationService = AuthenticationService(userSessionManager: UserSessionManagerMock(.init()),
+        let userSessionManager = UserSessionManagerMock(.init())
+        let userSession = UserSessionMock(.init(clientProxy: ClientProxyMock(.init(userID: "@alice:select.test"))))
+        userSessionManager.userSessionForSessionDirectoriesPassphraseReturnValue = .success(userSession)
+        let authenticationService = AuthenticationService(userSessionManager: userSessionManager,
                                                           encryptionKeyProvider: EncryptionKeyProvider(),
                                                           classicAppManager: nil,
                                                           clientFactory: ClientFactoryMock(.init(homeserverClients: ["select.test": client])),
                                                           appSettings: .volatile(),
                                                           appHooks: AppHooks(),
                                                           targetContext: .mock)
+        pendingContactsAccess.removeAll()
         navigationStackCoordinator = NavigationStackCoordinator()
         registrationStore = SelectInMemoryRegistrationStore(draft: draft)
         pendingAvatar = SelectPendingAvatar(fileURL: .temporaryDirectory.appending(path: UUID().uuidString))
@@ -165,6 +174,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
                                                                                                              serverName: "select.test"),
                                                               registrationStore: registrationStore,
                                                               pendingAvatar: pendingAvatar,
+                                                              pendingContactsAccess: pendingContactsAccess,
                                                               roleCache: SelectRoleCache(suiteName: "select.flow.tests"),
                                                               links: SelectLinks(serverName: "select.test"))
     }

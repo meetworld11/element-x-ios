@@ -11,6 +11,8 @@ import SwiftUI
 /// The width limit is the caller's, see `SelectTimelineMessage`. The content is generic, so the fallback bubble
 /// for undrawn message types reuses it.
 struct SelectMessageBubble<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
     enum Direction {
         case incoming
         case outgoing
@@ -22,16 +24,22 @@ struct SelectMessageBubble<Content: View>: View {
     var status: SelectMessageStatus?
     /// Photos and videos: they come closer to the edges (Figma 1:6555).
     var isMedia = false
+    var timePlacement = SelectMessageTimePlacement.below
     @ViewBuilder let content: Content
     
     var body: some View {
-        VStack(alignment: .leading, spacing: isMedia ? Spacing.s6 : Spacing.s4) {
+        // With a larger text there is no room for both in a line.
+        let placement = dynamicTypeSize > .xLarge ? .below : timePlacement
+        let layout = placement == .beside ? AnyLayout(HStackLayout(alignment: .bottom, spacing: Spacing.s8)) : AnyLayout(VStackLayout(alignment: .leading, spacing: isMedia ? Spacing.s6 : Spacing.s4))
+        layout {
             content
                 .font(.select.body)
                 .foregroundStyle(.select.textPrimary)
-            // Takes the place of the visible one below, so a short message is at least as wide.
-            meta
-                .hidden()
+            if placement != .over {
+                // Takes the place of the visible one below, so a short message is at least as wide.
+                meta
+                    .hidden()
+            }
         }
         .overlay(alignment: .bottomTrailing) { meta }
         .padding(.horizontal, isMedia ? Spacing.s6 : Spacing.s14)
@@ -79,7 +87,7 @@ struct SelectMessageBubble<Content: View>: View {
                     .foregroundStyle(.select.accent)
             case .failed:
                 // «Не отправлено» under the bubble says it.
-                SelectIconView(.warningCircle, size: 16, relativeTo: .caption)
+                SelectIconView(.warningCircleFill, size: 16, relativeTo: .caption)
                     .foregroundStyle(.select.danger)
             case nil:
                 EmptyView()
@@ -87,6 +95,15 @@ struct SelectMessageBubble<Content: View>: View {
         }
         .padding(.horizontal, isMedia ? Spacing.s8 : 0)
     }
+}
+
+enum SelectMessageTimePlacement {
+    /// On its own line.
+    case below
+    /// After the content, at its last line (Figma 1:6983, the unknown message).
+    case beside
+    /// In the last line of the content, which leaves the place for it (Figma 1:6625, the voice message).
+    case over
 }
 
 /// The mark after the time of an outgoing message (Figma 1:6316).

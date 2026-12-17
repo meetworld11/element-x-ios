@@ -8,6 +8,9 @@
 enum SelectA11yIdentifiers {
     static let homeScreen = "select-home-screen"
     static let homePinnedHeader = "select-home-pinned"
+    static let homeCreateGroup = "select-home-create-group"
+    static let contactsAccessAllow = "select-contacts-access-allow"
+    static let contactsAccessSkip = "select-contacts-access-skip"
     static let newChatSearch = "select-new-chat-search"
     static let roomHeader = "select-room-header"
     static let roomCall = "select-room-call"

@@ -36,7 +36,9 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
                                                       directChats: SelectDirectChats(clientProxy: userSession.clientProxy,
                                                                                      startChatScreenHook: userSession.userHooks.startChatScreenHook),
                                                       groupRooms: SelectGroupRooms(clientProxy: userSession.clientProxy,
-                                                                                   userSettings: userSession.userSettings)))
+                                                                                   userSettings: userSession.userSettings),
+                                                      userProfiles: SelectUserProfiles(clientProxy: userSession.clientProxy),
+                                                      blockedUsers: SelectBlockedUsers(clientProxy: userSession.clientProxy)))
             Task { await refreshRole(userID: userID, apiClient: apiClient, role: role) }
             Task { await Self.publishEmptyRoomList(of: userSession.clientProxy.roomSummaryProvider) }
             if let contactsStore {

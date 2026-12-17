@@ -14,11 +14,17 @@ enum SelectReplacedViews {
         SecureBackupScreen.self,
         RoomScreen.self,
         StartChatScreen.self,
+        EncryptionResetScreen.self,
         EncryptionResetPasswordScreen.self,
         JoinRoomScreen.self,
         RoomDetailsScreen.self,
         RoomMemberDetailsScreen.self,
         UserProfileScreen.self,
-        SettingsScreen.self
+        SettingsScreen.self,
+        ModerationAndSafetySettingsScreen.self,
+        NotificationSettingsScreen.self,
+        UserDetailsEditScreen.self,
+        SecureBackupLogoutConfirmationScreen.self,
+        MediaUploadPreviewScreen.self
     ]
 }

@@ -52,9 +52,13 @@ struct SelectAvatar: View {
         .accessibilityHidden(true)
     }
     
-    /// The first letters of the first two words: «Анна Петрова» → «АП».
-    static func initials(of name: String) -> String {
-        String(name.split(separator: " ").compactMap(\.first).filter(\.isLetter).prefix(2)).uppercased()
+    /// The first letters of the first two words: «Анна Петрова» → «АП». Someone without a name has the start of their user ID:
+    /// «@anna:select.test» → «A».
+    static func initials(of name: String, maxCount: Int = 2) -> String {
+        let name = name.hasPrefix("@") ? name.dropFirst().prefix { $0 != ":" } : name[...]
+        let words = name.split(separator: " ")
+        let letters = words.compactMap(\.first).filter(\.isLetter)
+        return String(letters.isEmpty ? Array(words.compactMap(\.first).prefix(1)) : Array(letters.prefix(maxCount))).uppercased()
     }
     
     private var initialsFont: Font {
