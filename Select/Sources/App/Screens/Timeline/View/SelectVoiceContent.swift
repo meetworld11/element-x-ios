@@ -52,11 +52,14 @@ private struct SelectVoicePlayer: View {
                     .frame(minWidth: 150, maxWidth: item.isOutgoing ? max(waveformWidth, 150) : .infinity, alignment: .leading)
                     .accessibilityHidden(true)
                 
-                Text(SelectVoiceMessage.time(duration: playerState.duration, progress: playerState.progress))
-                    .font(.select.time)
-                    .monospacedDigit()
-                    .foregroundStyle(item.isOutgoing ? .select.bubbleOwnSecondary : .select.textSecondary)
-                    .accessibilityLabel(accessibilityLabel)
+                HStack(spacing: Spacing.s8) {
+                    Text(SelectVoiceMessage.time(duration: playerState.duration, progress: playerState.progress))
+                        .accessibilityLabel(accessibilityLabel)
+                    speedButton
+                }
+                .font(.select.time)
+                .monospacedDigit()
+                .foregroundStyle(secondaryColor)
             }
             .padding(.top, Spacing.s6)
         }
@@ -67,6 +70,25 @@ private struct SelectVoicePlayer: View {
                 resumeAfterDragging()
             }
         }
+    }
+    
+    private var secondaryColor: Color {
+        item.isOutgoing ? .select.bubbleOwnSecondary : .select.textSecondary
+    }
+    
+    /// The speed of all voice messages, as upstream's: 1×, 1.5×, 2×, 0.5× in turn.
+    private var speedButton: some View {
+        Button {
+            context.send(viewAction: .handleAudioPlayerAction(.changePlaybackSpeed(itemID: item.id)))
+        } label: {
+            Text(playerState.playbackSpeed.label)
+                .padding(.horizontal, Spacing.s6)
+                .padding(.vertical, Spacing.s2)
+                .background(secondaryColor.opacity(0.15), in: Capsule(style: .circular))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.a11yPlaybackSpeed)
+        .accessibilityValue(playerState.playbackSpeed.label)
     }
     
     private var waveformWidth: CGFloat {

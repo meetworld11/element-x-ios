@@ -170,7 +170,6 @@ struct SelectMediaUploadPreviewScreen: View {
             HStack(alignment: .bottom, spacing: Spacing.s8) {
                 SelectUploadCaptionField(context: context, onSend: send, onCancel: cancel)
                 SelectComposerButton(kind: .sendFiles, action: send)
-                    .accessibilityLabel(SL10n.a11ySend)
             }
             .padding(.horizontal, Spacing.s12)
         }

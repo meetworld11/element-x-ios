@@ -63,7 +63,8 @@ final class SelectMediaUploadPreviewModel {
             do {
                 pictures[file.id] = try await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).uiImage
             } catch {
-                MXLog.info("No picture for a picked file: \(error)")
+                // Not the error itself: it names the file.
+                MXLog.info("No picture for a picked file of kind \(file.kind)")
             }
         }
         isLoading = false

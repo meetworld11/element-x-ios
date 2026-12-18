@@ -174,8 +174,15 @@ struct SelectTabRoots {
 }
 
 private extension SelectIcon {
-    /// 24 pt, as upstream's Compound tab icons.
+    /// 24 pt, as upstream's Compound tab icons; drawn once, the tab bar asks again on every change of a badge.
     var tabImage: Image {
-        uiImage(size: 24).map { Image(uiImage: $0) } ?? image
+        if let cached = Self.tabImages[self] {
+            return cached
+        }
+        let tabImage = uiImage(size: 24).map { Image(uiImage: $0) } ?? image
+        Self.tabImages[self] = tabImage
+        return tabImage
     }
+    
+    private static var tabImages: [SelectIcon: Image] = [:]
 }

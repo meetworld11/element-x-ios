@@ -32,14 +32,6 @@ enum SelectMessageMenu {
         }
     }
     
-    /// The frames have no links to messages and no translation (1:6911); pinning and deleting stay for those who may.
-    static func isAllowedInGroup(_ action: TimelineItemMenuAction) -> Bool {
-        switch action {
-        case .copyPermalink, .translate: false
-        default: true
-        }
-    }
-    
     /// The menu in the order of Figma (1:689, 1:6911): answer, copy, forward, write privately, edit, then the rest, and the complaint last.
     static func items(from upstream: TimelineItemMenuActions?, for item: EventBasedTimelineItemProtocol, isDM: Bool, now: Date = .now) -> [Item] {
         let actions = actions(from: upstream, for: item, isDM: isDM, now: now)
@@ -64,7 +56,7 @@ enum SelectMessageMenu {
             if isEditExpired, isEdit(action) {
                 return false
             }
-            return isDM ? isAllowedInDM(action) : isAllowedInGroup(action)
+            return !isDM || isAllowedInDM(action)
         }
     }
     

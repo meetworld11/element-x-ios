@@ -61,10 +61,12 @@ struct SelectGroupRooms: SelectGroupRoomsProtocol {
             // After a cold start the room list is still loading.
             for await rooms in roomList.values {
                 guard let room = rooms.first(where: { $0.id == roomID })?.room else { continue }
+                var retryInterval = Self.joinRequestsRetryInterval
                 while !Task.isCancelled {
                     await Self.forwardJoinRequests(of: room, to: onUpdate)
-                    // The stream ends only with the task, so this is a failure, e.g. without a connection.
-                    try? await Task.sleep(for: Self.joinRequestsRetryInterval)
+                    // The stream ends only with the task, so this is a failure, e.g. without a connection: wait longer each time.
+                    try? await Task.sleep(for: retryInterval)
+                    retryInterval = min(retryInterval * 2, Self.joinRequestsMaxRetryInterval)
                 }
                 return
             }
@@ -73,6 +75,7 @@ struct SelectGroupRooms: SelectGroupRoomsProtocol {
     }
     
     private static let joinRequestsRetryInterval: Duration = .seconds(10)
+    private static let joinRequestsMaxRetryInterval: Duration = .seconds(300)
     
     /// Returns when the task is cancelled or the room can't be followed.
     private static func forwardJoinRequests(of room: Room, to onUpdate: ([KnockRequestProxyProtocol]) -> Void) async {

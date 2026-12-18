@@ -50,10 +50,8 @@ struct SelectComposer: View {
             
             if text.isEmpty {
                 SelectComposerButton(kind: .record, action: onRecord)
-                    .accessibilityLabel(SL10n.a11yRecordVoice)
             } else {
                 SelectComposerButton(kind: .send, action: onSend)
-                    .accessibilityLabel(SL10n.a11ySend)
             }
         }
         .padding(.horizontal, Spacing.s12)
@@ -90,6 +88,7 @@ struct SelectComposerButton: View {
                 .background(kind == .send ? Color.select.badgeAdmin : Color.select.accent, in: Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(kind == .record ? SL10n.a11yRecordVoice : SL10n.a11ySend)
     }
     
     private var icon: SelectIcon {

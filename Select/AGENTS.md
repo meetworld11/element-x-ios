@@ -61,7 +61,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 
 ## Дизайн-система
 
-- Токены: `Color.select.*`, `Spacing.s4…s32`, `Radius.*`, `Font.select.*` (SF Pro + Dynamic Type), `SelectShadow.*`. Править `DesignSystem/tokens.json`, затем `swift run --package-path Select/Tools generate-tokens`; `test.sh fast` проверяет `--check`.
+- Токены: `Color.select.*`, `Spacing.s2…s32`, `Radius.*`, `Font.select.*` (SF Pro + Dynamic Type), `SelectShadow.*`. Править `DesignSystem/tokens.json`, затем `swift run --package-path Select/Tools generate-tokens`; `test.sh fast` проверяет `--check`.
 - В `Select/Sources/**/View/` литеральные цвета, отступы, радиусы и шрифты запрещены (`Select/.swiftlint.yml`, правила `select_literal_*`, AC-C2). Цвета и шрифты Compound во View тоже. Размеры элементов (`frame`) — не токены, литералы допустимы.
 - Компоненты (25 из Figma, `Sources/App/DesignSystem/View/`, префикс `Select`): экраны собираются из них. Таблица «Figma-узел → тип → превью», отличия от Figma и вопросы дизайнеру — `Docs/design-system.md`; новый компонент или отличие — строка там же.
 - Иконки: новая иконка — имя Phosphor в `DesignSystem/icons.txt` (другое начертание — суффикс `-fill`, `-bold`), `Tools/fetch-icons.sh`, `case` в `SelectIcon`; `test.sh fast` сверяет каталог со списком, unit-тест — `SelectIcon` со списком.

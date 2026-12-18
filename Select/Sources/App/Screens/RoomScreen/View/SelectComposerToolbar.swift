@@ -198,7 +198,6 @@ struct SelectComposerToolbar: View {
         } else if context.viewState.showSendButton {
             SelectComposerButton(kind: sendButtonKind, action: sendMessage)
                 .disabled(context.viewState.sendButtonDisabled)
-                .accessibilityLabel(SL10n.a11ySend)
                 .accessibilityIdentifier(SelectA11yIdentifiers.composerSend)
         } else if context.viewState.isVoiceMessageModeActivated {
             stopRecordingButton
@@ -207,7 +206,6 @@ struct SelectComposerToolbar: View {
                 impactFeedbackGenerator.impactOccurred()
                 context.send(viewAction: .voiceMessage(.startRecording))
             }
-            .accessibilityLabel(SL10n.a11yRecordVoice)
         }
     }
     
