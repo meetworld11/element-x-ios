@@ -18,7 +18,7 @@
 Право `com.apple.developer.usernotifications.filtering` выдаёт Apple по заявке. Пока его нет:
 
 - **Звонки.** `CXProvider.reportNewIncomingVoIPPushPayload` [требует это право](https://developer.apple.com/documentation/callkit/cxprovider/reportnewincomingvoippushpayload(_:completion:)). Вызов вернёт ошибку, и `NotificationHandler` покажет звонок обычным уведомлением: телефон не зазвонит, если приложение закрыто.
-- **Лишние уведомления.** `NotificationHandler` отбрасывает удалённые сообщения, неподдерживаемые события и уведомления отключённого аккаунта пустым содержимым. Без права iOS, скорее всего, покажет исходный текст push от сервера. Документация Apple этот случай не описывает, проверить на устройстве.
+- **Лишние уведомления.** Расширение отбрасывает пустым содержимым удалённые сообщения, неподдерживаемые события, уведомления отключённого аккаунта и события, которых нет на сервере или которые отфильтровал SDK (`eventNotFound`, `eventFilteredOut`, `eventRedacted`). Первый push после перезагрузки телефона оно заменяет своим «пришли сообщения, пока вы были не в сети». Без права iOS, скорее всего, покажет исходный текст push от сервера. Документация Apple этот случай не описывает, проверить на устройстве.
 
 После одобрения:
 
@@ -42,11 +42,13 @@
 > **What the extension suppresses:**
 >
 > 1. Incoming calls. The extension checks that the call is recent and still active, passes it to the app with `CXProvider.reportNewIncomingVoIPPushPayload`, and the app reports it to CallKit. The original push has to be suppressed, or the user would see a banner on top of the incoming call screen. This method requires the entitlement.
-> 2. Deleted messages. When a message is deleted, the extension removes its delivered notification. The deletion itself must not show a new one.
+> 2. Deleted messages. When a message is deleted, the extension removes its delivered notification. The deletion itself must not show a new one, and neither must a message that was deleted before its push arrived.
 > 3. Events with no user-visible content, such as call signalling and device verification.
-> 4. Pushes for an account whose owner has turned notifications off in the app, if they arrive before the server stops sending them.
+> 4. Events the user should not be notified about: the account's notifications are off in the app, or the user's notification rules, evaluated on the device after decryption, filter the event out.
+> 5. Events that can no longer be found on the server.
+> 6. The first push after the device restarts, when messages may have been missed. The extension replaces it with one local notification that says there are new messages.
 >
-> All other messages are always shown. We do not use the extension to run in the background, to track users or to collect data. If decryption takes too long, the notification is delivered rather than dropped.
+> Other messages are shown. We do not use the extension to run in the background, to track users or to collect data. If the extension runs out of time, the notification is delivered rather than dropped.
 >
 > Without the entitlement, incoming encrypted calls do not ring when the app is closed, and users see notifications for deleted messages and technical events.
 

@@ -66,12 +66,17 @@ targets:
         Release:
           SELECT_SERVER_NAME: selectmessenger.com
     sources:
+      # Agent tools leave .omc state next to the sources, and its JSON files would ship as resources.
       - path: Sources/App
+        excludes: ["**/.omc/**"]
       - path: Sources/Shared
+        excludes: ["**/.omc/**"]
       - path: Generated
         excludes:
           - SupportingFiles
+          - "**/.omc/**"
       - path: Resources
+        excludes: ["**/.omc/**"]
     preBuildScripts:
       - name: 🛠 Select SwiftGen
         runOnlyWhenInstalling: false
@@ -110,7 +115,9 @@ targets:
           - $(KEYCHAIN_ACCESS_GROUP_IDENTIFIER)
     sources:
       - path: Sources/Shared
+        excludes: ["**/.omc/**"]
 
   ShareExtension:
     sources:
       - path: Sources/Shared
+        excludes: ["**/.omc/**"]
