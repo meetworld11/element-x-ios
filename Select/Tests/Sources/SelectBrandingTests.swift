@@ -11,7 +11,7 @@ import Testing
 struct SelectBrandingTests {
     @Test
     func appIsBrandedAsSelect() {
-        #expect(InfoPlistReader.main.baseBundleIdentifier == "io.select.app")
+        #expect(InfoPlistReader.main.baseBundleIdentifier == "com.selectmessenger.app")
         #expect(InfoPlistReader.main.bundleDisplayName == "Select")
     }
     

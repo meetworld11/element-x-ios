@@ -19,12 +19,14 @@ settings:
   APP_NAME: Select
   APP_DISPLAY_NAME: Select
   PRODUCTION_APP_NAME: Select
-  BASE_BUNDLE_IDENTIFIER: io.select.app
-  APP_GROUP_IDENTIFIER: group.io.select.app
-  # Placeholder until the Apple developer account exists (P0.2). Simulator builds don't need it.
-  DEVELOPMENT_TEAM: SELECT0000
+  # Can't change after the first upload to App Store Connect.
+  BASE_BUNDLE_IDENTIFIER: com.selectmessenger.app
+  APP_GROUP_IDENTIFIER: group.com.selectmessenger.app
+  DEVELOPMENT_TEAM: BJRCHMSG9M
   MARKETING_VERSION: 0.1.0
-  # The Matrix server name (P1.6). Debug talks to the local stand; Release has no domain yet and fails at launch.
+  # Every upload of the same MARKETING_VERSION needs a higher number.
+  CURRENT_PROJECT_VERSION: 1
+  # The Matrix server name (P1.6). Debug talks to the local stand, Release (TestFlight) to the real server.
   SELECT_SERVER_NAME: select.test
 
 targets:
@@ -41,7 +43,7 @@ targets:
         PRODUCT_MODULE_NAME: ElementX
       configs:
         Release:
-          SELECT_SERVER_NAME: ""
+          SELECT_SERVER_NAME: selectmessenger.com
     sources:
       - path: Sources/App
       - path: Sources/Shared

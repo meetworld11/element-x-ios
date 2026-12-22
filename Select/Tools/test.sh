@@ -288,7 +288,7 @@ prepare_e2e_simulator() {
         udid="$(xcrun simctl create "$E2E_DEVICE" "$PHONE_TYPE" "com.apple.CoreSimulator.SimRuntime.iOS-${OS_VERSION/./-}")" || return 1
     fi
     xcrun simctl bootstatus "$udid" -b > /dev/null || return 1
-    xcrun simctl uninstall "$udid" io.select.app
+    xcrun simctl uninstall "$udid" com.selectmessenger.app
     # The keychain outlives the app and holds the stand's CA too.
     xcrun simctl keychain "$udid" reset && "$1/scripts/trust-ca.sh" "$udid"
 }
