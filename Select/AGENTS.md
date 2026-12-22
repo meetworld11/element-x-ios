@@ -20,7 +20,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `Sources/App/Services/SelectAPI/` | клиент backend: `SelectAPIClient`, `SelectServiceDiscovery`, модели контракта |
 | `Resources/{en,ru}.lproj/Select.strings` | наши строки → `SL10n` |
 | `Generated/` | наши генераты (SwiftGen, Sourcery); `Generated/App/` — моки, словарь превью, примеры контракта |
-| `Generated/SupportingFiles/` | Info.plist приложения от XcodeGen, в git не хранится |
+| `Generated/SupportingFiles/` | Info.plist приложения и права подписи (приложение, NSE) от XcodeGen, в git не хранятся |
 | `Sources/App/Testing/` | корни тестов: `SelectTestRoot`, `SelectUITestsAppCoordinator`, `SelectAccessibilityTestsAppCoordinator`, `SelectMockFactory` (только DEBUG-путь) |
 | `Tests/Sources/` | `SelectUnitTests` (Swift Testing) |
 | `Tests/test-matrix.yml`, `Tests/coverage.yml` | матрица тестов экранов (AC-T4), порог покрытия (AC-T3) |
@@ -32,7 +32,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `replaced-views.yml` | заменённые upstream-View → `SelectReplacedViews.expectedTypes`, `drift-report` |
 | `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, `sync-contract.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
 | `Sync/` | отчёты синков `<tag>.md` |
-| `Docs/` | спайки, дизайн-документы; `figma-coverage.md` — кадр Figma → View → превью → статус сверки (AC-C1); копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
+| `Docs/` | спайки, дизайн-документы; `testflight.md` — выпуск в TestFlight; `figma-coverage.md` — кадр Figma → View → превью → статус сверки (AC-C1); копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
 | `TestEnv/` | стенд e2e: `docker-compose.yml` (стенд из `$SELECT_SERVER_DIR`), копия `test-api.yaml` (маршруты `/test/*`) |
 | `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
 | `Tools/LintFixtures/View/` | фикстура правил токенов SwiftLint (не компилируется) |
@@ -49,6 +49,8 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - `bootstrap.sh git <args>` — `pull`/`switch`/`merge` при грязном проекте: reset → `git <args>` → перегенерация.
 - XcodeGen пишет пути тест-планов в схемах относительно корневого spec, поэтому `bootstrap.sh` генерирует через временный шим в корне репозитория (`.select-xcodegen.yml`, удаляется сразу), который включает `Select/project.yml`.
 - Обёртка отключает build phase для `.md` (локальные вложенные `AGENTS.md` иначе попадают в Resources) и `.plist` (upstream `ElementX/SupportingFiles/Info.plist` остаётся в sources; `INFOPLIST_FILE` — наша копия с добавленными ключами, upstream-файл не переписывается).
+- Права подписи приложения и NSE — `entitlements:REPLACE` в `project.yml`: обычное слияние дописало бы домены и группы Element. Новое право upstream само не появится — сверять после синка.
+- Иконка — `Resources/SelectAppIcon.icon` (Icon Composer, логотип из Figma). TestFlight, export compliance, фильтрация уведомлений — `Docs/testflight.md`.
 - `PRODUCT_NAME` = `Select`, но `PRODUCT_MODULE_NAME` = `ElementX` (`@testable import ElementX`); наши тестовые таргеты задают `TEST_HOST` на `$(APP_NAME).app`. Upstream-тесты в проекте обёртки не запускаем — для них `test.sh upstream`.
 - Новых SPM-пакетов в приложении нет (v1): upstream `Package.resolved` остаётся валидным.
 
