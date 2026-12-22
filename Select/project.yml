@@ -59,6 +59,7 @@ targets:
           - $(KEYCHAIN_ACCESS_GROUP_IDENTIFIER)
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: SelectAppIcon
         # PRODUCT_NAME follows APP_NAME; keep the module name so `@testable import ElementX` still works.
         PRODUCT_MODULE_NAME: ElementX
       configs:
