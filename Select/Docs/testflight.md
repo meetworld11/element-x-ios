@@ -43,7 +43,7 @@
 >
 > 1. Incoming calls. The extension checks that the call is recent and still active, passes it to the app with `CXProvider.reportNewIncomingVoIPPushPayload`, and the app reports it to CallKit. The original push has to be suppressed, or the user would see a banner on top of the incoming call screen. This method requires the entitlement.
 > 2. Deleted messages. When a message is deleted, the extension removes its delivered notification. The deletion itself must not show a new one, and neither must a message that was deleted before its push arrived.
-> 3. Events with no user-visible content, such as call signalling and device verification.
+> 3. Events that should not raise a notification, such as reactions, room state changes, call signalling, device verification and unsupported message types.
 > 4. Events the user should not be notified about: the account's notifications are off in the app, or the user's notification rules, evaluated on the device after decryption, filter the event out.
 > 5. Events that can no longer be found on the server.
 > 6. The first push after the device restarts, when messages may have been missed. The extension replaces it with one local notification that says there are new messages.
