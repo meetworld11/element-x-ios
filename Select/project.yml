@@ -28,6 +28,11 @@ settings:
   CURRENT_PROJECT_VERSION: 1
   # The Matrix server name (P1.6). Debug talks to the local stand, Release (TestFlight) to the real server.
   SELECT_SERVER_NAME: select.test
+  # Select has no Element Classic to take accounts from: another team's identifiers stay out of the app.
+  CLASSIC_APP_GROUP_IDENTIFIER: ""
+  CLASSIC_APP_KEYCHAIN_SERVICE_IDENTIFIER: ""
+  CLASSIC_APP_KEYCHAIN_ACCESS_GROUP_IDENTIFIER: ""
+  CLASSIC_APP_DEEP_LINK_URL: ""
 
 targets:
   ElementX:
@@ -37,6 +42,21 @@ targets:
       properties:
         NSContactsUsageDescription: $(APP_DISPLAY_NAME) uses your contacts to find people you know. Phone numbers are hashed before they leave the device.
         SelectServerName: $(SELECT_SERVER_NAME)
+    # Replaces the upstream entitlements: arrays would be appended, and Element's domains, App Group and keychain
+    # group can't be signed by our team. After a sync, compare with ElementX/SupportingFiles/target.yml.
+    # XcodeGen doesn't resolve paths under a :REPLACE key, so this one is relative to the repository root.
+    entitlements:REPLACE:
+      path: Select/Generated/SupportingFiles/ElementX.entitlements
+      properties:
+        # Xcode turns it into `production` when it exports for App Store Connect.
+        aps-environment: development
+        com.apple.developer.usernotifications.communication: true
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_IDENTIFIER)
+        com.apple.security.network.client: true
+        keychain-access-groups:
+          - $(KEYCHAIN_ACCESS_GROUP_IDENTIFIER)
     settings:
       base:
         # PRODUCT_NAME follows APP_NAME; keep the module name so `@testable import ElementX` still works.
@@ -78,6 +98,15 @@ targets:
           fi
 
   NSE:
+    # Replaces the upstream entitlements: com.apple.developer.usernotifications.filtering needs Apple's approval.
+    # Once it is granted, add the key here (Select/Docs/testflight.md).
+    entitlements:REPLACE:
+      path: Select/Generated/SupportingFiles/NSE.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_IDENTIFIER)
+        keychain-access-groups:
+          - $(KEYCHAIN_ACCESS_GROUP_IDENTIFIER)
     sources:
       - path: Sources/Shared
 
