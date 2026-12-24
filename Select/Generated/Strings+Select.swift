@@ -310,6 +310,10 @@ internal nonisolated enum SL10n {
   internal static func screenSelectAuditUserRoleTo(_ p1: Any) -> String {
     return SL10n.tr("Select", "screen_select_audit_user_role_to", String(describing: p1))
   }
+  /// Superuser granted
+  internal static var screenSelectAuditUserSuperuserGrant: String { return SL10n.tr("Select", "screen_select_audit_user_superuser_grant") }
+  /// Superuser revoked
+  internal static var screenSelectAuditUserSuperuserRevoke: String { return SL10n.tr("Select", "screen_select_audit_user_superuser_revoke") }
   /// User unblocked
   internal static var screenSelectAuditUserUnblock: String { return SL10n.tr("Select", "screen_select_audit_user_unblock") }
   /// You have no chats in this city yet
