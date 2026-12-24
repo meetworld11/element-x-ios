@@ -113,6 +113,11 @@ final class SelectRoomUITests: XCTestCase {
         send("Привет всем", in: app)
         XCTAssertTrue(app.staticTexts["Привет всем"].waitForExistence(timeout: 10))
         
+        // The keyboard stays after sending and goes on a tap outside of the composer.
+        XCTAssertTrue(app.keyboards.firstMatch.exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        
         // Reply.
         app.staticTexts["Привет! Ты в пятницу на ужине в центре?"].press(forDuration: 1.2)
         app.buttons["Ответить"].tap()

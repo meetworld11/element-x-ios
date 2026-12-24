@@ -38,6 +38,19 @@ struct SelectKeyboardDismisserTests {
         #expect(dismisser.closesKeyboard(tapOn: content, at: CGPoint(x: 300, y: 390), in: window))
     }
     
+    @Test("An area on a screen under a sheet doesn't keep the keyboard on a tap in the sheet")
+    func coveredArea() {
+        content.addSubview(SelectKeyboardAreaView(frame: CGRect(x: 0, y: 400, width: 320, height: 80)))
+        let sheet = UIView(frame: window.bounds)
+        let sheetController = UIViewController()
+        sheetController.view = sheet
+        window.addSubview(sheet)
+        
+        withExtendedLifetime(sheetController) {
+            #expect(dismisser.closesKeyboard(tapOn: sheet, at: CGPoint(x: 300, y: 440), in: window))
+        }
+    }
+    
     @Test("A tap on the system's edit menu, which is in the window itself, doesn't close the keyboard")
     func editMenu() {
         let menu = UIView(frame: CGRect(x: 0, y: 100, width: 100, height: 40))

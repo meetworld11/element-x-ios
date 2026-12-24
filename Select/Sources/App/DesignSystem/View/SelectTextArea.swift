@@ -42,6 +42,7 @@ struct SelectTextArea: View {
         .padding(.horizontal, isCompact ? Spacing.s12 : Spacing.s16)
         .padding(.vertical, isCompact ? Spacing.s8 : Spacing.s12)
         .background(.select.bgInput, in: RoundedRectangle(cornerRadius: isCompact ? Radius.inputCompact : Radius.input, style: .continuous))
+        .selectKeepsKeyboard()
     }
 }
 

@@ -37,8 +37,14 @@ final class SelectKeyboardDismisser: NSObject {
             return false
         }
         return !SelectKeyboardAreaView.all.allObjects.contains { area in
-            area.window === window && area.bounds.contains(area.convert(point, from: window))
+            // Not one on a screen that a sheet covers.
+            area.window === window && layer(of: area) === layer(of: view) && area.bounds.contains(area.convert(point, from: window))
         }
+    }
+    
+    /// The window's own subview that contains the view: each presented screen has one.
+    private func layer(of view: UIView) -> UIView? {
+        sequence(first: view, next: \.superview).first { $0.superview is UIWindow }
     }
     
     @objc private func closeKeyboard(_ recognizer: UITapGestureRecognizer) {
