@@ -42,6 +42,9 @@ targets:
       properties:
         NSContactsUsageDescription: $(APP_DISPLAY_NAME) uses your contacts to find people you know. Phone numbers are hashed before they leave the device.
         SelectServerName: $(SELECT_SERVER_NAME)
+        # Portrait only: the screens are designed for an upright iPhone. Arrays are appended without :REPLACE.
+        UISupportedInterfaceOrientations:REPLACE:
+          - UIInterfaceOrientationPortrait
     # Replaces the upstream entitlements: arrays would be appended, and Element's domains, App Group and keychain
     # group can't be signed by our team. After a sync, compare with ElementX/SupportingFiles/target.yml.
     # XcodeGen doesn't resolve paths under a :REPLACE key, so this one is relative to the repository root.
@@ -62,6 +65,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: SelectAppIcon
         # PRODUCT_NAME follows APP_NAME; keep the module name so `@testable import ElementX` still works.
         PRODUCT_MODULE_NAME: ElementX
+        # iPhone only. XcodeGen sets "1,2" on every iOS target, so the extensions repeat it.
+        TARGETED_DEVICE_FAMILY: "1"
       configs:
         Release:
           SELECT_SERVER_NAME: selectmessenger.com
@@ -113,11 +118,17 @@ targets:
           - $(APP_GROUP_IDENTIFIER)
         keychain-access-groups:
           - $(KEYCHAIN_ACCESS_GROUP_IDENTIFIER)
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
     sources:
       - path: Sources/Shared
         excludes: ["**/.omc/**"]
 
   ShareExtension:
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
     sources:
       - path: Sources/Shared
         excludes: ["**/.omc/**"]

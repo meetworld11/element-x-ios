@@ -16,6 +16,12 @@ modified:
     hook_lines:
       - makeTestsAppCoordinator
 
+  - path: ElementX/Sources/Application/AppDelegate.swift
+    reason: "Portrait only: the delegate's answer wins over Info.plist, and the QR and media pickers reset the lock to .all."
+    max_changed_lines: 2
+    hook_lines:
+      - orientationLock.intersection(.portrait)
+
   - path: ElementX/Sources/Application/Navigation/NavigationTabCoordinator.swift
     reason: "setTabs keeps the module of a tab that stays: a role change rebuilds the Select tabs without closing the chats; upstream PR candidate."
     max_changed_lines: 8

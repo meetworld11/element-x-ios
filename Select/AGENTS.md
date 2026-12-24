@@ -51,6 +51,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Обёртка отключает build phase для `.md` (локальные вложенные `AGENTS.md` иначе попадают в Resources) и `.plist` (upstream `ElementX/SupportingFiles/Info.plist` остаётся в sources; `INFOPLIST_FILE` — наша копия с добавленными ключами, upstream-файл не переписывается).
 - Права подписи приложения и NSE — `entitlements:REPLACE` в `project.yml`: обычное слияние дописало бы домены и группы Element. Новое право upstream само не появится — сверять после синка.
 - Иконка — `Resources/SelectAppIcon.icon` (Icon Composer, логотип из Figma). TestFlight, export compliance, фильтрация уведомлений — `Docs/testflight.md`.
+- Только iPhone и портрет (решение 2026-12-24): `TARGETED_DEVICE_FAMILY` и `UISupportedInterfaceOrientations` в `project.yml`, плюс `AppDelegate` (его ответ важнее `Info.plist`).
 - `PRODUCT_NAME` = `Select`, но `PRODUCT_MODULE_NAME` = `ElementX` (`@testable import ElementX`); наши тестовые таргеты задают `TEST_HOST` на `$(APP_NAME).app`. Upstream-тесты в проекте обёртки не запускаем — для них `test.sh upstream`.
 - Новых SPM-пакетов в приложении нет (v1): upstream `Package.resolved` остаётся валидным.
 
