@@ -16,6 +16,12 @@ struct SelectRecoveryKeyScreenTests {
         #expect(SelectRecoveryKeyScreen.groups(of: "").isEmpty)
     }
     
+    @Test("The highlighted group is the one being typed, and the next one only once it's complete",
+          arguments: [("", 0), ("E", 0), ("EsT", 0), ("EsTM", 1), ("EsTMn", 1), ("EsTMnjec", 2), (String(repeating: "a", count: 48), 11)])
+    func currentGroup(key: String, index: Int) {
+        #expect(SelectRecoveryKeyScreen.currentGroupIndex(in: SelectRecoveryKeyScreen.groups(of: key)) == index)
+    }
+    
     @Test("Every session's recovery key screen is Select's, with the upstream view model")
     func hook() async throws {
         let userHooks = SelectUserSessionHook(runtime: SelectRuntime()).makeUserHooks(for: ClientProxyMock(.init()))

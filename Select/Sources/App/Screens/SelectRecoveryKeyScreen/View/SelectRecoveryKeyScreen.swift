@@ -205,6 +205,12 @@ struct SelectRecoveryKeyScreen: View {
             String(characters[start..<min(start + groupLength, characters.count)])
         }
     }
+    
+    /// The index of the group being typed: the unfinished one, or the next one once it's complete.
+    static func currentGroupIndex(in groups: [String]) -> Int {
+        let completeCount = groups.count { $0.count == groupLength }
+        return min(completeCount, groupCount - 1)
+    }
 }
 
 extension SecureBackupRecoveryKeyScreenViewState {
@@ -283,7 +289,7 @@ private struct KeyEntryBoxes: View {
     }
     
     private func box(_ index: Int) -> some View {
-        let isCurrent = isFocused && index == min(groups.count, SelectRecoveryKeyScreen.groupCount - 1)
+        let isCurrent = isFocused && index == SelectRecoveryKeyScreen.currentGroupIndex(in: groups)
         let shape = RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous)
         return Text(index < groups.count ? groups[index] : "")
             .font(.select.bodyMedium)
