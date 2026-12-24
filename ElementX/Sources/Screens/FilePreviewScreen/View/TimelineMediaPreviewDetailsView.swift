@@ -33,7 +33,7 @@ struct TimelineMediaPreviewDetailsView: View {
             .navigationTitle(L10n.screenMediaDetailsTitle)
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.height(sheetHeight)])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(.compound.bgCanvasDefault)
         .presentationColorScheme(preferredColorScheme)

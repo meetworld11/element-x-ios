@@ -111,7 +111,7 @@ modified:
 
   - path: ElementX/Sources/FlowCoordinators/UserSessionFlowCoordinator.swift
     reason: "HomeTab.custom and HomeTabsHook: Select tabs Чаты/Группы/Настройки by role; the settings flow can be a tab root (spike P4.2a); openRoute for «Написать лично»; signing out is asked over the whole screen, where Select draws its own sheet."
-    max_changed_lines: 30
+    max_changed_lines: 22
     hook_lines:
       - custom(String)
       - homeTabsHook
@@ -207,6 +207,48 @@ modified:
     max_changed_lines: 2
     hook_lines:
       - timelineScreenHook
+
+  - path: ElementX/Sources/Screens/Timeline/View/TimelineView.swift
+    reason: "The sheets of the timeline are attached to the edges of the screen, as every sheet of Select."
+    max_changed_lines: 8
+    hook_lines:
+      - ".selectSheet("
+
+  - path: ElementX/Sources/Screens/EmojiPickerScreen/View/EmojiPickerScreen.swift
+    reason: "Opens at full height: iOS insets every lower sheet from the edges."
+    max_changed_lines: 2
+    hook_lines:
+      - ".presentationDetents([.large])"
+
+  - path: ElementX/Sources/Screens/ResolveVerifiedUserSendFailureScreen/View/ResolveVerifiedUserSendFailureScreen.swift
+    reason: "Opens at full height: iOS insets every lower sheet from the edges."
+    max_changed_lines: 2
+    hook_lines:
+      - ".presentationDetents([.large])"
+
+  - path: ElementX/Sources/Screens/FilePreviewScreen/View/TimelineMediaPreviewDetailsView.swift
+    reason: "Opens at full height: iOS insets every lower sheet from the edges."
+    max_changed_lines: 2
+    hook_lines:
+      - ".presentationDetents([.large])"
+
+  - path: ElementX/Sources/Screens/FilePreviewScreen/View/TimelineMediaPreviewRedactConfirmationView.swift
+    reason: "Opens at full height: iOS insets every lower sheet from the edges."
+    max_changed_lines: 2
+    hook_lines:
+      - ".presentationDetents([.large])"
+
+  - path: ElementX/Sources/Screens/FilePreviewScreen/View/TimelineMediaPreviewController.swift
+    reason: "Opens at full height: iOS insets every lower sheet from the edges."
+    max_changed_lines: 4
+    hook_lines:
+      - "detents = [.large()]"
+
+  - path: ElementX/Sources/Screens/MediaEventsTimelineScreen/View/MediaEventsTimelineScreen.swift
+    reason: "Opens at full height: iOS insets every lower sheet from the edges."
+    max_changed_lines: 2
+    hook_lines:
+      - ".presentationDetents([.large])"
 
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift

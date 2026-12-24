@@ -36,7 +36,7 @@ struct TimelineMediaPreviewRedactConfirmationView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .padding(.top, topPadding) // For the drag indicator
-        .presentationDetents([.height(sheetHeight + topPadding)])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(.compound.bgCanvasDefault)
         .presentationColorScheme(preferredColorScheme)

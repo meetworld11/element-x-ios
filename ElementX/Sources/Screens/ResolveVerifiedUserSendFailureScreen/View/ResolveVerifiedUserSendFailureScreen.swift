@@ -25,7 +25,7 @@ struct ResolveVerifiedUserSendFailureScreen: View {
             .readFrame($sheetFrame)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.height(sheetFrame.height)])
+        .presentationDetents([.large])
     }
     
     var header: some View {

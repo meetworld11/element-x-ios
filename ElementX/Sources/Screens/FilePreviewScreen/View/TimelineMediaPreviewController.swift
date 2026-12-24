@@ -373,7 +373,7 @@ class TimelineMediaPreviewController: QLPreviewController {
     private func presentMediaDetails(for mediaItem: TimelineMediaPreviewItem.Media) {
         let safeArea = view.safeAreaInsets.bottom
         let sheetHeightBinding = Binding { safeArea } set: { [weak self] newValue, _ in
-            self?.detailsHostingController?.sheetPresentationController?.detents = [.height(newValue)]
+            self?.detailsHostingController?.sheetPresentationController?.detents = [.large()]
         }
         
         let hostingController = UIHostingController(rootView: TimelineMediaPreviewDetailsView(item: mediaItem,
@@ -381,7 +381,7 @@ class TimelineMediaPreviewController: QLPreviewController {
                                                                                               sheetHeight: sheetHeightBinding))
         hostingController.view.backgroundColor = .compound.bgCanvasDefault
         hostingController.overrideUserInterfaceStyle = .dark
-        hostingController.sheetPresentationController?.detents = [.height(safeArea)]
+        hostingController.sheetPresentationController?.detents = [.large()]
         hostingController.sheetPresentationController?.prefersGrabberVisible = true
         
         present(hostingController, animated: true)

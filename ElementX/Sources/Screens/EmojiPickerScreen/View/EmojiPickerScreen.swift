@@ -67,7 +67,7 @@ struct EmojiPickerScreen: View {
             .onSubmit(of: .search, sendFirstEmojiOnMac)
             .compoundSearchField()
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(isSearching ? .hidden : .visible)
         .onChange(of: searchString) {
             context.send(viewAction: .search(searchString: searchString))

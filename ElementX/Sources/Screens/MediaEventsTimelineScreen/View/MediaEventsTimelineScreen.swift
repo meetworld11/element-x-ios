@@ -29,7 +29,7 @@ struct MediaEventsTimelineScreen: View {
                                                     context: sheet.context,
                                                     preferredColorScheme: nil,
                                                     sheetHeight: $sheetHeight)
-                        .presentationDetents([.height(sheetHeight)])
+                        .presentationDetents([.large])
                 }
             }
     }

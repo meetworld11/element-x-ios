@@ -23,11 +23,11 @@ struct TimelineView: View {
             .environment(\.timelineContext, timelineContext)
             .environment(\.focussedEventID, timelineContext.viewState.timelineState.focussedEvent?.eventID)
             .alert(item: $timelineContext.alertInfo)
-            .sheet(item: $timelineContext.manageMemberViewModel) {
+            .selectSheet(item: $timelineContext.manageMemberViewModel, height: .fraction(0.67)) {
                 ManageRoomMemberSheetView(context: $0.context)
             }
             .sheet(item: $timelineContext.debugInfo) { TimelineItemDebugView(info: $0) }
-            .sheet(item: $timelineContext.redactConfirmationInfo) { info in
+            .selectSheet(item: $timelineContext.redactConfirmationInfo, height: .fixed(300)) { info in
                 RedactConfirmationView { reason in
                     timelineContext.send(viewAction: .redactConfirmed(itemID: info.id, reason: reason))
                 }
@@ -49,14 +49,14 @@ struct TimelineView: View {
                         .environmentObject(timelineContext)
                 }
             }
-            .sheet(item: $timelineContext.reactionSummaryInfo) {
+            .selectSheet(item: $timelineContext.reactionSummaryInfo, height: .fraction(0.5)) {
                 ReactionsSummaryView(reactions: $0.reactions,
                                      members: timelineContext.viewState.members,
                                      mediaProvider: timelineContext.mediaProvider,
                                      selectedReactionKey: $0.selectedKey)
                     .edgesIgnoringSafeArea([.bottom])
             }
-            .sheet(item: $timelineContext.readReceiptsSummaryInfo) {
+            .selectSheet(item: $timelineContext.readReceiptsSummaryInfo, height: .fraction(0.5)) {
                 ReadReceiptsSummaryView(orderedReadReceipts: $0.orderedReceipts)
                     .environmentObject(timelineContext)
             }
