@@ -13,6 +13,8 @@ struct SelectStartChatScreen: View {
     @Environment(\.openURL) private var openURL
     /// A sheet, unlike a whole screen, starts right at its edge.
     @State private var isInSheet = false
+    /// Until the chat opens or fails to: a second tap would create a second chat.
+    @State private var isOpeningChat = false
     @FocusState private var isSearchFocused: Bool
     
     var body: some View {
@@ -39,6 +41,17 @@ struct SelectStartChatScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
+        // There's no chat with the person yet: upstream asks to confirm an invite here, «Написать» just opens the chat.
+        .onChange(of: context.selectedUserToInvite?.user) { _, user in
+            guard let user else { return }
+            context.selectedUserToInvite = nil
+            context.send(viewAction: .createDM(user: user))
+        }
+        .onChange(of: context.alertInfo?.id) { _, alertID in
+            if alertID != nil {
+                isOpeningChat = false
+            }
+        }
         .task { await model.load() }
     }
     
@@ -282,6 +295,8 @@ struct SelectStartChatScreen: View {
     }
     
     private func write(to person: SelectStartChatPerson) {
+        guard !isOpeningChat else { return }
+        isOpeningChat = true
         context.send(viewAction: .selectUser(UserProfile(userID: person.userID, displayName: person.name)))
     }
 }

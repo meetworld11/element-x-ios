@@ -191,6 +191,8 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
             }
             // Like a push or a tap in the list: the route of the invited direct chat.
             flowCoordinator.handleAppRoute(.room(roomID: "dm", via: []), animated: false)
+        case .newChatContacts:
+            letCreateDirectChat(in: userSession)
         case .superuserModeration:
             // The people of the contract examples.
             name(["@uaaaaaaaaaaaaaaaaaaaa:select.test": "Анна Смирнова",
@@ -202,6 +204,15 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
         default:
             break
         }
+    }
+    
+    /// No chat with Елена until «Написать» creates it.
+    private func letCreateDirectChat(in userSession: UserSessionProtocol) {
+        guard let clientProxy = userSession.clientProxy as? ClientProxyMock else { return }
+        let directChat = SelectTimelineFixtures.directChat(id: "dm", ownUserID: SelectMockFactory.userID, name: "Елена")
+        clientProxy.directRoomForUserIDReturnValue = .success(nil)
+        clientProxy.createRoomReturnValue = .success("dm")
+        clientProxy.roomForIdentifierClosure = { $0 == "dm" ? .joined(directChat) : nil }
     }
     
     /// Gives the session's profiles these names; `blocked` makes their owners the blocked users.

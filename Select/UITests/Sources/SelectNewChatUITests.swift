@@ -18,6 +18,10 @@ final class SelectNewChatUITests: XCTestCase {
         allow.tap()
         XCTAssertTrue(app.buttons[SelectA11yIdentifiers.newChatWrite("@elena:select.test")].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 2)
+        
+        // «Написать» creates the chat and opens it.
+        app.buttons[SelectA11yIdentifiers.newChatWrite("@elena:select.test")].tap()
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.roomHeader].waitForExistence(timeout: 10))
         app.terminate()
         
         // Access refused: the way to Settings.
