@@ -220,6 +220,7 @@ private struct SelectCountryPicker: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
     }

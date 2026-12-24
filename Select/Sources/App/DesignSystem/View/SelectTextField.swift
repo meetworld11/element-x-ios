@@ -68,6 +68,7 @@ private struct SelectInputFieldModifier: ViewModifier {
             .frame(minHeight: minHeight)
             .background(.select.bgInput, in: shape)
             .overlay { shape.strokeBorder(border, lineWidth: isFocused && !hasError ? 1.5 : 1) }
+            .selectKeepsKeyboard()
     }
     
     private var minHeight: CGFloat {

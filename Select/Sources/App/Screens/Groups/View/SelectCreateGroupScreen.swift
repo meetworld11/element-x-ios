@@ -26,6 +26,7 @@ struct SelectCreateGroupScreen: View {
             }
             .padding([.horizontal, .bottom], Spacing.s16)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color.select.bgScreen.ignoresSafeArea())
         .selectBottomBar {
             Button(SL10n.actionSelectCreate) {

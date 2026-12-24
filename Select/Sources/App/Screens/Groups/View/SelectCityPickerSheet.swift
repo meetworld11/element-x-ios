@@ -36,6 +36,7 @@ struct SelectCityPickerSheet: View {
                     .padding(.trailing, Spacing.s32)
                     .padding(.bottom, Spacing.s16)
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .overlay(alignment: .trailing) {
                     if query.isEmpty {
                         letterIndex(proxy)

@@ -34,6 +34,7 @@ struct SelectMyGroupsScreen: View {
                 .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s16)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {

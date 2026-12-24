@@ -221,6 +221,7 @@ struct SelectHomeScreen: View {
             rows(others, lastID: lastID)
         }
         .listStyle(.plain)
+        .scrollDismissesKeyboard(.interactively)
         .environment(\.defaultMinListRowHeight, 0)
         .contentMargins(.top, Spacing.s12, for: .scrollContent)
         .scrollContentBackground(.hidden)

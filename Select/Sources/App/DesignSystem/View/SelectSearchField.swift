@@ -34,6 +34,7 @@ struct SelectSearchField: View {
         .padding(.horizontal, horizontalPadding)
         .frame(minHeight: minHeight)
         .background(.select.bgInput, in: Capsule(style: .circular))
+        .selectKeepsKeyboard()
     }
     
     /// Phosphor `x-circle` Fill, drawn from the Regular `x`.

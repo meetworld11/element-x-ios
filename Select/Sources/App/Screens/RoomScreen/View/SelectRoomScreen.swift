@@ -52,7 +52,7 @@ struct SelectRoomScreen: View {
             }
             .background(Color.select.bgTimeline.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) { banners }
-            .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+            .safeAreaInset(edge: .bottom, spacing: 0) { composer.selectKeepsKeyboard() }
             .overlay(alignment: .top) { SelectDivider() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color.select.bgCard, for: .navigationBar)

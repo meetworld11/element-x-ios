@@ -120,6 +120,7 @@ struct SelectOTPScreen: View {
                             accessibilityIdentifier: SelectA11yIdentifiers.otpCodeField)
                 .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
                 .disabled(context.viewState.isVerifying)
+                .selectKeepsKeyboard()
             
             if let error = context.viewState.error {
                 Text(error.message)

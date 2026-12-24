@@ -36,6 +36,7 @@ struct SelectNestedScreen<Content: View>: View {
             .padding([.horizontal, .top], Spacing.s16)
             .padding(.bottom, Spacing.s24)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background((style == .cards ? Color.select.bgSecondary : Color.select.bgScreen).ignoresSafeArea())
         .selectPlainNavigationBar()
         .toolbar {

@@ -173,6 +173,7 @@ struct SelectRecoveryKeyScreen: View {
                     .accessibilityHidden(true)
             }
             .onTapGesture { isKeyFocused = true }
+            .selectKeepsKeyboard()
             
             if !dynamicTypeSize.isAccessibilitySize {
                 keyError

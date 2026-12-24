@@ -30,6 +30,7 @@ struct SelectGroupsCatalogScreen: View {
                 .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s16)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
         // Only for the back button of the next screen: the title on the screen is the header.

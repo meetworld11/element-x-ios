@@ -41,6 +41,8 @@ struct SelectDependencies {
 /// `AppHooks.setUp()` calls it with live dependencies and the Select test roots with mocks.
 /// Calling it again overwrites the previous registrations.
 enum SelectHooks {
+    private static let keyboardDismisser = SelectKeyboardDismisser()
+    
     static func register(on appHooks: AppHooks, dependencies: SelectDependencies) {
         appHooks.registerAppSettingsHook(SelectAppSettingsHook(serverName: dependencies.serverName))
         appHooks.registerRootFlowHook(SelectRootFlowHook(runtime: dependencies.runtime,
@@ -61,5 +63,6 @@ enum SelectHooks {
                                                       contactsStore: dependencies.contactsStore,
                                                       pendingContactsAccess: dependencies.pendingContactsAccess),
                                  expecting: SelectReplacedViews.expectedTypes)
+        keyboardDismisser.start()
     }
 }

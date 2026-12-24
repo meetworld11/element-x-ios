@@ -41,6 +41,7 @@ struct SelectGroupManagementScreen: View {
             }
             .padding(Spacing.s16)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color.select.bgSecondary.ignoresSafeArea())
         .selectPlainNavigationBar()
         .toolbar {
