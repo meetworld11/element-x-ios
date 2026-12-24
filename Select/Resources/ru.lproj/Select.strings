@@ -461,6 +461,8 @@
 "screen_select_audit_user_role" = "Роль изменена";
 "screen_select_audit_user_role_to" = "Роль «%1$@» выдана";
 "screen_select_audit_user_delete" = "Аккаунт удалён";
+"screen_select_audit_user_superuser_grant" = "Выдана роль суперюзера";
+"screen_select_audit_user_superuser_revoke" = "Снята роль суперюзера";
 "screen_select_audit_group_create" = "Группа создана";
 "screen_select_audit_group_admin" = "Назначен админ группы";
 "screen_select_audit_group_remove" = "Участник исключён из группы";

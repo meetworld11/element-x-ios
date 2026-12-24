@@ -333,6 +333,10 @@ extension SelectManagementTests {
         ("city.create", "moscow", "Город добавлен: Москва"),
         ("city.update", "kazan", "Город изменён: kazan"),
         ("group.create", "!room:select.test", "Группа создана"),
+        ("user.superuser.grant", "@olga:select.test", "Выдана роль суперюзера: Ольга Соколова"),
+        ("user.superuser.revoke", "@denis:select.test", "Снята роль суперюзера: @denis_orlov"),
+        ("user.delete", "@gone:select.test", "Аккаунт удалён"),
+        ("user.delete", "@denis:select.test", "Аккаунт удалён: @denis_orlov"),
         ("something.new", "", "something.new")
     ])
     func auditText(action: String, targetID: String, text: String) {
@@ -347,7 +351,7 @@ extension SelectManagementTests {
     }
     
     @Test("Every action the server writes has a title", arguments: [
-        "user.block", "user.unblock", "user.role", "user.delete", "group.create", "group.admin", "group.remove", "complaint.view", "complaint.status",
+        "user.block", "user.unblock", "user.role", "user.delete", "user.superuser.grant", "user.superuser.revoke", "group.create", "group.admin", "group.remove", "complaint.view", "complaint.status",
         "complaint.attachment.view", "city.create", "city.update", "settings.update", "room.shutdown"
     ])
     func auditTitles(action: String) {

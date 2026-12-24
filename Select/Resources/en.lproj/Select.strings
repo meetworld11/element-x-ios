@@ -461,6 +461,8 @@
 "screen_select_audit_user_role" = "Role changed";
 "screen_select_audit_user_role_to" = "Role “%1$@” given";
 "screen_select_audit_user_delete" = "Account deleted";
+"screen_select_audit_user_superuser_grant" = "Superuser granted";
+"screen_select_audit_user_superuser_revoke" = "Superuser revoked";
 "screen_select_audit_group_create" = "Group created";
 "screen_select_audit_group_admin" = "Group admin assigned";
 "screen_select_audit_group_remove" = "Member removed from a group";

@@ -120,7 +120,9 @@ final class SelectManagementModel {
     func target(of entry: SelectAuditEntry) -> String? {
         guard let targetID = entry.targetID else { return nil }
         if targetID.hasPrefix("@") {
-            return name(of: targetID)
+            let name = name(of: targetID)
+            // A deleted account has no profile left: its bare Matrix ID says nothing.
+            return entry.action == "user.delete" && name == targetID ? nil : name
         }
         return entry.action.hasPrefix("city.") ? cityName(targetID) ?? targetID : nil
     }
@@ -430,6 +432,8 @@ extension SelectAuditEntry {
         case "user.unblock": SL10n.screenSelectAuditUserUnblock
         case "user.role": roleTitle ?? SL10n.screenSelectAuditUserRole
         case "user.delete": SL10n.screenSelectAuditUserDelete
+        case "user.superuser.grant": SL10n.screenSelectAuditUserSuperuserGrant
+        case "user.superuser.revoke": SL10n.screenSelectAuditUserSuperuserRevoke
         case "group.create": SL10n.screenSelectAuditGroupCreate
         case "group.admin": SL10n.screenSelectAuditGroupAdmin
         case "group.remove": SL10n.screenSelectAuditGroupRemove
