@@ -123,7 +123,9 @@ final class SelectAuthenticationUITests: XCTestCase {
         
         let keyField = app.textFields[SelectA11yIdentifiers.recoveryKeyField]
         XCTAssertTrue(keyField.waitForExistence(timeout: 10))
-        keyField.tap()
+        // On the first box, far from the field itself.
+        keyField.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -120)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         keyField.typeText("EsTMnjecuHYAvtFhrzWF6ofoz3kC4XeHZ4bDsbe3swPALgxh")
         try await app.assertScreenshot(step: 2)
         app.buttons[SelectA11yIdentifiers.recoveryKeyConfirm].tap()

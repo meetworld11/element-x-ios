@@ -172,6 +172,8 @@ struct SelectRecoveryKeyScreen: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
+            // The boxes let the taps through, and the field is one line in the middle of them.
+            .contentShape(.rect)
             .onTapGesture { isKeyFocused = true }
             .selectKeepsKeyboard()
             
