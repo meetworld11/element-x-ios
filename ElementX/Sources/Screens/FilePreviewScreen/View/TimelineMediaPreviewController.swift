@@ -372,7 +372,7 @@ class TimelineMediaPreviewController: QLPreviewController {
     
     private func presentMediaDetails(for mediaItem: TimelineMediaPreviewItem.Media) {
         let safeArea = view.safeAreaInsets.bottom
-        let sheetHeightBinding = Binding { safeArea } set: { [weak self] newValue, _ in
+        let sheetHeightBinding = Binding { safeArea } set: { [weak self] _, _ in
             self?.detailsHostingController?.sheetPresentationController?.detents = [.large()]
         }
         

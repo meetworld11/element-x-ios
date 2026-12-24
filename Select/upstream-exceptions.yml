@@ -240,7 +240,7 @@ modified:
 
   - path: ElementX/Sources/Screens/FilePreviewScreen/View/TimelineMediaPreviewController.swift
     reason: "Opens at full height: iOS insets every lower sheet from the edges."
-    max_changed_lines: 4
+    max_changed_lines: 6
     hook_lines:
       - "detents = [.large()]"
 
