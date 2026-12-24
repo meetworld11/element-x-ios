@@ -53,6 +53,8 @@ struct SelectMyGroupsScreen: View {
         }
         // Only for the back button of the next screen: the title on the screen is the bar above.
         .navigationTitle(SL10n.screenSelectTabMyGroups)
+        // A large title of the hidden bar would still take part in the scroll and jerk its return.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .task { await load() }
         .task { await cities.load() }

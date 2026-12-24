@@ -35,6 +35,8 @@ struct SelectStartChatScreen: View {
         .background(Color.select.bgScreen.ignoresSafeArea())
         .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top == 0 } action: { isInSheet = $0 }
         .navigationTitle(SL10n.actionSelectNewChat)
+        // A large title of the hidden bar would still take part in the scroll and jerk its return.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
         .task { await model.load() }

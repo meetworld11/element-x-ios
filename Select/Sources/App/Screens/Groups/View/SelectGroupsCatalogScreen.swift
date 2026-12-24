@@ -35,6 +35,8 @@ struct SelectGroupsCatalogScreen: View {
         .background(Color.select.bgScreen.ignoresSafeArea())
         // Only for the back button of the next screen: the title on the screen is the header.
         .navigationTitle(SL10n.screenSelectTabGroups)
+        // A large title of the hidden bar would still take part in the scroll and jerk its return.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .selectSheet(isPresented: $isPickingCity, height: SelectCityPickerSheet.height, background: .select.bgScreen) {
             SelectCityPickerSheet(model: cities)

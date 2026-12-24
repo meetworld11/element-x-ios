@@ -41,6 +41,8 @@ struct SelectManagementHomeScreen: View {
         .background(Color.select.bgScreen.ignoresSafeArea())
         // Only for the back button of the sections: the title on the screen is the bar above.
         .navigationTitle(SL10n.screenSelectTabManagement)
+        // A large title of the hidden bar would still take part in the scroll and jerk its return.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .task { await model.loadDashboard() }
     }

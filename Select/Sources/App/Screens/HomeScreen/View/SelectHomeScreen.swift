@@ -52,6 +52,8 @@ struct SelectHomeScreen: View {
             content
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
+        // A large title of the hidden bar would still take part in the scroll and jerk its return.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
         .selectSheet(item: $citySheet, height: SelectCityPickerSheet.height, background: .select.bgScreen) { sheet in

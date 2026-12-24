@@ -59,6 +59,8 @@ struct SelectSettingsScreen: View {
         .background(Color.select.bgSecondary.ignoresSafeArea())
         // Only for the back button of the sections: the title on the screen is the one above.
         .navigationTitle(SL10n.screenSelectTabSettings)
+        // A large title of the hidden bar would still take part in the scroll and jerk its return.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .task { await loadProfile() }
         .sheet(item: $sheet) { sheet in
