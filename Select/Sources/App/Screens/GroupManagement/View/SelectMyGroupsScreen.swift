@@ -26,7 +26,7 @@ struct SelectMyGroupsScreen: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabMyGroups, action: nil))
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabMyGroups, action: nil))
             ScrollView {
                 VStack(spacing: Spacing.s12) {
                     content

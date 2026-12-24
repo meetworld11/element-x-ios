@@ -23,7 +23,6 @@ struct SelectUserDetailsEditScreen: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
-                    SelectScreenTitle(title: SL10n.screenSelectProfileEditTitle, font: .select.titleLarge)
                     avatar
                         .frame(maxWidth: .infinity)
                     fields
@@ -48,7 +47,12 @@ struct SelectUserDetailsEditScreen: View {
         .background(Color.select.bgScreen.ignoresSafeArea())
         .selectPlainNavigationBar()
         .navigationBarBackButtonHidden(hasChanges)
-        .toolbar { SelectLeadingToolbarItem { parentTitle } }
+        .selectNavigationTitle(SL10n.screenSelectProfileEditTitle)
+        .toolbar {
+            if hasChanges {
+                SelectLeadingToolbarItem { backButton }
+            }
+        }
         .selectSheet(isPresented: $isPickingCity) { cityPicker }
         .alert(item: $context.alertInfo)
         .alert(SL10n.commonSelectErrorTitle, isPresented: hasFailed) {
@@ -73,30 +77,16 @@ struct SelectUserDetailsEditScreen: View {
         Binding { model.saveFailure != nil } set: { _ in model.dismissFailure() }
     }
     
-    /// Next to the system back button, or with one of our own that asks about the changes first.
-    @ViewBuilder
-    private var parentTitle: some View {
-        let title = Text(SL10n.screenSelectTabSettings)
-            .font(.select.bodyEmphasis)
-            .foregroundStyle(.select.textPrimary)
-            .fixedSize()
-        
-        if hasChanges {
-            Button { isConfirmingLeave = true } label: {
-                HStack(spacing: Spacing.s8) {
-                    SelectIconView(.caretLeft)
-                        .foregroundStyle(.select.accent)
-                    title
-                }
-                .frame(minHeight: 44)
+    /// In place of the system back button: asks about the changes first.
+    private var backButton: some View {
+        Button { isConfirmingLeave = true } label: {
+            SelectIconView(.caretLeft)
+                .foregroundStyle(.select.accent)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(SL10n.a11yBack)
-        } else {
-            title
-                .accessibilityHidden(true)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(SL10n.a11yBack)
     }
     
     // MARK: - Photo

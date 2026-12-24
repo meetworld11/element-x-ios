@@ -31,9 +31,7 @@ struct SelectSettingsScreen: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SelectScreenTitle(title: SL10n.screenSelectTabSettings, font: .select.titleLarge)
-                .padding(.horizontal, Spacing.s16)
-                .padding(.bottom, Spacing.s12)
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabSettings, action: nil))
             ScrollView {
                 VStack(spacing: Spacing.s20) {
                     profile

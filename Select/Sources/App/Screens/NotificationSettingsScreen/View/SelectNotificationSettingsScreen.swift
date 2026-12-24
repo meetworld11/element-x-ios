@@ -18,8 +18,7 @@ struct SelectNotificationSettingsScreen: View {
     @State private var isPickingTone = false
     
     var body: some View {
-        SelectNestedScreen(parentTitle: context.viewState.isModallyPresented ? nil : SL10n.screenSelectTabSettings,
-                           title: SL10n.screenSelectSettingsNotifications) {
+        SelectNestedScreen(title: SL10n.screenSelectSettingsNotifications) {
             if context.viewState.showSystemNotificationsAlert {
                 SelectWarningBanner(text: SL10n.screenSelectNotificationSettingsSystemOff,
                                     style: .card,

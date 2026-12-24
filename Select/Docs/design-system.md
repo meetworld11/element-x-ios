@@ -34,14 +34,14 @@
 | Chat row | `2015:44` | `SelectChatRow` (`groupType`, `isRead`, `showsDivider`) | `SelectChatRow_Previews` |
 | Group card | `1:932` (кадр «Каталог групп»), `2015:85` | `SelectGroupCard` | `SelectGroupCard_Previews` |
 | Empty state | `2016:109` | `SelectEmptyState`: круг 80 или 112 (`size`), «ничего не найдено» — `tone: .neutral`; по центру экрана — `.selectCenteredInScreen(heightShare:)` | `SelectEmptyState_Previews` |
-| Navigation bar | `2016:31` | `SelectNavigationBar` (`.largeTitle`, `.back`, `.chat`) | `SelectNavigationBar_Previews` |
+| Navigation bar | `2016:31` | `SelectNavigationBar` (`.title`, `.back`, `.chat`) | `SelectNavigationBar_Previews` |
 | Tab bar | `2016:88` | `SelectTabBar`; в приложении — системный таб-бар: иконки — `SelectHomeTabsHook`, цвета — `SelectTheme` | `SelectTabBar_Previews` |
 | Toast | `2016:89` | `SelectToast` | `SelectToast_Previews` |
 | Alert | `2016:93` | `SelectAlert` | `SelectAlert_Previews` |
 | Bottom sheet | `2016:101` | `SelectBottomSheet`, показ — `.selectSheet(isPresented:)`, `.selectSheet(item:)`: высота по содержимому, другая — `height`; системный `.sheet` — только на весь экран, неполную высоту iOS 26+ рисует с зазорами; предупреждение — `icon`, по центру — `isCentered` | `SelectBottomSheet_Previews` |
 | — (карточка секции, 1:1252, 1:1161) | — | `.selectCard()`, строки с разделителем — `SelectCardRows`, линия — `SelectDivider` | `SelectCard_Previews` |
 | — (переключатель разделов, 1:1148, 1:1116) | — | `SelectSegmentedControl`: плашка 40, в «Создании группы» 36 (`segmentHeight`) | `SelectSegmentedControl_Previews` |
-| — (вложенный экран, 1:1311, 2004:208) | — | `SelectNestedScreen` (`.cards`, `.plain`), `SelectScreenTitle`, `.selectPlainNavigationBar()`, `.selectBottomBar { }`, `SelectHeaderButton` (начертание — `font`) | `SelectNestedScreen_Previews` |
+| — (вложенный экран, 1:1311, 2004:208) | — | `SelectNestedScreen` (`.cards`, `.plain`), `.selectNavigationTitle()`, `SelectScreenTitle` (имя группы или человека), `.selectPlainNavigationBar()`, `.selectBottomBar { }`, `SelectHeaderButton` (начертание — `font`) | `SelectNestedScreen_Previews` |
 | — (обложка группы, фото человека) | — | `SelectRemoteImage`: картинка по `mxc://`, без неё — инициалы | `SelectRemoteImage_Previews` |
 | — (многострочное поле, 1:907, 1:4331) | — | `SelectTextArea`; с текстом 15 pt — `isCompact` | `SelectTextArea_Previews` |
 | — (действия профиля, 1:843) | — | `SelectActionTile` | `SelectActionTile_Previews` |
@@ -77,7 +77,7 @@
 | Bottom sheet | ручка 6 или 4 pt, отступ сверху 8 или 12; радиус 20, 24, 28, 32; заголовок 17–22 pt | ручка 6, отступ 8, радиус 24; заголовок 22 bold, другой — `titleFont` | кадры расходятся, взято одно значение |
 | Title/Screen, Shadow/Small | 28 pt bold и тень 0/1/2–3 в кадрах без стиля | токены `titleScreen`, `SelectShadow.small` | встречаются на многих экранах, стиля в Figma нет |
 | Group card | строка «Открытая · 402 участника» | готовая строка от экрана | склонение числа участников делает экран |
-| Navigation bar, Large title | статус-бар входит в высоту шапки | без статус-бара | его место даёт safe area экрана |
+| Navigation bar, Title | статус-бар входит в высоту шапки | без статус-бара | его место даёт safe area экрана |
 | Tab bar | «Группы» — арка, у выбранной вкладки — залитый круг (1:191, 1:915) | Phosphor `house-line` и `house-line-fill` | арки в Phosphor нет, круг похож на ошибку экспорта. Остальные совпадают: `chats-circle`, `storefront`, `squares-four`, `gear-six`, у выбранной — Fill |
 | Tab bar, Admin | «Мои группы» со счётчиком заявок (в описании) | счётчик на иконке вкладки | в кадре счётчик не нарисован |
 | Alert | системный алерт | `SelectAlert` для своего оверлея; экраны пока показывают ошибки через `AlertInfo` (системный алерт с акцентом темы) | правило upstream: ошибки — `AlertInfo` во ViewModel |
@@ -87,4 +87,4 @@
 
 - Тёмная тема: `border/divider` в переменных = `bg/card` = #17251F, линий на карточках не видно. В коде — #1E2B25, как на панелях чата (1:626, 1:770); в списке чатов (1:332) линия #17251F. Подтвердить один цвет. Пустые радиокнопки, чекбоксы и ручка листа этим цветом почти не видны (1,1–1,2 : 1).
 - Иконка вкладки «Группы»: в кадрах арка не из Phosphor, а у выбранной вкладки — круг. Нужна иконка в двух начертаниях; в коде временно `house-line`.
-- Заголовок вложенных экранов 28 pt bold и мелкая тень нужны как стили Figma (`Title/Screen`, `Shadow/Small`).
+- Имя группы или человека 28 pt bold и мелкая тень нужны как стили Figma (`Title/Screen`, `Shadow/Small`).

@@ -42,15 +42,17 @@ struct SelectStartChatScreen: View {
         .task { await model.load() }
     }
     
-    /// The title and «Отмена» on one line; at the large text sizes the button goes above.
+    /// The title in the middle and «Отмена» on one line; at the large text sizes the button goes above.
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.s12) {
+                cancelButton
+                    .hidden()
                 title
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 cancelButton
             }
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 cancelButton
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 title
@@ -61,7 +63,7 @@ struct SelectStartChatScreen: View {
     
     private var title: some View {
         Text(SL10n.actionSelectNewChat)
-            .font(.select.titleLarge)
+            .font(.select.bodyEmphasis)
             .foregroundStyle(.select.textPrimary)
             .accessibilityAddTraits(.isHeader)
     }

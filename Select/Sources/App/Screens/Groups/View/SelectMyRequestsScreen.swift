@@ -10,7 +10,6 @@ import SwiftUI
 /// for an answer, then the answered ones with the reason and when asking again is possible.
 struct SelectMyRequestsScreen: View {
     /// Where the screen was opened from, next to the back button.
-    let parentTitle: String
     let apiClient: SelectAPIClientProtocol
     var mediaProvider: MediaProviderProtocol?
     var now = Date.now
@@ -23,7 +22,7 @@ struct SelectMyRequestsScreen: View {
     @State private var hasFailed = false
     
     var body: some View {
-        SelectNestedScreen(parentTitle: parentTitle, title: SL10n.screenSelectMyRequestsTitle) {
+        SelectNestedScreen(title: SL10n.screenSelectMyRequestsTitle) {
             if let requests {
                 if requests.isEmpty {
                     SelectEmptyState(icon: .userPlus, title: SL10n.screenSelectMyRequestsEmptyTitle, message: SL10n.screenSelectMyRequestsEmptyMessage)
@@ -171,7 +170,7 @@ struct SelectMyRequestsScreen_Previews: PreviewProvider, TestablePreview {
         let apiClient = SelectAPIClientMock(.existingUser)
         apiClient.myRequestsReturnValue = .success(requests)
         return NavigationStack {
-            SelectMyRequestsScreen(parentTitle: SL10n.screenSelectTabSettings, apiClient: apiClient, mediaProvider: MediaProviderMock(.init()), now: now,
+            SelectMyRequestsScreen(apiClient: apiClient, mediaProvider: MediaProviderMock(.init()), now: now,
                                    initialRequests: requests) { _ in }
         }
     }

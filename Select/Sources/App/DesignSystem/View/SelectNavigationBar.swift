@@ -8,11 +8,11 @@ import SwiftUI
 
 /// The screen header (Figma `Navigation bar`, 2016:31).
 ///
-/// Large title for the root screens of tabs (1:191, 1:915), back for nested screens (1:1311), chat for the chat header
+/// Title for the root screens of tabs (1:191, 1:915), back for nested screens (1:1311), chat for the chat header
 /// with the avatar, subtitle and video call button (1:560, 1:689).
 struct SelectNavigationBar: View {
     enum Style {
-        case largeTitle(String, action: Action?)
+        case title(String, action: Action?)
         case back(String, onBack: () -> Void)
         case chat(Chat)
     }
@@ -38,22 +38,22 @@ struct SelectNavigationBar: View {
     
     var body: some View {
         switch style {
-        case .largeTitle(let title, let action):
-            VStack(alignment: .leading, spacing: 0) {
-                if let action {
-                    // On its own line above the title.
-                    iconButton(action.icon, size: 28, label: action.label, action: action.perform)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
+        case .title(let title, let action):
+            HStack(spacing: 0) {
+                let button = action.map { iconButton($0.icon, size: 28, label: $0.label, action: $0.perform) }
+                // As wide as the action, so the title stays in the middle of the screen.
+                button?.hidden()
                 Text(title)
-                    .font(.select.titleLarge)
+                    .font(.select.bodyEmphasis)
                     .foregroundStyle(.select.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(titleLineLimit)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityAddTraits(.isHeader)
+                button
             }
             .padding(.horizontal, Spacing.s16)
-            .padding(.bottom, Spacing.s12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.select.bgScreen)
+            .padding(.bottom, Spacing.s8)
         case .back(let title, let onBack):
             compactBar(spacing: 0, onBack: onBack) {
                 Text(title)
@@ -132,8 +132,8 @@ struct SelectNavigationBar: View {
 struct SelectNavigationBar_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         VStack(spacing: Spacing.s16) {
-            SelectNavigationBar(style: .largeTitle("Чаты", action: .init(icon: .plusCircle, label: "Новый чат") { }))
-            SelectNavigationBar(style: .largeTitle("Группы", action: nil))
+            SelectNavigationBar(style: .title("Чаты", action: .init(icon: .plusCircle, label: "Новый чат") { }))
+            SelectNavigationBar(style: .title("Группы", action: nil))
             SelectNavigationBar(style: .back("Управление") { })
             SelectNavigationBar(style: .chat(.init(title: "Ужины в центре", subtitle: "Москва · 1 548 участников", onBack: { }, onCall: { })))
             SelectNavigationBar(style: .chat(.init(title: "Анна Смирнова", isEncrypted: true, onBack: { }, onCall: { })))

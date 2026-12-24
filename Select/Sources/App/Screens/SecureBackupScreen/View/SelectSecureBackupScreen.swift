@@ -14,7 +14,7 @@ struct SelectSecureBackupScreen: View {
     @Bindable var context: SecureBackupScreenViewModel.Context
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabSettings, title: SL10n.screenSelectSecurityTitle) {
+        SelectNestedScreen(title: SL10n.screenSelectSecurityTitle) {
             SelectSectionHeader(title: SL10n.screenSelectSecurityEncryption)
             VStack(spacing: 0) {
                 SelectListRow(title: SL10n.screenSelectRecoveryKeyTitle, accessory: .detail(recoveryStateText), minHeight: 48) {

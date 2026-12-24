@@ -15,7 +15,7 @@ struct SelectManagementUsersScreen: View {
     @State private var isFiltering = false
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabManagement, title: SL10n.screenSelectManagementUsers, spacing: Spacing.s12) {
+        SelectNestedScreen(title: SL10n.screenSelectManagementUsers, spacing: Spacing.s12) {
             SelectSearchField(prompt: SL10n.screenSelectManagementUsersSearch, text: $model.userQuery)
             Button { isFiltering = true } label: {
                 Text(model.roleFilter.map { SL10n.screenSelectManagementRoleFilter($0.title) } ?? SL10n.screenSelectManagementRoleAll)
@@ -117,7 +117,7 @@ struct SelectManagementUserScreen: View {
     }
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabManagement, title: SL10n.screenSelectManagementUsers, spacing: Spacing.s12) {
+        SelectNestedScreen(title: SL10n.screenSelectManagementUsers, spacing: Spacing.s12) {
             VStack(alignment: .leading, spacing: Spacing.s16) {
                 SelectManagementUserHeader(model: model, user: user, mediaProvider: mediaProvider)
                 VStack(spacing: 0) {

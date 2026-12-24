@@ -53,8 +53,7 @@ enum SelectGroupsTab {
     
     /// «Мои запросы», pushed on the settings: a request opens its group.
     static func makeMyRequests(runtime: SelectRuntime, context: SelectSessionContext) -> SelectHostingCoordinator {
-        let screen = SelectMyRequestsScreen(parentTitle: SL10n.screenSelectTabSettings,
-                                            apiClient: context.apiClient,
+        let screen = SelectMyRequestsScreen(apiClient: context.apiClient,
                                             mediaProvider: context.mediaProvider) { group in
             runtime.knownGroups[group.roomID] = group
             runtime.openRoute?(.room(roomID: group.roomID, via: []))

@@ -18,7 +18,7 @@ struct SelectPrivacyScreen: View {
     var mediaProvider: MediaProviderProtocol?
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabSettings, title: SL10n.screenSelectSettingsPrivacy) {
+        SelectNestedScreen(title: SL10n.screenSelectSettingsPrivacy) {
             SelectSectionHeader(title: SL10n.screenSelectSettingsDmPolicy)
             VStack(spacing: 0) {
                 option(.everyone, title: SL10n.screenSelectDmPolicyEveryone)

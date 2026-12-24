@@ -67,11 +67,11 @@ struct SelectGroupsCatalogScreen: View {
     @ViewBuilder
     private var header: some View {
         if let onCreateGroup {
-            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabGroups,
-                                                   action: .init(icon: .plusCircle, label: SL10n.actionSelectCreateGroup, perform: onCreateGroup)))
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabGroups,
+                                              action: .init(icon: .plusCircle, label: SL10n.actionSelectCreateGroup, perform: onCreateGroup)))
                 .accessibilityIdentifier(SelectA11yIdentifiers.createGroup)
         } else {
-            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabGroups, action: nil))
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabGroups, action: nil))
         }
     }
     

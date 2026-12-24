@@ -15,8 +15,6 @@ struct SelectGroupRequestsScreen: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectGroupRequestsTitle, action: nil))
-            SelectDivider()
             ScrollView {
                 VStack(spacing: Spacing.s16) {
                     // One group has nothing to choose from.
@@ -30,9 +28,8 @@ struct SelectGroupRequestsScreen: View {
             }
         }
         .background(Color.select.bgSecondary.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .selectPlainNavigationBar()
+        .selectNavigationTitle(SL10n.screenSelectGroupRequestsTitle)
         .disabled(model.isWorking)
         .selectSheet(item: $decliningItem) { item in
             SelectDeclineRequestSheet(name: item.request.name) { reason in

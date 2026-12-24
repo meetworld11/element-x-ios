@@ -7,29 +7,24 @@
 import SwiftUI
 
 /// A screen opened from a tab's root (Figma «Пользователи и роли» 1:1311, «Мои запросы» 2004:208): a plain
-/// `bg/screen` bar with the name of the place it goes back to, the title over the content, cards on `bg/secondary`.
+/// `bg/screen` bar with the title, cards on `bg/secondary`.
 struct SelectNestedScreen<Content: View>: View {
     enum Style {
         /// Cards on `bg/secondary`.
         case cards
-        /// A list on `bg/screen` under a 34 pt title (Figma «Журнал действий» 1:1514).
+        /// A list on `bg/screen` (Figma «Журнал действий» 1:1514).
         case plain
     }
     
-    /// Where the screen was opened from, next to the back button.
-    var parentTitle: String?
     let title: String
     var style = Style.cards
-    /// The gap between the title and the blocks: 12 pt in «Пользователи и роли» and «Жалобы» (Figma 1:1311, 1:1395).
+    /// The gap between the blocks: 12 pt in «Пользователи и роли» and «Жалобы» (Figma 1:1311, 1:1395).
     var spacing: CGFloat = Spacing.s16
     @ViewBuilder let content: Content
     
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing) {
-                SelectScreenTitle(title: title, font: style == .cards ? .select.titleScreen : .select.titleLarge)
-                    // In line with the section headers, not with the edges of the cards.
-                    .padding(.leading, style == .cards ? Spacing.s4 : 0)
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -39,29 +34,17 @@ struct SelectNestedScreen<Content: View>: View {
         .scrollDismissesKeyboard(.interactively)
         .background((style == .cards ? Color.select.bgSecondary : Color.select.bgScreen).ignoresSafeArea())
         .selectPlainNavigationBar()
-        .toolbar {
-            if let parentTitle {
-                SelectLeadingToolbarItem {
-                    Text(parentTitle)
-                        .font(.select.bodyEmphasis)
-                        .foregroundStyle(.select.textPrimary)
-                        .fixedSize()
-                        // The back button says where it goes.
-                        .accessibilityHidden(true)
-                }
-            }
-        }
+        .selectNavigationTitle(title)
     }
 }
 
-/// The title of a nested screen, a group or a person: 28 pt, smaller than the root screens' one.
+/// The name of a group or a person over the content: 28 pt.
 struct SelectScreenTitle: View {
     let title: String
-    var font: Font = .select.titleScreen
     
     var body: some View {
         Text(title)
-            .font(font)
+            .font(.select.titleScreen)
             .foregroundStyle(.select.textPrimary)
             .accessibilityAddTraits(.isHeader)
     }
@@ -88,6 +71,23 @@ extension View {
             .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .overlay(alignment: .top) { SelectDivider() }
+    }
+    
+    /// The title in the middle of the navigation bar, in the colour and size of the design: the system one is black.
+    func selectNavigationTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(.select.bodyEmphasis)
+                        .foregroundStyle(.select.textPrimary)
+                        .lineLimit(1)
+                        // The bar doesn't grow with the text, as the system's titles.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
     }
     
     /// Buttons pinned below the content: `bg/screen` with a divider on top (Figma «Создание группы» 1:1132).
@@ -152,7 +152,7 @@ struct SelectHeaderButton: View {
 struct SelectNestedScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         NavigationStack {
-            SelectNestedScreen(parentTitle: "Управление", title: "Настройки платформы") {
+            SelectNestedScreen(title: "Настройки платформы") {
                 SelectSectionHeader(title: "Города")
                 VStack(spacing: 0) {
                     SelectListRow(title: "Москва", accessory: .detail("12 групп"))
@@ -168,7 +168,7 @@ struct SelectNestedScreen_Previews: PreviewProvider, TestablePreview {
         .previewDisplayName("Cards")
         
         NavigationStack {
-            SelectNestedScreen(parentTitle: "Управление", title: "Журнал", style: .plain) {
+            SelectNestedScreen(title: "Журнал", style: .plain) {
                 SelectSectionHeader(title: "Сегодня", style: .title, leadingPadding: 0)
             }
             .toolbar {

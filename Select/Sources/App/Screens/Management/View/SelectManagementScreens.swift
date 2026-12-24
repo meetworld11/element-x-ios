@@ -13,7 +13,7 @@ struct SelectManagementHomeScreen: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabManagement, action: nil))
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabManagement, action: nil))
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
                     // Figma also counts models and admins: the backend has no such numbers.
@@ -152,7 +152,7 @@ struct SelectManagementAuditLogScreen: View {
     let model: SelectManagementModel
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabManagement, title: SL10n.screenSelectManagementAuditLogTitle, style: .plain) {
+        SelectNestedScreen(title: SL10n.screenSelectManagementAuditLogTitle, style: .plain) {
             if model.auditEntries.isEmpty, model.failedItems.contains(.auditLog) {
                 SelectManagementLoadError { await model.loadAuditLog() }
             } else {

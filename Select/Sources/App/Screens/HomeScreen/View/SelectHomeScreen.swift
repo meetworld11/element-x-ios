@@ -35,11 +35,11 @@ struct SelectHomeScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             if !showsSearchOnly {
-                SelectNavigationBar(style: .largeTitle(SL10n.screenSelectTabChats,
-                                                       action: .init(icon: .plusCircle, label: SL10n.actionSelectNewChat) {
-                                                           context.send(viewAction: .startChat)
-                                                       }))
-                                                       .accessibilityIdentifier(SelectA11yIdentifiers.homeScreen)
+                SelectNavigationBar(style: .title(SL10n.screenSelectTabChats,
+                                                  action: .init(icon: .plusCircle, label: SL10n.actionSelectNewChat) {
+                                                      context.send(viewAction: .startChat)
+                                                  }))
+                                                  .accessibilityIdentifier(SelectA11yIdentifiers.homeScreen)
             }
             searchBar
             // These scroll with the chats at the accessibility sizes, where they would leave no room for them.

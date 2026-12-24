@@ -20,7 +20,7 @@ struct SelectManagementComplaintsScreen: View {
     }
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabManagement, title: SL10n.screenSelectManagementComplaints, spacing: Spacing.s12) {
+        SelectNestedScreen(title: SL10n.screenSelectManagementComplaints, spacing: Spacing.s12) {
             if model.complaints.isEmpty, model.failedItems.contains(.complaints) {
                 SelectManagementLoadError { await model.loadComplaints() }
             } else if model.complaints.isEmpty, model.loadedItems.contains(.complaints) {

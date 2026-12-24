@@ -40,18 +40,10 @@ struct SelectCreateGroupScreen: View {
             .disabled(!model.canCreate)
             .accessibilityIdentifier(SelectA11yIdentifiers.createGroupSubmit)
         }
-        .navigationTitle(SL10n.screenSelectCreateGroupTitle)
-        .navigationBarTitleDisplayMode(.inline)
+        .selectNavigationTitle(SL10n.screenSelectCreateGroupTitle)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 SelectHeaderButton(title: SL10n.actionSelectCancel, font: .select.body, action: onCancel)
-            }
-            // The system title is black.
-            ToolbarItem(placement: .principal) {
-                Text(SL10n.screenSelectCreateGroupTitle)
-                    .font(.select.bodyEmphasis)
-                    .foregroundStyle(.select.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
             }
         }
         .onChange(of: cities.selectedCityID, initial: true) { _, cityID in

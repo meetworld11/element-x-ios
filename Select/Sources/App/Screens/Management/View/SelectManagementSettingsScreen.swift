@@ -22,7 +22,7 @@ struct SelectManagementSettingsScreen: View {
     }
     
     var body: some View {
-        SelectNestedScreen(parentTitle: SL10n.screenSelectTabManagement, title: SL10n.screenSelectManagementSettings) {
+        SelectNestedScreen(title: SL10n.screenSelectManagementSettings) {
             if model.failedItems.contains(.settings) || (model.failedItems.contains(.cities) && model.cities.isEmpty) {
                 SelectManagementLoadError { await model.loadSettings() }
             } else {
