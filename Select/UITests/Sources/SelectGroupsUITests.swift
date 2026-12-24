@@ -17,6 +17,17 @@ final class SelectGroupsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Мои города"].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 1)
         
+        // The sheet closes by a swipe down and by a tap above it.
+        let title = app.staticTexts["Мои города"]
+        app.staticTexts["Город"].firstMatch.swipeDown()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        app.buttons[SelectA11yIdentifiers.cityChip].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        app.buttons[SelectA11yIdentifiers.cityChip].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        
         // «Изменить» takes a city out with its own button.
         app.buttons["Изменить"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Добавить город"].waitForExistence(timeout: 5))

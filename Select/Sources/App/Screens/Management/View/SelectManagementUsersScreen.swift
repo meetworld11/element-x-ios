@@ -42,7 +42,7 @@ struct SelectManagementUsersScreen: View {
             guard !Task.isCancelled else { return }
             await model.loadUsers()
         }
-        .selectBottomSheet(isPresented: $isFiltering) {
+        .selectSheet(isPresented: $isFiltering) {
             SelectUserFiltersSheet(role: model.roleFilter) { role in
                 model.roleFilter = role
                 isFiltering = false
@@ -136,7 +136,7 @@ struct SelectManagementUserScreen: View {
             .padding(Spacing.s16)
             .selectCard()
         }
-        .selectBottomSheet(isPresented: $isChangingRole) {
+        .selectSheet(isPresented: $isChangingRole) {
             SelectChangeRoleSheet(user: user, name: model.name(of: user.userID), isWorking: model.isWorking) { role in
                 Task {
                     if await model.setRole(role, of: user) {
@@ -148,7 +148,7 @@ struct SelectManagementUserScreen: View {
             }
             .selectManagementSheet(model)
         }
-        .selectBottomSheet(isPresented: $isBlocking) {
+        .selectSheet(isPresented: $isBlocking) {
             SelectBlockUserSheet(isWorking: model.isWorking) { reason in
                 Task {
                     if await model.block(user, reason: reason) {

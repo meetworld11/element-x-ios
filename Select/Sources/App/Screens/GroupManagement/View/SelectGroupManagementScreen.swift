@@ -49,7 +49,7 @@ struct SelectGroupManagementScreen: View {
         .selectBottomBar(isPresented: section != .members, topPadding: section == .settings ? Spacing.s16 : Spacing.s12) { bottomButton }
         .disabled(model.isWorking)
         .task { await model.load() }
-        .selectBottomSheet(item: $decliningRequest) { request in
+        .selectSheet(item: $decliningRequest) { request in
             SelectDeclineRequestSheet(name: request.name) { reason in
                 decliningRequest = nil
                 Task { await model.decline(request, reason: reason) }
@@ -57,7 +57,7 @@ struct SelectGroupManagementScreen: View {
                 decliningRequest = nil
             }
         }
-        .selectBottomSheet(item: $removingMember) { member in
+        .selectSheet(item: $removingMember) { member in
             SelectRemoveMemberSheet(name: member.name) {
                 removingMember = nil
                 Task { await model.remove(member, reason: nil) }
@@ -65,7 +65,7 @@ struct SelectGroupManagementScreen: View {
                 removingMember = nil
             }
         }
-        .selectBottomSheet(isPresented: $isAssigning) {
+        .selectSheet(isPresented: $isAssigning) {
             SelectAssignModeratorSheet(candidates: model.candidates, mediaProvider: mediaProvider) { member in
                 isAssigning = false
                 Task { await model.assignModerator(member) }
@@ -312,7 +312,7 @@ private struct SelectGroupSettingsForm: View {
         }
         .padding(Spacing.s16)
         .selectCard()
-        .sheet(isPresented: $isPickingCity) {
+        .selectSheet(isPresented: $isPickingCity, height: SelectCityPickerSheet.height, background: .select.bgScreen) {
             SelectCityPickerSheet(model: cities)
         }
         .onChange(of: cities.selectedCityID) { _, cityID in

@@ -34,7 +34,7 @@ struct SelectGroupRequestsScreen: View {
         .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .disabled(model.isWorking)
-        .selectBottomSheet(item: $decliningItem) { item in
+        .selectSheet(item: $decliningItem) { item in
             SelectDeclineRequestSheet(name: item.request.name) { reason in
                 decliningItem = nil
                 Task { await model.decline(item, reason: reason) }

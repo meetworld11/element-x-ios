@@ -38,7 +38,7 @@
 | Tab bar | `2016:88` | `SelectTabBar`; в приложении — системный таб-бар: иконки — `SelectHomeTabsHook`, цвета — `SelectTheme` | `SelectTabBar_Previews` |
 | Toast | `2016:89` | `SelectToast` | `SelectToast_Previews` |
 | Alert | `2016:93` | `SelectAlert` | `SelectAlert_Previews` |
-| Bottom sheet | `2016:101` | `SelectBottomSheet`, показ — `.selectBottomSheet(isPresented:)`, `.selectBottomSheet(item:)`: высота по содержимому; предупреждение — `icon`, по центру — `isCentered` | `SelectBottomSheet_Previews` |
+| Bottom sheet | `2016:101` | `SelectBottomSheet`, показ — `.selectSheet(isPresented:)`, `.selectSheet(item:)`: высота по содержимому, другая — `height`; системный `.sheet` — только на весь экран, неполную высоту iOS 26+ рисует с зазорами; предупреждение — `icon`, по центру — `isCentered` | `SelectBottomSheet_Previews` |
 | — (карточка секции, 1:1252, 1:1161) | — | `.selectCard()`, строки с разделителем — `SelectCardRows`, линия — `SelectDivider` | `SelectCard_Previews` |
 | — (переключатель разделов, 1:1148, 1:1116) | — | `SelectSegmentedControl`: плашка 40, в «Создании группы» 36 (`segmentHeight`) | `SelectSegmentedControl_Previews` |
 | — (вложенный экран, 1:1311, 2004:208) | — | `SelectNestedScreen` (`.cards`, `.plain`), `SelectScreenTitle`, `.selectPlainNavigationBar()`, `.selectBottomBar { }`, `SelectHeaderButton` (начертание — `font`) | `SelectNestedScreen_Previews` |
@@ -81,7 +81,7 @@
 | Tab bar | «Группы» — арка, у выбранной вкладки — залитый круг (1:191, 1:915) | Phosphor `house-line` и `house-line-fill` | арки в Phosphor нет, круг похож на ошибку экспорта. Остальные совпадают: `chats-circle`, `storefront`, `squares-four`, `gear-six`, у выбранной — Fill |
 | Tab bar, Admin | «Мои группы» со счётчиком заявок (в описании) | счётчик на иконке вкладки | в кадре счётчик не нарисован |
 | Alert | системный алерт | `SelectAlert` для своего оверлея; экраны пока показывают ошибки через `AlertInfo` (системный алерт с акцентом темы) | правило upstream: ошибки — `AlertInfo` во ViewModel |
-| Bottom sheet | лист с затемнением | содержимое листа; затемнение `overlay/scrim` и показ — у экрана | лист показывается системным `.sheet` или оверлеем экрана |
+| Bottom sheet | лист с затемнением | `SelectBottomSheet` — содержимое; затемнение `overlay/scrim`, края и жесты — `.selectSheet` | системная шторка неполной высоты не прилегает к краям экрана |
 
 ## Вопросы дизайнеру
 

@@ -42,7 +42,7 @@ struct SelectPhoneLoginScreen: View {
         .selectReadHomeIndicator($isAboveHomeIndicator)
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $context.isCountryPickerPresented) {
+        .selectSheet(isPresented: $context.isCountryPickerPresented, height: .fixed(608), background: .select.bgScreen) {
             SelectCountryPicker(context: context)
         }
         .alert(item: $context.alertInfo)
@@ -222,11 +222,6 @@ private struct SelectCountryPicker: View {
             }
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
-        // 640 pt with the home indicator; the whole screen for a large text.
-        .presentationDetents([.height(608), .large])
-        .presentationCornerRadius(Radius.sheet)
-        .presentationDragIndicator(.hidden)
-        .presentationBackground(Color.select.bgScreen)
     }
     
     private func row(_ country: SelectCountry) -> some View {

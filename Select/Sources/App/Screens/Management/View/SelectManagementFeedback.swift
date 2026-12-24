@@ -15,7 +15,7 @@ extension View {
     /// A sheet that stays open until its action succeeds: nothing to tap meanwhile, then the alert if it failed.
     func selectManagementSheet(_ model: SelectManagementModel) -> some View {
         allowsHitTesting(!model.isWorking)
-            .interactiveDismissDisabled(model.isWorking)
+            .selectSheetDismissDisabled(model.isWorking)
             .selectManagementFailureAlert(model)
     }
 }

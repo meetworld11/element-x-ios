@@ -57,7 +57,7 @@ struct SelectGroupInfoScreen: View {
                 isShowingMembers = false
             }
         }
-        .selectBottomSheet(isPresented: $isConfirmingLeave) {
+        .selectSheet(isPresented: $isConfirmingLeave) {
             SelectLeaveGroupSheet {
                 isConfirmingLeave = false
                 context.send(viewAction: .confirmLeave)

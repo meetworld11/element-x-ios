@@ -49,7 +49,7 @@ struct SelectUserDetailsEditScreen: View {
         .selectPlainNavigationBar()
         .navigationBarBackButtonHidden(hasChanges)
         .toolbar { SelectLeadingToolbarItem { parentTitle } }
-        .selectBottomSheet(isPresented: $isPickingCity) { cityPicker }
+        .selectSheet(isPresented: $isPickingCity) { cityPicker }
         .alert(item: $context.alertInfo)
         .alert(SL10n.commonSelectErrorTitle, isPresented: hasFailed) {
             Button(SL10n.actionSelectDone) { }

@@ -39,7 +39,7 @@ struct SelectRoomDetailsScreen: View {
         } message: { item in
             Text(item.description)
         }
-        .selectBottomSheet(isPresented: $isConfirmingBlock) {
+        .selectSheet(isPresented: $isConfirmingBlock) {
             SelectBlockProfileSheet(name: name) {
                 isConfirmingBlock = false
                 context.send(viewAction: .ignoreConfirmed)
@@ -47,7 +47,7 @@ struct SelectRoomDetailsScreen: View {
                 isConfirmingBlock = false
             }
         }
-        .sheet(item: $reportTarget) { target in
+        .selectSheet(item: $reportTarget) { target in
             if let apiClient = runtime.sessionContext?.apiClient {
                 SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
             }

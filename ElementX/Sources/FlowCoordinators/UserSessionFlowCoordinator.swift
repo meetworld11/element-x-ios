@@ -456,7 +456,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
                 
                 switch action {
                 case .cancel:
-                    navigationTabCoordinator.setSheetCoordinator(nil)
+                    navigationTabCoordinator.setFullScreenCoverCoordinator(nil)
                 case .logout:
                     actionsSubject.send(.logout)
                 }
@@ -465,7 +465,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         
         secureBackupLogoutFlowCoordinator = coordinator
         coordinator.start()
-        navigationTabCoordinator.setSheetCoordinator(sheetNavigationStackCoordinator, animated: true) { [weak self] in
+        navigationTabCoordinator.setFullScreenCoverCoordinator(sheetNavigationStackCoordinator, animated: false) { [weak self] in
             self?.secureBackupLogoutFlowCoordinator = nil
         }
     }

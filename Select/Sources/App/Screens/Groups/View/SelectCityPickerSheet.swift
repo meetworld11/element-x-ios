@@ -9,6 +9,9 @@ import SwiftUI
 /// Picks the city the lists show (Figma «Выбор города» 1:456): all cities, the user's own ones, then every city
 /// by letter with the index on the right. The star adds a city to «Мои города» or takes it out.
 struct SelectCityPickerSheet: View {
+    /// Of «Мои города» too: one opens from the other.
+    static let height = SelectSheetHeight.fraction(0.83)
+    
     @Environment(\.dismiss) private var dismiss
     let model: SelectCitiesModel
     @State private var query = ""
@@ -41,12 +44,9 @@ struct SelectCityPickerSheet: View {
             }
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
-        .sheet(isPresented: $isEditingMyCities) {
+        .selectSheet(isPresented: $isEditingMyCities, height: Self.height, background: .select.bgScreen) {
             SelectMyCitiesSheet(model: model) { isEditingMyCities = false }
         }
-        .presentationDetents([.fraction(0.8), .large])
-        .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(Radius.sheet)
         .task { await model.load() }
     }
     
@@ -171,9 +171,6 @@ struct SelectMyCitiesSheet: View {
             .environment(\.editMode, .constant(.active))
         }
         .background(Color.select.bgScreen.ignoresSafeArea())
-        .presentationDetents([.fraction(0.87), .large])
-        .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(Radius.sheet)
     }
     
     private var header: some View {

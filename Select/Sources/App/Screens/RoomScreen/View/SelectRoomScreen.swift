@@ -71,7 +71,7 @@ struct SelectRoomScreen: View {
                     await model.loadGroup(named: context.viewState.roomTitle)
                 }
             }
-            .sheet(item: reportTarget) { target in
+            .selectSheet(item: reportTarget) { target in
                 if let apiClient = runtime.sessionContext?.apiClient {
                     SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
                 }

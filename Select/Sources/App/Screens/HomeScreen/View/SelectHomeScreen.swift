@@ -54,7 +54,7 @@ struct SelectHomeScreen: View {
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
-        .sheet(item: $citySheet) { sheet in
+        .selectSheet(item: $citySheet, height: SelectCityPickerSheet.height, background: .select.bgScreen) { sheet in
             if let cities {
                 switch sheet {
                 case .cities: SelectCityPickerSheet(model: cities)

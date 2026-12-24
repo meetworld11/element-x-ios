@@ -15,12 +15,21 @@ struct SelectLogoutScreen: View {
     @Bindable var context: SecureBackupLogoutConfirmationScreenViewModel.Context
     var deletedAccount = SelectDeletedAccount()
     
+    @State private var isPresented = true
+    
     var body: some View {
-        content
-            .modifier(SelectBottomSheetPresentation())
-            .background(Color.select.bgCard.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
-            .alert(item: $context.alertInfo)
+        // The flow presents a full screen cover: the sheet is drawn in it.
+        SelectSheetContainer(isPresented: isPresented) {
+            isPresented = false
+        } onClosed: {
+            context.send(viewAction: .cancel)
+        } content: {
+            content
+        }
+        .containerBackground(.clear, for: .navigation)
+        .presentationBackground(.clear)
+        .toolbar(.hidden, for: .navigationBar)
+        .alert(item: $context.alertInfo)
     }
     
     @ViewBuilder
@@ -29,15 +38,17 @@ struct SelectLogoutScreen: View {
             ProgressView()
                 .padding(Spacing.s32)
                 .frame(maxWidth: .infinity)
+                .selectSheetDismissDisabled(true)
                 .onAppear { deletedAccount.signOut(context) }
         } else {
-            SelectLogoutSheet(context: context)
+            SelectLogoutSheet(context: context) { isPresented = false }
         }
     }
 }
 
 private struct SelectLogoutSheet: View {
     let context: SecureBackupLogoutConfirmationScreenViewModel.Context
+    let onCancel: () -> Void
     
     private var mode: SecureBackupLogoutConfirmationScreenViewMode {
         context.viewState.mode
@@ -48,7 +59,7 @@ private struct SelectLogoutSheet: View {
             progress
             VStack(spacing: Spacing.s8) {
                 actions
-                Button(SL10n.actionSelectCancel) { context.send(viewAction: .cancel) }
+                Button(SL10n.actionSelectCancel, action: onCancel)
                     .buttonStyle(.select(.secondary, fillsWidth: true))
             }
             .padding(.top, Spacing.s8)
@@ -131,20 +142,20 @@ struct SelectLogoutScreen_Previews: PreviewProvider, TestablePreview {
     static let offlineViewModel = makeViewModel(mode: .offline)
     
     static var previews: some View {
-        SelectLogoutSheet(context: noKeyViewModel.context)
+        SelectLogoutSheet(context: noKeyViewModel.context) { }
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Without a key")
-        SelectLogoutSheet(context: hasKeyViewModel.context)
+        SelectLogoutSheet(context: hasKeyViewModel.context) { }
             .previewLayout(.sizeThatFits)
             .previewDisplayName("With a key")
-        SelectLogoutSheet(context: otherDeviceViewModel.context)
+        SelectLogoutSheet(context: otherDeviceViewModel.context) { }
             .previewLayout(.sizeThatFits)
             .previewDisplayName("With another device")
-        SelectLogoutSheet(context: savingViewModel.context)
+        SelectLogoutSheet(context: savingViewModel.context) { }
             .previewLayout(.sizeThatFits)
             .snapshotPreferences(expect: savingViewModel.context.observe(\.viewState.mode).map { $0 == .backupOngoing(progress: 0.5) })
             .previewDisplayName("Saving")
-        SelectLogoutSheet(context: offlineViewModel.context)
+        SelectLogoutSheet(context: offlineViewModel.context) { }
             .previewLayout(.sizeThatFits)
             .snapshotPreferences(expect: offlineViewModel.context.observe(\.viewState.mode).map { $0 == .offline })
             .previewDisplayName("Offline")

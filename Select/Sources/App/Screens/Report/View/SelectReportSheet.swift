@@ -14,7 +14,6 @@ struct SelectReportSheet: View {
     
     var body: some View {
         SelectReportForm(model: model) { dismiss() }
-            .modifier(SelectBottomSheetPresentation())
             .alert(SL10n.screenSelectGroupManagementFailed, isPresented: hasFailed) {
                 Button(SL10n.actionSelectDone) { }
             }

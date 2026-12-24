@@ -45,12 +45,12 @@ struct SelectProfileView: View {
         .background(Color.select.bgScreen.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadProfile() }
-        .sheet(item: $reportTarget) { target in
+        .selectSheet(item: $reportTarget) { target in
             if let apiClient = runtime.sessionContext?.apiClient {
                 SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
             }
         }
-        .selectBottomSheet(isPresented: $isConfirmingBlock) {
+        .selectSheet(isPresented: $isConfirmingBlock) {
             SelectBlockProfileSheet(name: name) {
                 isConfirmingBlock = false
                 onBlock()

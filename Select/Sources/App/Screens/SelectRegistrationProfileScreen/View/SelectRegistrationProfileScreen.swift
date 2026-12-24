@@ -57,8 +57,8 @@ struct SelectRegistrationProfileScreen: View {
         .selectReadHomeIndicator($isAboveHomeIndicator)
         .background(Color.select.bgScreen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $context.isCityPickerPresented) { cityPicker }
-        .selectBottomSheet(isPresented: $context.isBirthDatePickerPresented) {
+        .selectSheet(isPresented: $context.isCityPickerPresented) { cityPicker }
+        .selectSheet(isPresented: $context.isBirthDatePickerPresented) {
             SelectBirthDatePicker(birthDate: $context.birthDate, today: context.viewState.today)
         }
         .alert(item: $context.alertInfo)
@@ -231,20 +231,17 @@ struct SelectRegistrationProfileScreen: View {
     }
     
     private var cityPicker: some View {
-        NavigationStack {
-            List(context.viewState.cities, id: \.id) { city in
-                SelectListRow(title: city.name, accessory: .radio(isSelected: city.id == context.cityID)) {
-                    context.cityID = city.id
-                    context.isCityPickerPresented = false
+        SelectBottomSheet(title: SL10n.screenSelectProfileCity, titleFont: .select.titleSection, horizontalPadding: Spacing.s16) {
+            VStack(spacing: 0) {
+                ForEach(context.viewState.cities, id: \.id) { city in
+                    SelectListRow(title: city.name, accessory: .radio(isSelected: city.id == context.cityID), minHeight: 48) {
+                        context.cityID = city.id
+                        context.isCityPickerPresented = false
+                    }
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
             }
-            .listStyle(.plain)
-            .navigationTitle(SL10n.screenSelectProfileCity)
-            .navigationBarTitleDisplayMode(.inline)
+            .selectCard()
         }
-        .presentationDetents([.medium, .large])
     }
     
     private func loadPhoto() async {

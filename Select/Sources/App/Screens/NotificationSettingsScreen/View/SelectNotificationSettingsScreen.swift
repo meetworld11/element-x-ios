@@ -53,7 +53,7 @@ struct SelectNotificationSettingsScreen: View {
                 }
             }
         }
-        .selectBottomSheet(isPresented: $isPickingTone) {
+        .selectSheet(isPresented: $isPickingTone) {
             SelectTonePicker(context: context) { isPickingTone = false }
         }
         .alert(item: $context.alertInfo)

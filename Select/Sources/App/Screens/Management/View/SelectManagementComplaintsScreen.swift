@@ -42,7 +42,7 @@ struct SelectManagementComplaintsScreen: View {
             await model.loadComplaints()
             await model.loadGroups()
         }
-        .selectBottomSheet(item: $removal) { removal in
+        .selectSheet(item: $removal) { removal in
             SelectRemoveMemberSheet(name: model.name(of: removal.complaint.targetUserID)) {
                 Task {
                     if await model.removeFromGroup(removal.complaint) {

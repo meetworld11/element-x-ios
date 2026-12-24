@@ -30,7 +30,7 @@ struct SelectManagementSettingsScreen: View {
             }
         }
         .task { await model.loadSettings() }
-        .selectBottomSheet(isPresented: $isAddingCity) {
+        .selectSheet(isPresented: $isAddingCity) {
             SelectCitySheet(city: nil, isWorking: model.isWorking) { name, code, isVisible in
                 Task {
                     if await model.addCity(name: name, code: code, visible: isVisible) {
@@ -42,7 +42,7 @@ struct SelectManagementSettingsScreen: View {
             }
             .selectManagementSheet(model)
         }
-        .selectBottomSheet(item: $editingCity) { edited in
+        .selectSheet(item: $editingCity) { edited in
             SelectCitySheet(city: edited.city, isWorking: model.isWorking) { name, _, isVisible in
                 Task {
                     if await model.updateCity(edited.city, name: name, visible: isVisible) {

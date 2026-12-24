@@ -7,7 +7,7 @@
 import SwiftUI
 
 /// The bottom sheet (Figma `Bottom sheet`, 2016:101): the title, the explanation, then a form or the actions.
-/// A dangerous action uses the danger button, cancel the text or secondary one. Shown with `selectBottomSheet`.
+/// A dangerous action uses the danger button, cancel the text or secondary one. Shown with `selectSheet`.
 struct SelectBottomSheet<Content: View>: View {
     @Environment(\.isAboveHomeIndicator) private var isAboveHomeIndicator
     
@@ -65,47 +65,6 @@ struct SelectBottomSheet<Content: View>: View {
         .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
         .background(.select.bgCard,
                     in: UnevenRoundedRectangle(cornerRadii: .init(topLeading: Radius.sheet, topTrailing: Radius.sheet), style: .continuous))
-    }
-}
-
-private extension EnvironmentValues {
-    /// Set by the presentation of a `SelectBottomSheet`: the safe area is then enough space below its content.
-    @Entry var isAboveHomeIndicator = false
-}
-
-extension View {
-    /// Presents a `SelectBottomSheet` as tall as its content; a taller one than the screen scrolls.
-    func selectBottomSheet(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> some View) -> some View {
-        sheet(isPresented: isPresented) {
-            content().modifier(SelectBottomSheetPresentation())
-        }
-    }
-    
-    /// Presents a `SelectBottomSheet` for `item`.
-    func selectBottomSheet<Item: Identifiable>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> some View) -> some View {
-        sheet(item: item) { item in
-            content(item).modifier(SelectBottomSheetPresentation())
-        }
-    }
-}
-
-/// Sizes the sheet to its content.
-struct SelectBottomSheetPresentation: ViewModifier {
-    @State private var height: CGFloat = 320
-    @State private var isAboveHomeIndicator = true
-    
-    func body(content: Content) -> some View {
-        ScrollView {
-            content
-                .environment(\.isAboveHomeIndicator, isAboveHomeIndicator)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .selectReadHomeIndicator($isAboveHomeIndicator)
-        .presentationDetents([.height(height)])
-        .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(Radius.sheet)
-        .presentationBackground(Color.select.bgCard)
     }
 }
 

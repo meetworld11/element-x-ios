@@ -35,7 +35,7 @@ struct SelectGroupsCatalogScreen: View {
         // Only for the back button of the next screen: the title on the screen is the header.
         .navigationTitle(SL10n.screenSelectTabGroups)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $isPickingCity) {
+        .selectSheet(isPresented: $isPickingCity, height: SelectCityPickerSheet.height, background: .select.bgScreen) {
             SelectCityPickerSheet(model: cities)
         }
         .task(id: TaskID(cityID: cities.filterCityID, isReady: cities.isFilterReady, query: catalog.query)) {
