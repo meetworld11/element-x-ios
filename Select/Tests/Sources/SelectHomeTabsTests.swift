@@ -47,6 +47,39 @@ struct SelectHomeTabsTests {
         }
     }
     
+    @Test("A new role rebuilds the tabs: the chats and the settings stay open, the selected tab stays selected")
+    func roleChange() {
+        let split = NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false))
+        let settings = NavigationStackCoordinator()
+        settings.setRootCoordinator(PlaceholderScreenCoordinator(hideBrandChrome: false))
+        let context = SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser))
+        let runtime = SelectRuntime()
+        runtime.startSession(context)
+        let tabCoordinator = NavigationTabCoordinator<HomeTab>()
+        SelectHomeTabsHook(runtime: runtime).configure(tabCoordinator, defaults: [.init(coordinator: split, details: .init(tag: .chats, title: "Chats", icon: \.chat, selectedIcon: \.chatSolid))],
+                                                       makeSettingsTab: { settings }, openRoute: { _ in })
+        #expect(tabCoordinator.tabCoordinators.count == 3)
+        tabCoordinator.selectedTab = .custom("settings")
+        
+        context.role.send(.superuser)
+        
+        #expect(tabCoordinator.tabCoordinators.count == 4)
+        #expect(tabCoordinator.tabCoordinators.first === split)
+        #expect(tabCoordinator.tabCoordinators.last === settings)
+        #expect(settings.rootCoordinator != nil, "The settings weren't torn down")
+        #expect(tabCoordinator.selectedTab == .custom("settings"))
+        
+        tabCoordinator.selectedTab = .custom("management")
+        context.role.send(.model)
+        
+        #expect(tabCoordinator.tabCoordinators.count == 3)
+        #expect(tabCoordinator.selectedTab == .chats, "The selected tab is gone")
+        
+        context.role.send(.superuser)
+        
+        #expect((tabCoordinator.tabCoordinators[2] as? NavigationStackCoordinator)?.rootCoordinator != nil, "«Управление» is made again")
+    }
+    
     @Test("«Создать группу» in the chats covers them with the new group")
     func createGroupFromChats() {
         let split = NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: false))

@@ -10,13 +10,13 @@ import SwiftUI
 struct SelectRegistrationProfileScreenCoordinatorParameters {
     let token: SelectRegistrationToken
     let role: SelectSelfAssignedRole
-    let apiClient: SelectAPIClientProtocol
+    let apiClientFactory: SelectAPIClientFactory
     let sessionLoginService: SelectSessionLoginServiceProtocol
     let termsURL: URL
 }
 
 enum SelectRegistrationProfileScreenCoordinatorAction: CustomStringConvertible {
-    case signedIn(UserSessionProtocol, avatar: Data?)
+    case signedIn(UserSessionProtocol, role: SelectPlatformRole, avatar: Data?)
     case registrationExpired
     
     var description: String {
@@ -40,7 +40,7 @@ final class SelectRegistrationProfileScreenCoordinator: CoordinatorProtocol {
     init(parameters: SelectRegistrationProfileScreenCoordinatorParameters) {
         viewModel = SelectRegistrationProfileScreenViewModel(token: parameters.token,
                                                              role: parameters.role,
-                                                             apiClient: parameters.apiClient,
+                                                             apiClientFactory: parameters.apiClientFactory,
                                                              sessionLoginService: parameters.sessionLoginService,
                                                              termsURL: parameters.termsURL)
     }
@@ -48,8 +48,8 @@ final class SelectRegistrationProfileScreenCoordinator: CoordinatorProtocol {
     func start() {
         viewModel.actionsPublisher.sink { [weak self] action in
             switch action {
-            case .signedIn(let userSession, let avatar):
-                self?.actionsSubject.send(.signedIn(userSession, avatar: avatar))
+            case .signedIn(let userSession, let role, let avatar):
+                self?.actionsSubject.send(.signedIn(userSession, role: role, avatar: avatar))
             case .registrationExpired:
                 self?.actionsSubject.send(.registrationExpired)
             }

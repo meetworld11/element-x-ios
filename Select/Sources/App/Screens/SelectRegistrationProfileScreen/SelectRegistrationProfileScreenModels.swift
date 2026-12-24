@@ -8,7 +8,7 @@ import Foundation
 
 enum SelectRegistrationProfileScreenViewModelAction: CustomStringConvertible {
     /// Registered and signed in; `avatar` is uploaded once the session runs.
-    case signedIn(UserSessionProtocol, avatar: Data?)
+    case signedIn(UserSessionProtocol, role: SelectPlatformRole, avatar: Data?)
     /// The registration token is no longer valid: the number has to be verified again.
     case registrationExpired
     

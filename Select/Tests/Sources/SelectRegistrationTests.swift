@@ -47,17 +47,35 @@ struct SelectRegistrationProfileScreenViewModelTests {
         context.send(viewAction: .continue)
         let action = try await deferred.fulfill()
         
-        guard case .signedIn(_, let avatar) = action else {
+        guard case .signedIn(_, let role, let avatar) = action else {
             Issue.record("Unexpected action \(action)")
             return
         }
         #expect(avatar == Data([1, 2, 3]))
+        #expect(role == .superuser, "The backend's role, not the chosen one")
         let request = try #require(apiClient.completeRegistrationReceivedRequest)
         #expect(request.role == .model)
         #expect(request.nick == "anna_k")
         #expect(request.cityID == "moscow")
         #expect(request.consents.map(\.type) == [.personalDataProcessing, .phonePublication])
         #expect(sessionLoginService.loginJwtReceivedJwt == "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln")
+    }
+    
+    @Test("Without the backend's profile the chosen role is used")
+    mutating func roleFallback() async throws {
+        setupViewModel()
+        apiClient.profileUserIDReturnValue = .failure(SelectContract.error(of: .verifyOTP, status: 403, example: "blocked"))
+        try await fillProfile()
+        
+        let deferred = deferFulfillment(viewModel.actionsPublisher) { _ in true }
+        context.send(viewAction: .continue)
+        let action = try await deferred.fulfill()
+        
+        guard case .signedIn(_, let role, _) = action else {
+            Issue.record("Unexpected action \(action)")
+            return
+        }
+        #expect(role == .model)
     }
     
     @Test("Without both consents the profile can't continue")
@@ -155,11 +173,14 @@ struct SelectRegistrationProfileScreenViewModelTests {
     
     private mutating func setupViewModel() {
         apiClient = SelectAPIClientMock(.newUser)
+        let profile = SelectContract.response(SelectProfile.self, of: .profile)
+        apiClient.profileUserIDReturnValue = .success(SelectProfile(userID: profile.userID, phone: profile.phone, nick: profile.nick, cityID: profile.cityID,
+                                                                    role: .superuser, status: profile.status, canMessage: profile.canMessage))
         sessionLoginService = SelectSessionLoginServiceMock()
         sessionLoginService.loginJwtReturnValue = .success(UserSessionMock(.init()))
         viewModel = SelectRegistrationProfileScreenViewModel(token: SelectRegistrationToken(registrationToken: "rt", expiresAt: .distantFuture),
                                                              role: .model,
-                                                             apiClient: apiClient,
+                                                             apiClientFactory: .mock(apiClient),
                                                              sessionLoginService: sessionLoginService,
                                                              termsURL: .homeDirectory,
                                                              today: SelectCalendarDate(year: 2026, month: 12, day: 14))

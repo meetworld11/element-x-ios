@@ -21,6 +21,8 @@ final class SelectRuntime {
     @ObservationIgnored var createGroup: (() -> Void)?
     /// Opens «Мои запросы» from the settings, set by the tabs hook for the session.
     @ObservationIgnored var openMyRequests: (() -> Void)?
+    /// Rebuilds the home tabs when the role changes, set by the tabs hook for the session.
+    @ObservationIgnored var roleObserver: AnyCancellable?
     /// Whether the recovery key is on screen: nothing may cover it.
     var isShowingRecoveryKey = false
     /// The members' power levels of the rooms whose timeline is open, by room ID: the role badges.
@@ -46,6 +48,7 @@ final class SelectRuntime {
         openRoute = nil
         createGroup = nil
         openMyRequests = nil
+        roleObserver = nil
         isShowingRecoveryKey = false
         roomPowerLevels = [:]
         senderRoles = SelectSenderRoles()

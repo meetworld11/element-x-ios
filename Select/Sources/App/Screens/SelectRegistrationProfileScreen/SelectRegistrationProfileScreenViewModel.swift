@@ -19,6 +19,7 @@ class SelectRegistrationProfileScreenViewModel: SelectRegistrationProfileScreenV
     
     private let token: SelectRegistrationToken
     private let role: SelectSelfAssignedRole
+    private let apiClientFactory: SelectAPIClientFactory
     private let apiClient: SelectAPIClientProtocol
     private let sessionLoginService: SelectSessionLoginServiceProtocol
     /// The JWT of a completed registration: a failed Matrix login retries with it, the token is used up.
@@ -31,13 +32,14 @@ class SelectRegistrationProfileScreenViewModel: SelectRegistrationProfileScreenV
     
     init(token: SelectRegistrationToken,
          role: SelectSelfAssignedRole,
-         apiClient: SelectAPIClientProtocol,
+         apiClientFactory: SelectAPIClientFactory,
          sessionLoginService: SelectSessionLoginServiceProtocol,
          termsURL: URL,
          today: SelectCalendarDate = SelectCalendarDate(.now)) {
         self.token = token
         self.role = role
-        self.apiClient = apiClient
+        self.apiClientFactory = apiClientFactory
+        apiClient = apiClientFactory.makeClient(nil)
         self.sessionLoginService = sessionLoginService
         super.init(initialViewState: SelectRegistrationProfileScreenViewState(today: today, termsURL: termsURL))
         Task { await loadCities() }
@@ -104,10 +106,22 @@ class SelectRegistrationProfileScreenViewModel: SelectRegistrationProfileScreenV
     private func signIn(jwt: String) async {
         switch await sessionLoginService.login(jwt: jwt) {
         case .success(let userSession):
-            actionsSubject.send(.signedIn(userSession, avatar: state.bindings.avatar))
+            let role = await platformRole(userID: userSession.clientProxy.userID)
+            actionsSubject.send(.signedIn(userSession, role: role, avatar: state.bindings.avatar))
         case .failure(let error):
             MXLog.error("Signing in after the registration failed: \(error)")
             showFailure()
+        }
+    }
+    
+    /// The role the backend gave: a superuser's number registers with one of the ordinary roles.
+    private func platformRole(userID: String) async -> SelectPlatformRole {
+        switch await apiClientFactory.makeClient(userID).profile(userID: userID) {
+        case .success(let profile):
+            return profile.role
+        case .failure(let error):
+            MXLog.error("Loading the role after the registration failed: \(error)")
+            return SelectPlatformRole(rawValue: role.rawValue) ?? .model
         }
     }
     

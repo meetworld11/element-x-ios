@@ -17,7 +17,7 @@ struct SelectAuthenticationFlowHook: AuthenticationFlowHookProtocol {
     
     func makeFlowCoordinator(parameters: AuthenticationFlowParameters) -> AuthenticationFlowCoordinatorProtocol {
         SelectAuthenticationFlowCoordinator(navigationStackCoordinator: parameters.navigationStackCoordinator,
-                                            apiClient: apiClientFactory.makeClient(nil),
+                                            apiClientFactory: apiClientFactory,
                                             sessionLoginService: SelectSessionLoginService(authenticationService: parameters.authenticationService,
                                                                                            serverName: serverName),
                                             registrationStore: registrationStore,

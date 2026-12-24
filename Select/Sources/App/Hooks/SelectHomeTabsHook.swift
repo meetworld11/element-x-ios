@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 import Compound
 import SwiftUI
 
@@ -28,10 +29,21 @@ struct SelectHomeTabsHook: HomeTabsHookProtocol {
             return
         }
         
-        // Once per session: `setTabs` tears down the tabs it replaces, the chats tab included, so a role
-        // change shows at the next session start (the role cache is updated right away).
         let roots = SelectTabRoots(chats: chats, settings: settings, context: context, runtime: runtime)
         tabCoordinator.setTabs(roots.tabs(for: context.role.value), animated: false)
+        runtime.roleObserver = context.role
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak tabCoordinator] role in
+                guard let tabCoordinator else { return }
+                let selectedTab = tabCoordinator.selectedTab
+                let tabs = roots.tabs(for: role)
+                tabCoordinator.setTabs(tabs, animated: false)
+                // `setTabs` selects the first tab.
+                if tabs.contains(where: { $0.details.tag == selectedTab }) {
+                    tabCoordinator.selectedTab = selectedTab
+                }
+            }
         runtime.selectTab = { [weak tabCoordinator] kind in
             tabCoordinator?.selectedTab = kind.tag
         }
@@ -134,29 +146,57 @@ private extension CompoundIcons {
     }
 }
 
-/// The roots of the Select tabs, built once per session so a role change keeps their state.
+/// The roots of the Select tabs: a role change keeps the ones that stay, with their state.
 @MainActor
-struct SelectTabRoots {
+final class SelectTabRoots {
     typealias Tab = NavigationTabCoordinator<UserSessionFlowCoordinator.HomeTab>.Tab
     typealias TabDetails = NavigationTabCoordinator<UserSessionFlowCoordinator.HomeTab>.TabDetails
     
-    private let tabs: [SelectTabKind: Tab]
+    private let context: SelectSessionContext
+    private let runtime: SelectRuntime
+    private var tabs: [SelectTabKind: Tab]
+    private var canCreateGroups: Bool?
     
     /// `chats` is the upstream tab: its details carry the split view and the unread badge, so the Select ones follow them.
     init(chats: Tab, settings: NavigationStackCoordinator, context: SelectSessionContext, runtime: SelectRuntime) {
+        self.context = context
+        self.runtime = runtime
+        
         let chatsDetails = SelectTabKind.chats.makeDetails()
         chatsDetails.navigationSplitCoordinator = chats.details.navigationSplitCoordinator
-        Self.mirrorBadge(of: chats.details, to: chatsDetails)
-        
         tabs = [.chats: .init(coordinator: chats.coordinator, details: chatsDetails, dismissalCallback: chats.dismissalCallback),
-                .groups: .init(coordinator: SelectGroupsTab.makeRoot(runtime: runtime, context: context), details: SelectTabKind.groups.makeDetails()),
-                .myGroups: .init(coordinator: SelectGroupsTab.makeMyGroupsRoot(runtime: runtime, context: context), details: SelectTabKind.myGroups.makeDetails()),
-                .management: .init(coordinator: SelectManagementTab.makeRoot(context: context), details: SelectTabKind.management.makeDetails()),
                 .settings: .init(coordinator: settings, details: SelectTabKind.settings.makeDetails())]
+        Self.mirrorBadge(of: chats.details, to: chatsDetails)
     }
     
     func tabs(for role: SelectPlatformRole) -> [Tab] {
-        SelectTabKind.kinds(for: role).compactMap { tabs[$0] }
+        let kinds = SelectTabKind.kinds(for: role)
+        // The tab coordinator tears down a tab it no longer shows: it's made again when it returns.
+        tabs = tabs.filter { kinds.contains($0.key) }
+        
+        let canCreateGroups = SelectGroupsTab.canCreateGroups(role)
+        if self.canCreateGroups != canCreateGroups {
+            // The catalogue gets «Создать группу» when it's made.
+            tabs[.groups] = nil
+            self.canCreateGroups = canCreateGroups
+        }
+        
+        return kinds.compactMap { kind in
+            if tabs[kind] == nil {
+                tabs[kind] = makeRoot(of: kind, role: role).map { .init(coordinator: $0, details: kind.makeDetails()) }
+            }
+            return tabs[kind]
+        }
+    }
+    
+    /// `nil` for the tabs that come from upstream and stay for the whole session.
+    private func makeRoot(of kind: SelectTabKind, role: SelectPlatformRole) -> NavigationStackCoordinator? {
+        switch kind {
+        case .groups: SelectGroupsTab.makeRoot(runtime: runtime, context: context, role: role)
+        case .myGroups: SelectGroupsTab.makeMyGroupsRoot(runtime: runtime, context: context)
+        case .management: SelectManagementTab.makeRoot(context: context)
+        case .chats, .settings: nil
+        }
     }
     
     /// Upstream keeps updating the badge of its own details, whose icon can't be changed.

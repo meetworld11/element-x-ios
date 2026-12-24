@@ -359,7 +359,7 @@ struct SelectRegistrationProfileScreen_Previews: PreviewProvider, TestablePrevie
                               isNickTaken: Bool = false) -> SelectRegistrationProfileScreenViewModel {
         let viewModel = SelectRegistrationProfileScreenViewModel(token: SelectRegistrationToken(registrationToken: "token", expiresAt: .distantFuture),
                                                                  role: .model,
-                                                                 apiClient: SelectAPIClientMock(.newUser),
+                                                                 apiClientFactory: .mock(SelectAPIClientMock(.newUser)),
                                                                  sessionLoginService: SelectSessionLoginServiceMock(),
                                                                  termsURL: URL(string: "https://select.test/terms")!,
                                                                  today: today)

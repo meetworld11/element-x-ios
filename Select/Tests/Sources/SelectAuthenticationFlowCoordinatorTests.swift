@@ -15,6 +15,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
     private var registrationStore: SelectInMemoryRegistrationStore!
     private var pendingAvatar: SelectPendingAvatar!
     private let pendingContactsAccess = SelectPendingContactsAccess(suiteName: "select.flow.tests.contacts-access.\(UUID().uuidString)")
+    private let roleCache = SelectRoleCache(suiteName: "select.flow.tests.roles.\(UUID().uuidString)")
     private var client: ClientSDKMock!
     
     @Test("A known number goes from the phone screen to the code and signs in, without «Доступ к контактам» left from a registration")
@@ -58,7 +59,12 @@ struct SelectAuthenticationFlowCoordinatorTests {
     
     @Test("A new number registers: role, profile, then the Matrix login; the draft is dropped, the photo and «Доступ к контактам» wait")
     mutating func register() async throws {
-        setupFlowCoordinator(apiClient: SelectAPIClientMock(.newUser))
+        let apiClient = SelectAPIClientMock(.newUser)
+        let profile = SelectContract.response(SelectProfile.self, of: .profile)
+        apiClient.profileUserIDReturnValue = .success(SelectProfile(userID: profile.userID, phone: profile.phone, nick: profile.nick, cityID: profile.cityID,
+                                                                    role: .superuser, status: profile.status, canMessage: profile.canMessage))
+        setupFlowCoordinator(apiClient: apiClient)
+        #expect(roleCache.role(for: "@alice:select.test") == nil)
         #expect(!pendingContactsAccess.isPending(for: "@alice:select.test"))
         flowCoordinator.start()
         try await requestCode()
@@ -103,6 +109,7 @@ struct SelectAuthenticationFlowCoordinatorTests {
         #expect(registrationStore.draft == nil)
         #expect(pendingAvatar.isPending)
         #expect(pendingContactsAccess.isPending(for: "@alice:select.test"))
+        #expect(roleCache.role(for: "@alice:select.test") == .superuser, "The tabs start with the backend's role")
     }
     
     @Test("After a restart an unfinished registration opens at «Кто вы?» with its role")
@@ -165,17 +172,18 @@ struct SelectAuthenticationFlowCoordinatorTests {
                                                           appHooks: AppHooks(),
                                                           targetContext: .mock)
         pendingContactsAccess.removeAll()
+        roleCache.removeAll()
         navigationStackCoordinator = NavigationStackCoordinator()
         registrationStore = SelectInMemoryRegistrationStore(draft: draft)
         pendingAvatar = SelectPendingAvatar(fileURL: .temporaryDirectory.appending(path: UUID().uuidString))
         flowCoordinator = SelectAuthenticationFlowCoordinator(navigationStackCoordinator: navigationStackCoordinator,
-                                                              apiClient: apiClient,
+                                                              apiClientFactory: .mock(apiClient),
                                                               sessionLoginService: SelectSessionLoginService(authenticationService: authenticationService,
                                                                                                              serverName: "select.test"),
                                                               registrationStore: registrationStore,
                                                               pendingAvatar: pendingAvatar,
                                                               pendingContactsAccess: pendingContactsAccess,
-                                                              roleCache: SelectRoleCache(suiteName: "select.flow.tests"),
+                                                              roleCache: roleCache,
                                                               links: SelectLinks(serverName: "select.test"))
     }
 }

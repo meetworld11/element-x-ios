@@ -16,6 +16,12 @@ modified:
     hook_lines:
       - makeTestsAppCoordinator
 
+  - path: ElementX/Sources/Application/Navigation/NavigationTabCoordinator.swift
+    reason: "setTabs keeps the module of a tab that stays: a role change rebuilds the Select tabs without closing the chats; upstream PR candidate."
+    max_changed_lines: 8
+    hook_lines:
+      - currentModules
+
   - path: ElementX/Sources/FlowCoordinators/RootFlowCoordinator.swift
     reason: Starts the authentication flow through AuthenticationFlowHook, so Select signs in by a WhatsApp code and a JWT (plan §3.1).
     max_changed_lines: 22

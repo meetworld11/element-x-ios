@@ -95,7 +95,12 @@ import SwiftUI
         transaction.disablesAnimations = !animated
         
         withTransaction(transaction) {
-            tabModules = tabs.map { TabModule(module: .init($0.coordinator, dismissalCallback: $0.dismissalCallback), details: $0.details) }
+            let currentModules = tabModules.map(\.module)
+            tabModules = tabs.map { tab in
+                // A tab that stays keeps its module: a new one would tear down its coordinator.
+                TabModule(module: currentModules.first { $0.coordinator === tab.coordinator } ?? .init(tab.coordinator, dismissalCallback: tab.dismissalCallback),
+                          details: tab.details)
+            }
         }
         
         selectedTab = tabModules.first?.details.tag

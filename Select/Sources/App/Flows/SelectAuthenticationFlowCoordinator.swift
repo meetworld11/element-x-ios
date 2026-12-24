@@ -12,6 +12,7 @@ import SwiftUI
 /// No Matrix session exists until the backend issues a JWT.
 final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorProtocol {
     private let navigationStackCoordinator: NavigationStackCoordinator
+    private let apiClientFactory: SelectAPIClientFactory
     private let apiClient: SelectAPIClientProtocol
     private let sessionLoginService: SelectSessionLoginServiceProtocol
     private let registrationStore: SelectRegistrationStoreProtocol
@@ -27,7 +28,7 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     }
     
     init(navigationStackCoordinator: NavigationStackCoordinator,
-         apiClient: SelectAPIClientProtocol,
+         apiClientFactory: SelectAPIClientFactory,
          sessionLoginService: SelectSessionLoginServiceProtocol,
          registrationStore: SelectRegistrationStoreProtocol,
          pendingAvatar: SelectPendingAvatar,
@@ -35,7 +36,8 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
          roleCache: SelectRoleCache,
          links: SelectLinks) {
         self.navigationStackCoordinator = navigationStackCoordinator
-        self.apiClient = apiClient
+        self.apiClientFactory = apiClientFactory
+        apiClient = apiClientFactory.makeClient(nil)
         self.sessionLoginService = sessionLoginService
         self.registrationStore = registrationStore
         self.pendingAvatar = pendingAvatar
@@ -127,16 +129,16 @@ final class SelectAuthenticationFlowCoordinator: AuthenticationFlowCoordinatorPr
     private func showProfileScreen(token: SelectRegistrationToken, role: SelectSelfAssignedRole) {
         let coordinator = SelectRegistrationProfileScreenCoordinator(parameters: .init(token: token,
                                                                                        role: role,
-                                                                                       apiClient: apiClient,
+                                                                                       apiClientFactory: apiClientFactory,
                                                                                        sessionLoginService: sessionLoginService,
                                                                                        termsURL: links.terms))
         coordinator.actionsPublisher.sink { [weak self] action in
             guard let self else { return }
             switch action {
-            case .signedIn(let userSession, let avatar):
+            case .signedIn(let userSession, let role, let avatar):
                 registrationStore.draft = nil
-                // The tabs need the role before the backend's profile arrives.
-                roleCache.setRole(SelectPlatformRole(rawValue: role.rawValue) ?? .model, for: userSession.clientProxy.userID)
+                // The tabs of the new session take the role from the cache.
+                roleCache.setRole(role, for: userSession.clientProxy.userID)
                 if let avatar {
                     pendingAvatar.save(avatar)
                 }
