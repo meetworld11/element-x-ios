@@ -9,7 +9,6 @@ import SwiftUI
 /// The user's requests to join closed groups (Figma «Мои запросы» 2004:208, `GET /me/requests`): the ones waiting
 /// for an answer, then the answered ones with the reason and when asking again is possible.
 struct SelectMyRequestsScreen: View {
-    /// Where the screen was opened from, next to the back button.
     let apiClient: SelectAPIClientProtocol
     var mediaProvider: MediaProviderProtocol?
     var now = Date.now

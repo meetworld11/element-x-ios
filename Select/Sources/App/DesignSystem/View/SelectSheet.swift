@@ -20,23 +20,21 @@ extension View {
     /// Presents a sheet attached to the left, right and bottom edges of the screen, with only the top corners rounded.
     ///
     /// Use it instead of `sheet` with detents: since iOS 26 the system insets every sheet that isn't full height.
-    /// It closes by a swipe down, a tap above it, VoiceOver's escape and `dismiss`; `onDismiss` is called once it's gone.
+    /// It closes by a swipe down, a tap above it, VoiceOver's escape and `dismiss`.
     func selectSheet(isPresented: Binding<Bool>,
                      height: SelectSheetHeight = .content,
                      background: Color = .select.bgCard,
-                     onDismiss: (() -> Void)? = nil,
                      @ViewBuilder content: @escaping () -> some View) -> some View {
         let item = Binding<SelectSheetFlag?> { isPresented.wrappedValue ? .shown : nil } set: { isPresented.wrappedValue = $0 != nil }
-        return selectSheet(item: item, height: height, background: background, onDismiss: onDismiss) { _ in content() }
+        return selectSheet(item: item, height: height, background: background) { _ in content() }
     }
     
     /// Presents a sheet for `item`; another item replaces the content of the open sheet.
     func selectSheet<Item: Identifiable>(item: Binding<Item?>,
                                          height: SelectSheetHeight = .content,
                                          background: Color = .select.bgCard,
-                                         onDismiss: (() -> Void)? = nil,
                                          @ViewBuilder content: @escaping (Item) -> some View) -> some View {
-        modifier(SelectSheetPresentation(item: item, height: height, background: background, onDismiss: onDismiss, sheetContent: content))
+        modifier(SelectSheetPresentation(item: item, height: height, background: background, sheetContent: content))
     }
     
     /// Keeps the `selectSheet` that contains the view open on a swipe and a tap above it.
@@ -83,7 +81,9 @@ struct SelectSheetContainer<Content: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
-        .accessibilityAddTraits(.isModal)
+        .accessibilityElement(children: .contain)
+        // Not while it slides out: the screen below is already in use.
+        .accessibilityAddTraits(isShown ? .isModal : [])
         .accessibilityAction(.escape, close)
         .onPreferenceChange(SelectSheetDismissDisabledKey.self) { isDismissDisabled = $0 }
         // Slides in at its final height.
@@ -92,7 +92,8 @@ struct SelectSheetContainer<Content: View>: View {
                 withAnimation(.snappy) { isShown = true }
             }
         }
-        .onChange(of: isPresented) { _, isPresented in
+        // Also at once, when it was closed before it appeared: the cover would stay, invisible, over the screen.
+        .onChange(of: isPresented, initial: true) { _, isPresented in
             if !isPresented {
                 hide()
             }
@@ -179,7 +180,6 @@ private struct SelectSheetPresentation<Item: Identifiable, SheetContent: View>: 
     @Binding var item: Item?
     let height: SelectSheetHeight
     let background: Color
-    let onDismiss: (() -> Void)?
     @ViewBuilder let sheetContent: (Item) -> SheetContent
     
     /// The item on screen: it outlives `item` while the sheet slides out.
@@ -200,7 +200,6 @@ private struct SelectSheetPresentation<Item: Identifiable, SheetContent: View>: 
                         item = nil
                     } onClosed: {
                         setShownItem(nil)
-                        onDismiss?()
                     } content: {
                         // The live item while it's there, so that the content follows its changes.
                         sheetContent(item ?? shownItem)

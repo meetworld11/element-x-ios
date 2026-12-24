@@ -82,6 +82,12 @@ final class SelectProfileUITests: XCTestCase {
         let app = SelectApplication.launch(.logout)
         openSettings(app)
         app.buttons[SelectA11yIdentifiers.settingsLogout].tap()
+        // «Отмена» goes back to the settings, and the question can be asked again.
+        let question = app.staticTexts["Выйти из аккаунта?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        app.buttons["Отмена"].firstMatch.tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        app.buttons[SelectA11yIdentifiers.settingsLogout].tap()
         confirmSignOut(app)
         XCTAssertTrue(app.descendants(matching: .any)[SelectA11yIdentifiers.loginPhoneField].waitForExistence(timeout: 30), "Back to signing in")
     }

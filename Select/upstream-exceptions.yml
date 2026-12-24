@@ -110,7 +110,7 @@ modified:
       - TimelineScreenHook
 
   - path: ElementX/Sources/FlowCoordinators/UserSessionFlowCoordinator.swift
-    reason: "HomeTab.custom and HomeTabsHook: Select tabs Чаты/Группы/Настройки by role; the settings flow can be a tab root (spike P4.2a); openRoute for «Написать лично»."
+    reason: "HomeTab.custom and HomeTabsHook: Select tabs Чаты/Группы/Настройки by role; the settings flow can be a tab root (spike P4.2a); openRoute for «Написать лично»; signing out is asked over the whole screen, where Select draws its own sheet."
     max_changed_lines: 30
     hook_lines:
       - custom(String)
@@ -121,6 +121,7 @@ modified:
       - settingsTabFlowCoordinator
       - startSettingsFlow
       - return navigationStackCoordinator
+      - setFullScreenCoverCoordinator
 
   - path: ElementX/Sources/Screens/StartChatScreen/StartChatScreenCoordinator.swift
     reason: "Replaces the view with «Новый чат»: contacts and the exact nick search through the Select backend."
