@@ -25,7 +25,7 @@ settings:
   DEVELOPMENT_TEAM: BJRCHMSG9M
   MARKETING_VERSION: 0.1.0
   # Every upload of the same MARKETING_VERSION needs a higher number.
-  CURRENT_PROJECT_VERSION: 3
+  CURRENT_PROJECT_VERSION: 4
   # The Matrix server name (P1.6). Debug talks to the local stand, Release (TestFlight) to the real server.
   SELECT_SERVER_NAME: select.test
   # Select has no Element Classic to take accounts from: another team's identifiers stay out of the app.
