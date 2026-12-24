@@ -103,8 +103,13 @@ extension View {
     ///
     /// On a phone with a home button, above the keyboard or a tab bar the buttons need a padding of their own.
     func selectReadHomeIndicator(_ isAboveHomeIndicator: Binding<Bool>) -> some View {
-        onGeometryChange(for: Bool.self) { (1...40).contains($0.safeAreaInsets.bottom) } action: { isAboveHomeIndicator.wrappedValue = $0 }
+        onGeometryChange(for: Bool.self) { isHomeIndicatorInset($0.safeAreaInsets.bottom) } action: { isAboveHomeIndicator.wrappedValue = $0 }
     }
+}
+
+/// Whether the bottom safe area is the home indicator's: none has no indicator, a larger one has the keyboard or a tab bar.
+nonisolated func isHomeIndicatorInset(_ bottomInset: CGFloat) -> Bool {
+    (1...40).contains(bottomInset)
 }
 
 private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {

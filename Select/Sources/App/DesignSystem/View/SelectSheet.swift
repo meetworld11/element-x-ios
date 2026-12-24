@@ -60,11 +60,11 @@ struct SelectSheetContainer<Content: View>: View {
     
     @State private var isShown = false
     @State private var isDismissDisabled = false
-    @State private var isAboveHomeIndicator = true
     @State private var contentHeight: CGFloat = 0
     @State private var screenHeight: CGFloat = 0
-    @State private var bottomInset: CGFloat = 0
-    @GestureState(resetTransaction: Transaction(animation: .snappy)) private var dragOffset: CGFloat = 0
+    /// Read off the still container: while the sheet slides, its own inset changes with its position, and so would its height.
+    @State private var bottomInset: CGFloat?
+    @GestureState(resetTransaction: Transaction(animation: .smooth(duration: 0.4))) private var dragOffset: CGFloat = 0
     
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -89,7 +89,8 @@ struct SelectSheetContainer<Content: View>: View {
         // Slides in at its final height.
         .onChange(of: isPresented && isMeasured, initial: true) { _, isReady in
             if isReady {
-                withAnimation(.snappy) { isShown = true }
+                // Without a bounce: above its place the sheet would uncover the bottom edge of the screen.
+                withAnimation(.smooth(duration: 0.4)) { isShown = true }
             }
         }
         // Also at once, when it was closed before it appeared: the cover would stay, invisible, over the screen.
@@ -101,7 +102,11 @@ struct SelectSheetContainer<Content: View>: View {
     }
     
     private var isMeasured: Bool {
-        height == .content ? contentHeight > 0 : screenHeight > 0
+        bottomInset != nil && (height == .content ? contentHeight > 0 : screenHeight > 0)
+    }
+    
+    private var isAboveHomeIndicator: Bool {
+        bottomInset.map(isHomeIndicatorInset) ?? true
     }
     
     private var maxHeight: CGFloat {
@@ -116,11 +121,10 @@ struct SelectSheetContainer<Content: View>: View {
         sizedContent
             .environment(\.isAboveHomeIndicator, isAboveHomeIndicator)
             .frame(maxWidth: .infinity, maxHeight: maxHeight)
-            .selectReadHomeIndicator($isAboveHomeIndicator)
             // By the measured inset: `ignoresSafeArea` does nothing when the edge is a fraction of a point away.
-            .background { shape.fill(background).padding(.bottom, -bottomInset) }
+            .background { shape.fill(background).padding(.bottom, -(bottomInset ?? 0)) }
             // Lists scroll under the home indicator, not over the rounded corners.
-            .mask { shape.padding(.bottom, -bottomInset) }
+            .mask { shape.padding(.bottom, -(bottomInset ?? 0)) }
             .padding(.top, Spacing.s8)
             .gesture(swipeDown, isEnabled: !isDismissDisabled)
     }
@@ -165,7 +169,7 @@ struct SelectSheetContainer<Content: View>: View {
             return
         }
         // Quicker than in: until it's gone, the cover takes the taps on the screen below.
-        withAnimation(.snappy(duration: 0.2)) {
+        withAnimation(.smooth(duration: 0.2)) {
             isShown = false
         } completion: {
             // Unless it was opened again meanwhile.
