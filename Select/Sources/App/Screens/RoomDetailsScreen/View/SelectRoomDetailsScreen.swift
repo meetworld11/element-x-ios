@@ -6,8 +6,8 @@
 
 import SwiftUI
 
-/// The details of a direct chat in the Select style (Figma «Профиль пользователя», 1:824): the other person's
-/// avatar and name, call, mute and block, then media and report.
+/// The details of a direct chat in the Select style: the other person's avatar and name, call and mute, then media,
+/// and report and block in a card of their own.
 ///
 /// No leaving, renaming or changing the avatar: a Select direct chat stays as it is (the server refuses those
 /// too). Groups keep the upstream screen until their own one (P4.4).
@@ -22,13 +22,16 @@ struct SelectRoomDetailsScreen: View {
             VStack(spacing: Spacing.s24) {
                 header
                 actions
-                list
+                media
+                if let recipient {
+                    dangerRows(recipient)
+                }
             }
-            .padding(.horizontal, Spacing.s20)
+            .padding(.horizontal, Spacing.s16)
             .padding(.top, Spacing.s8)
             .padding(.bottom, Spacing.s16)
         }
-        .background(Color.select.bgScreen)
+        .background(Color.select.bgGrouped)
         .navigationBarTitleDisplayMode(.inline)
         .alert(item: $context.alertInfo)
         .alert(item: $context.ignoreUserRoomAlertItem) { item in
@@ -39,15 +42,8 @@ struct SelectRoomDetailsScreen: View {
         } message: { item in
             Text(item.description)
         }
-        .selectSheet(isPresented: $isConfirmingBlock) {
-            SelectBlockProfileSheet(name: name) {
-                isConfirmingBlock = false
-                context.send(viewAction: .ignoreConfirmed)
-            } onCancel: {
-                isConfirmingBlock = false
-            }
-        }
-        .selectSheet(item: $reportTarget) { target in
+        .selectBlockConfirmation(name: name, isPresented: $isConfirmingBlock) { context.send(viewAction: .ignoreConfirmed) }
+        .selectSheet(item: $reportTarget, background: .select.bgGrouped) { target in
             if let apiClient = runtime.sessionContext?.apiClient {
                 SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
             }
@@ -87,30 +83,30 @@ struct SelectRoomDetailsScreen: View {
                 context.send(viewAction: .processToggleMuteNotifications)
             }
             .disabled(context.viewState.isProcessingMuteToggleAction)
-            if let recipient {
-                if recipient.isIgnored {
-                    SelectActionTile(title: SL10n.actionSelectUnblock, icon: .lockSimpleOpen, kind: .accent) {
-                        context.send(viewAction: .processTapUnignore)
-                    }
-                } else {
-                    SelectActionTile(title: SL10n.actionSelectBlock, icon: .prohibit, kind: .danger) { isConfirmingBlock = true }
-                }
-            }
         }
-        .disabled(context.viewState.isProcessingIgnoreRequest)
     }
     
-    private var list: some View {
+    private var media: some View {
+        SelectListRow(title: SL10n.screenSelectDmDetailsMedia, icon: .photo, tint: .blue, accessory: .chevron) {
+            context.send(viewAction: .processTapMediaEvents)
+        }
+        .selectCard()
+    }
+    
+    private func dangerRows(_ recipient: RoomMemberDetails) -> some View {
         VStack(spacing: 0) {
-            SelectListRow(title: SL10n.screenSelectDmDetailsMedia, icon: .photo, accessory: .chevron) {
-                context.send(viewAction: .processTapMediaEvents)
-            }
             // To the Select moderators, not to the homeserver as upstream.
-            if let recipient {
-                SelectListRow(title: SL10n.actionSelectReport, icon: .flag, style: .danger) {
-                    reportTarget = SelectReportTarget(targetUserID: recipient.id, name: name)
+            SelectListRow(title: SL10n.actionSelectReport, style: .danger) {
+                reportTarget = SelectReportTarget(targetUserID: recipient.id, name: name)
+            }
+            Group {
+                if recipient.isIgnored {
+                    SelectListRow(title: SL10n.actionSelectUnblock, style: .accent) { context.send(viewAction: .processTapUnignore) }
+                } else {
+                    SelectListRow(title: SL10n.actionSelectBlock, style: .danger) { isConfirmingBlock = true }
                 }
             }
+            .disabled(context.viewState.isProcessingIgnoreRequest)
         }
         .selectCard()
     }

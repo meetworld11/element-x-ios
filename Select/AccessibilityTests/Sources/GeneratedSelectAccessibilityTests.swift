@@ -41,6 +41,14 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectChatRow_Previews")
     }
 
+    func testSelectChips() async throws {
+        try await performAccessibilityAudit(named: "SelectChips_Previews")
+    }
+
+    func testSelectCityChips() async throws {
+        try await performAccessibilityAudit(named: "SelectCityChips_Previews")
+    }
+
     func testSelectCityPickerSheet() async throws {
         try await performAccessibilityAudit(named: "SelectCityPickerSheet_Previews")
     }
@@ -81,8 +89,16 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectFlowLayout_Previews")
     }
 
+    func testSelectFormField() async throws {
+        try await performAccessibilityAudit(named: "SelectFormField_Previews")
+    }
+
     func testSelectGroupCard() async throws {
         try await performAccessibilityAudit(named: "SelectGroupCard_Previews")
+    }
+
+    func testSelectGroupHero() async throws {
+        try await performAccessibilityAudit(named: "SelectGroupHero_Previews")
     }
 
     func testSelectGroupInfoScreen() async throws {
@@ -319,6 +335,10 @@ extension AccessibilityTests {
 
     func testSelectTimelineStart() async throws {
         try await performAccessibilityAudit(named: "SelectTimelineStart_Previews")
+    }
+
+    func testSelectTint() async throws {
+        try await performAccessibilityAudit(named: "SelectTint_Previews")
     }
 
     func testSelectTitledLayout() async throws {

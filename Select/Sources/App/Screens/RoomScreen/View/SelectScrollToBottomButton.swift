@@ -15,11 +15,10 @@ struct SelectScrollToBottomButton: View {
         Button(action: action) {
             SelectIconView(.arrowUpBold, size: 20)
                 .rotationEffect(.degrees(180))
-                .foregroundStyle(.select.textOnBadge)
+                .foregroundStyle(.select.accent)
                 .padding(Spacing.s8)
                 .frame(minWidth: 44, minHeight: 44)
-                .background(.select.badgeAdmin, in: Circle())
-                .selectShadow(SelectShadow.toast)
+                .selectGlass(in: Circle(), isInteractive: true)
                 .overlay(alignment: .topTrailing) {
                     if newMessagesCount > 0 {
                         badge

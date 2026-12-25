@@ -6,8 +6,8 @@
 
 import SwiftUI
 
-/// A group's details for a member (Figma «Информация о группе» 1:3232, «Покинуть группу» 1:3291): the cover, name,
-/// city, type and description, the members, notifications, media, leaving after a confirmation.
+/// A group's details for a member: the cover with the name, type and city, the chat, notifications and media, the
+/// description, the members, leaving after a confirmation.
 struct SelectGroupInfoScreen: View {
     @Bindable var context: RoomDetailsScreenViewModel.Context
     let runtime: SelectRuntime
@@ -23,26 +23,30 @@ struct SelectGroupInfoScreen: View {
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s32) {
-                header
-                if let description = group?.description ?? context.viewState.topic.map({ String($0.characters) }) {
-                    VStack(alignment: .leading, spacing: Spacing.s12) {
-                        Text(SL10n.screenSelectGroupDescription)
-                            .font(.select.bodyEmphasis)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(description)
-                            .font(.select.body)
-                            .lineSpacing(Spacing.s2)
+            VStack(spacing: Spacing.s16) {
+                SelectGroupHero(name: name, details: details, coverURL: group?.cover ?? context.viewState.details.avatar.selectURL,
+                                mediaProvider: context.mediaProvider)
+                Group {
+                    actions
+                    if let description = group?.description ?? context.viewState.topic.map({ String($0.characters) }) {
+                        SelectGroupDescription(text: description)
                     }
-                    .foregroundStyle(.select.textPrimary)
+                    // Our own list: the upstream one would show the bot (AC-C18).
+                    SelectListRow(title: SL10n.screenSelectGroupManagementMembers, icon: .usersThree,
+                                  accessory: .detail((group?.memberCount ?? context.viewState.joinedMembersCount).formatted())) {
+                        isShowingMembers = true
+                    }
+                    .selectCard()
+                    SelectListRow(title: SL10n.actionSelectLeaveGroup, style: .danger) { isConfirmingLeave = true }
+                        .selectCard()
                 }
-                list
+                .padding(.horizontal, Spacing.s16)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.bottom, Spacing.s8)
+            .padding(.bottom, Spacing.s16)
         }
-        .background(Color.select.bgScreen)
+        .ignoresSafeArea(edges: .top)
+        .background(Color.select.bgGrouped)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .alert(item: $context.alertInfo)
         .sheet(isPresented: $isShowingMembers) {
@@ -57,13 +61,11 @@ struct SelectGroupInfoScreen: View {
                 isShowingMembers = false
             }
         }
-        .selectSheet(isPresented: $isConfirmingLeave) {
-            SelectLeaveGroupSheet {
-                isConfirmingLeave = false
-                context.send(viewAction: .confirmLeave)
-            } onCancel: {
-                isConfirmingLeave = false
-            }
+        .selectConfirmation(SL10n.screenSelectGroupLeaveTitle,
+                            isPresented: $isConfirmingLeave,
+                            message: SL10n.screenSelectGroupLeaveMessage,
+                            actionTitle: SL10n.actionSelectLeave) {
+            context.send(viewAction: .confirmLeave)
         }
     }
     
@@ -71,109 +73,67 @@ struct SelectGroupInfoScreen: View {
         group?.name ?? context.viewState.details.name ?? ""
     }
     
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s20) {
-            SelectRemoteImage(url: group?.cover ?? context.viewState.details.avatar.selectURL, name: name, mediaProvider: context.mediaProvider,
-                              width: nil, height: 176, cornerRadius: Radius.card)
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                SelectScreenTitle(title: name)
-                if let cityName {
-                    Text(cityName)
-                        .font(.select.body)
-                        .foregroundStyle(.select.textSecondary)
-                }
-                if let group {
-                    HStack(spacing: Spacing.s6) {
-                        SelectIconView(group.kind == .open ? .globe : .lock, size: 18, relativeTo: .subheadline)
-                            .foregroundStyle(.select.accent)
-                        Text(group.kind == .open ? SL10n.screenSelectGroupKindOpenFull : SL10n.screenSelectGroupKindClosedFull)
-                            .font(.select.bodySecondary)
-                            .foregroundStyle(.select.textPrimary)
-                    }
-                    .padding(.top, Spacing.s4)
-                }
-            }
-        }
+    /// «Открытая группа · Москва».
+    private var details: String {
+        let kind = group.map { $0.kind == .open ? SL10n.screenSelectGroupKindOpenFull : SL10n.screenSelectGroupKindClosedFull }
+        return [kind, cityName].compactMap(\.self).joined(separator: " · ")
     }
     
-    /// Rows on the screen's background with a line above each, as in Figma.
-    private var list: some View {
-        VStack(spacing: 0) {
-            SelectDivider()
-            // Our own list: the upstream one would show the bot (AC-C18).
-            Button { isShowingMembers = true } label: {
-                HStack(spacing: Spacing.s4) {
-                    Text(SL10n.screenSelectGroupManagementMembers)
-                        .foregroundStyle(.select.textPrimary)
-                    Text(verbatim: "· \((group?.memberCount ?? context.viewState.joinedMembersCount).formatted())")
-                        .foregroundStyle(.select.textSecondary)
-                    Spacer(minLength: 0)
-                    SelectIconView(.caretRight, size: 20)
-                        .foregroundStyle(.select.textSecondary)
-                }
-                .infoRow()
+    private var actions: some View {
+        SelectButtonRow {
+            SelectActionTile(title: SL10n.actionSelectOpenChat, icon: .chatCircleTextFill, kind: .prominent) {
+                // The details may be open without the chat below them.
+                runtime.openRoute?(.room(roomID: context.viewState.details.id, via: []))
             }
-            SelectDivider()
-            Toggle(SL10n.screenSelectSettingsNotifications, isOn: areNotificationsOn)
-                .toggleStyle(.selectSwitch)
-                .foregroundStyle(.select.textPrimary)
-                .disabled(context.viewState.isProcessingMuteToggleAction)
-                .infoRow()
-            SelectDivider()
-            Button { context.send(viewAction: .processTapMediaEvents) } label: {
-                HStack(spacing: Spacing.s12) {
-                    Text(SL10n.screenSelectDmDetailsMedia)
-                        .foregroundStyle(.select.textPrimary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    SelectIconView(.caretRight, size: 20)
-                        .foregroundStyle(.select.textSecondary)
-                }
-                .infoRow()
+            SelectActionTile(title: context.viewState.areNotificationsMuted ? SL10n.actionSelectUnmute : SL10n.actionSelectMute,
+                             icon: context.viewState.areNotificationsMuted ? .bell : .bellSlash) {
+                context.send(viewAction: .processToggleMuteNotifications)
             }
-            SelectDivider()
-            Button { isConfirmingLeave = true } label: {
-                HStack(spacing: Spacing.s12) {
-                    SelectIconView(.signOut, size: 22)
-                    Text(SL10n.actionSelectLeaveGroup)
-                }
-                .foregroundStyle(.select.danger)
-                .infoRow()
+            .disabled(context.viewState.isProcessingMuteToggleAction)
+            SelectActionTile(title: SL10n.screenSelectDmDetailsMedia, icon: .photo) {
+                context.send(viewAction: .processTapMediaEvents)
             }
-            .padding(.top, Spacing.s24)
-        }
-        .font(.select.body)
-        .buttonStyle(.plain)
-    }
-    
-    private var areNotificationsOn: Binding<Bool> {
-        Binding { !context.viewState.areNotificationsMuted } set: { _ in
-            context.send(viewAction: .processToggleMuteNotifications)
         }
     }
 }
 
-private extension View {
-    func infoRow() -> some View {
-        frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(Rectangle())
-    }
-}
-
-/// Confirms leaving the group.
-struct SelectLeaveGroupSheet: View {
-    let onLeave: () -> Void
-    let onCancel: () -> Void
+/// The description in a card, cut to a few lines until «Ещё».
+private struct SelectGroupDescription: View {
+    let text: String
+    
+    @State private var isExpanded = false
+    @State private var shownHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectGroupLeaveTitle, message: SL10n.screenSelectGroupLeaveMessage, messageFont: .select.body, messageTopPadding: Spacing.s4) {
-            VStack(spacing: Spacing.s8) {
-                Button(SL10n.actionSelectLeave, action: onLeave)
-                    .buttonStyle(.select(.danger, fillsWidth: true))
-                Button(SL10n.actionSelectCancel, action: onCancel)
-                    .buttonStyle(.select(.secondary, fillsWidth: true))
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Text(SL10n.screenSelectGroupDescription)
+                .font(.select.caption)
+                .foregroundStyle(.select.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+            Text(text)
+                .lineLimit(isExpanded ? nil : 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
+                .background(alignment: .top) {
+                    // Measures the whole text at the same width.
+                    Text(text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .hidden()
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                }
+                .font(.select.body)
+                .foregroundStyle(.select.textPrimary)
+            // Half a point is only the rounding.
+            if !isExpanded, fullHeight > shownHeight + 0.5 {
+                SelectHeaderButton(title: SL10n.actionSelectMore, font: .select.bodyEmphasis) { isExpanded = true }
+                    .buttonStyle(.plain)
             }
-            .padding(.top, Spacing.s32)
         }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s14)
+        .selectCard()
     }
 }
 
@@ -198,10 +158,6 @@ struct SelectGroupInfoScreen_Previews: PreviewProvider, TestablePreview {
         }
         .snapshotPreferences(expect: viewModel.context.observe(\.viewState.permalink).map { $0 != nil })
         .previewDisplayName("Group")
-        
-        SelectLeaveGroupSheet(onLeave: { }, onCancel: { })
-            .previewLayout(.sizeThatFits)
-            .previewDisplayName("Leave")
     }
     
     static func makeViewModel() -> RoomDetailsScreenViewModel {

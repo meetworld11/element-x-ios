@@ -37,14 +37,13 @@ struct SelectFileContent: View {
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
         return layout {
             SelectIconView(file.isPDF ? .filePDFFill : .fileText, size: 20)
-                .foregroundStyle(isOutgoing ? .select.textOnAccent : .select.accent)
+                .foregroundStyle(isOutgoing ? .select.bubbleOwnText : .select.accent)
                 .frame(minWidth: 44, minHeight: 44)
-                .background(isOutgoing ? Color.select.accent : Color.select.accentSubtle,
-                            in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
+                .background(isOutgoing ? Color.select.bubbleOwnText.opacity(0.2) : Color.select.accentSubtle, in: Circle())
             VStack(alignment: .leading, spacing: 0) {
                 Text(file.filename)
-                    .font(.select.bodySecondaryMedium)
-                    .foregroundStyle(.select.textPrimary)
+                    .font(.select.bodySecondaryEmphasis)
+                    .foregroundStyle(isOutgoing ? .select.bubbleOwnText : .select.textPrimary)
                     .lineLimit(isStacked ? nil : 2)
                     .truncationMode(.middle)
                 Text(file.detail)

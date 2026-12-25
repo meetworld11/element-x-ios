@@ -13,11 +13,11 @@ struct SelectChatStateTests {
     private let message = TextRoomTimelineItem(id: .event(uniqueID: .init("1"), eventOrTransactionID: .eventID("$1")), timestamp: .mock, isOutgoing: true,
                                                isEditable: true, canBeRepliedTo: true, sender: .test, content: .init(body: "Ужин в 21:00"))
     
-    @Test("The encryption notice is over the first item of a direct chat, once it's loaded to the start")
+    @Test("The notice about the chat is over its first item, in a direct chat and in a group, once it's loaded to the start")
     func chatStart() {
         #expect(makeState([separator, message]).isSelectChatStart(separator.id))
         #expect(!makeState([separator, message]).isSelectChatStart(message.id))
-        #expect(!makeState([separator, message], isDM: false).isSelectChatStart(separator.id))
+        #expect(makeState([separator, message], isDM: false).isSelectChatStart(separator.id))
         #expect(!makeState([separator, message], backward: .idle).isSelectChatStart(separator.id))
     }
     

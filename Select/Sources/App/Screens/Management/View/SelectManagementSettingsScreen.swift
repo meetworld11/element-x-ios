@@ -6,8 +6,7 @@
 
 import SwiftUI
 
-/// Platform settings (Figma «Настройки платформы» 1:1456): cities with their names and visibility, a new city, the
-/// limits. Figma's rules text and support nick aren't in the backend's settings.
+/// Platform settings: cities, a tap on one edits it, a new city, the limits.
 struct SelectManagementSettingsScreen: View {
     @Bindable var model: SelectManagementModel
     @State private var isAddingCity = false
@@ -30,7 +29,7 @@ struct SelectManagementSettingsScreen: View {
             }
         }
         .task { await model.loadSettings() }
-        .selectSheet(isPresented: $isAddingCity) {
+        .selectSheet(isPresented: $isAddingCity, background: .select.bgGrouped) {
             SelectCitySheet(city: nil, isWorking: model.isWorking) { name, code, isVisible in
                 Task {
                     if await model.addCity(name: name, code: code, visible: isVisible) {
@@ -42,16 +41,10 @@ struct SelectManagementSettingsScreen: View {
             }
             .selectManagementSheet(model)
         }
-        .selectSheet(item: $editingCity) { edited in
+        .selectSheet(item: $editingCity, background: .select.bgGrouped) { edited in
             SelectCitySheet(city: edited.city, isWorking: model.isWorking) { name, _, isVisible in
                 Task {
                     if await model.updateCity(edited.city, name: name, visible: isVisible) {
-                        editingCity = nil
-                    }
-                }
-            } onHide: {
-                Task {
-                    if await model.setVisible(false, of: edited.city) {
                         editingCity = nil
                     }
                 }
@@ -65,44 +58,32 @@ struct SelectManagementSettingsScreen: View {
     
     @ViewBuilder
     private var settings: some View {
-        SelectSectionHeader(title: SL10n.screenSelectManagementCities)
-        VStack(spacing: 0) {
-            ForEach(model.cities, id: \.id) { city in
-                SelectManagementCityRow(city: city) {
-                    editingCity = EditedCity(city: city)
-                } onToggleVisibility: {
-                    Task { await model.setVisible(!city.visible, of: city) }
+        VStack(spacing: Spacing.s8) {
+            SelectSectionHeader(title: SL10n.screenSelectManagementCities)
+            VStack(spacing: 0) {
+                ForEach(model.cities, id: \.id) { city in
+                    SelectListRow(title: city.name,
+                                  subtitle: city.visible ? nil : SL10n.screenSelectManagementCityHidden,
+                                  accessory: .detail(SL10n.screenSelectCityGroups(city.groupCount))) {
+                        editingCity = EditedCity(city: city)
+                    }
                 }
-                SelectDivider()
+                SelectListRow(title: SL10n.actionSelectAddCity, style: .accent) { isAddingCity = true }
+                    .accessibilityIdentifier(SelectA11yIdentifiers.addCity)
             }
-            Button { isAddingCity = true } label: {
-                HStack(spacing: Spacing.s12) {
-                    SelectIconView(.plusCircle)
-                    Text(SL10n.actionSelectAddCity)
-                        .font(.select.bodyMedium)
-                }
-                .foregroundStyle(.select.accent)
-                .padding(.vertical, Spacing.s12)
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .padding(.horizontal, Spacing.s16)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(SelectA11yIdentifiers.addCity)
+            .selectCard()
         }
-        .selectCard()
         
-        SelectSectionHeader(title: SL10n.screenSelectManagementLimits)
-        VStack(spacing: 0) {
-            SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitOtpPerHour, value: $model.settings.otpPerPhonePerHour)
-            SelectDivider()
-            SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitOtpResend, value: $model.settings.otpResendSeconds)
-            SelectDivider()
-            SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitOtpAttempts, value: $model.settings.otpMaxInvalidAttempts)
-            SelectDivider()
-            SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitContacts, value: $model.settings.contactsMatchDailyLimit)
+        VStack(spacing: Spacing.s8) {
+            SelectSectionHeader(title: SL10n.screenSelectManagementLimits)
+            VStack(spacing: 0) {
+                SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitOtpPerHour, value: $model.settings.otpPerPhonePerHour)
+                SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitOtpResend, value: $model.settings.otpResendSeconds)
+                SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitOtpAttempts, value: $model.settings.otpMaxInvalidAttempts)
+                SelectManagementLimitRow(title: SL10n.screenSelectManagementLimitContacts, value: $model.settings.contactsMatchDailyLimit)
+            }
+            .selectCard()
         }
-        .selectCard()
         
         Button(SL10n.actionSelectSave) {
             isSavingLimits = true
@@ -112,7 +93,6 @@ struct SelectManagementSettingsScreen: View {
             }
         }
         .buttonStyle(.select(isLoading: isSavingLimits, fillsWidth: true))
-        .padding(.top, Spacing.s4)
     }
 }
 
@@ -142,73 +122,26 @@ private struct SelectManagementLimitRow: View {
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s12)
         .frame(minHeight: 52)
+        .overlay(alignment: .bottom) {
+            SelectDivider()
+                .padding(.leading, Spacing.s16)
+        }
         .contentShape(Rectangle())
         .onTapGesture { isFocused = true }
         .selectKeepsKeyboard()
     }
 }
 
-/// A city with its number of groups: the pencil edits it, the eye hides or shows it.
-private struct SelectManagementCityRow: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
-    let city: SelectAdminCity
-    let onEdit: () -> Void
-    let onToggleVisibility: () -> Void
-    
-    var body: some View {
-        let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-        layout {
-            Text(city.name)
-                .font(.select.body)
-                .foregroundStyle(city.visible ? .select.textPrimary : .select.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            // The space around the icons is a part of their 44 pt.
-            HStack(spacing: 0) {
-                Text(SL10n.screenSelectCityGroups(city.groupCount))
-                    .font(.select.bodySecondary)
-                    .foregroundStyle(.select.textSecondary)
-                    .frame(maxWidth: isStacked ? .infinity : nil, alignment: .leading)
-                iconButton(.pencilSimple, color: .select.accent, label: SL10n.a11ySelectCityEdit(city.name), action: onEdit)
-                // The icon is what the tap does, as in Figma: a shown city hides, a hidden one shows.
-                iconButton(city.visible ? .eyeSlash : .eye, color: .select.textSecondary,
-                           label: city.visible ? SL10n.a11ySelectCityHide(city.name) : SL10n.a11ySelectCityShow(city.name),
-                           action: onToggleVisibility)
-            }
-            .padding(.trailing, -Spacing.s12)
-        }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, isStacked ? Spacing.s12 : 0)
-        .frame(minHeight: 51)
-    }
-    
-    private func iconButton(_ icon: SelectIcon, color: Color, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            SelectIconView(icon, size: 20)
-                .foregroundStyle(color)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}
-
-/// A new city (Figma «Настройки платформы: добавить город» 1:4559) or a change of one (1:5547). The code, the city's ID,
-/// can't change later; without one it's made from the name.
+/// A new city or a change of one. The code, the city's ID, can't change later; without one it's made from the name.
 struct SelectCitySheet: View {
     let city: SelectAdminCity?
     let isWorking: Bool
     let onSave: (_ name: String, _ code: String, _ isVisible: Bool) -> Void
-    let onHide: () -> Void
     let onCancel: () -> Void
     
     @State private var name: String
     @State private var code: String
     @State private var isVisible: Bool
-    /// Which of the two buttons the work is for.
-    @State private var isHiding = false
     
     /// `name` and `code` are what a new city starts with, for previews.
     init(city: SelectAdminCity?,
@@ -216,12 +149,10 @@ struct SelectCitySheet: View {
          code: String = "",
          isWorking: Bool = false,
          onSave: @escaping (String, String, Bool) -> Void,
-         onHide: @escaping () -> Void = { },
          onCancel: @escaping () -> Void) {
         self.city = city
         self.isWorking = isWorking
         self.onSave = onSave
-        self.onHide = onHide
         self.onCancel = onCancel
         _name = State(initialValue: city?.name ?? name)
         _code = State(initialValue: code)
@@ -229,56 +160,38 @@ struct SelectCitySheet: View {
     }
     
     var body: some View {
-        SelectBottomSheet(title: city == nil ? SL10n.screenSelectManagementCityNew : SL10n.screenSelectManagementCityEdit, horizontalPadding: Spacing.s16) {
-            field(SL10n.screenSelectCreateGroupName) {
-                SelectTextField(placeholder: SL10n.screenSelectManagementCityName, text: $name)
-                    .accessibilityIdentifier(SelectA11yIdentifiers.cityName)
-            }
-            .padding(.top, Spacing.s4)
-            if city == nil {
-                field(SL10n.screenSelectManagementCityCode) {
-                    SelectTextField(placeholder: SelectManagementModel.cityID(for: name), text: $code)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-            }
-            Toggle(SL10n.screenSelectManagementCityVisible, isOn: $isVisible)
-                .toggleStyle(.selectSwitch)
-                .font(.select.body)
-                .foregroundStyle(.select.textPrimary)
-                .padding(.horizontal, Spacing.s4)
-                .frame(minHeight: 44)
-                .padding(.top, Spacing.s4)
-            VStack(spacing: Spacing.s12) {
-                Button(city == nil ? SL10n.actionSelectAdd : SL10n.actionSelectSave) {
-                    isHiding = false
-                    onSave(name, code, isVisible)
-                }
-                .buttonStyle(.select(isLoading: isWorking && !isHiding, fillsWidth: true))
-                .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityIdentifier(SelectA11yIdentifiers.citySave)
-                // A hidden city has nothing to hide: the toggle shows it.
-                if city?.visible == true {
-                    Button(SL10n.actionSelectHideCity) {
-                        isHiding = true
-                        onHide()
+        SelectBottomSheet(title: city == nil ? SL10n.screenSelectManagementCityNew : SL10n.screenSelectManagementCityEdit,
+                          isForm: true,
+                          cancel: onCancel,
+                          confirm: .init(title: city == nil ? SL10n.actionSelectAdd : SL10n.actionSelectSave,
+                                         isEnabled: !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isWorking,
+                                         accessibilityIdentifier: SelectA11yIdentifiers.citySave) { onSave(name, code, isVisible) }) {
+            VStack(spacing: Spacing.s8) {
+                VStack(spacing: 0) {
+                    SelectFormField(title: SL10n.screenSelectCreateGroupName,
+                                    placeholder: SL10n.screenSelectManagementCityName,
+                                    text: $name,
+                                    accessibilityIdentifier: SelectA11yIdentifiers.cityName)
+                    SelectDivider()
+                        .padding(.leading, Spacing.s16)
+                    if city == nil {
+                        SelectFormField(title: SL10n.screenSelectManagementCityCode, placeholder: SelectManagementModel.cityID(for: name), text: $code)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        SelectDivider()
+                            .padding(.leading, Spacing.s16)
                     }
-                    .buttonStyle(.select(.dangerText, isLoading: isWorking && isHiding, fillsWidth: true))
-                } else {
-                    Button(SL10n.actionSelectCancel, action: onCancel)
-                        .buttonStyle(.select(.secondary, fillsWidth: true))
+                    SelectListRow(title: SL10n.screenSelectManagementCityVisible, accessory: .toggle($isVisible))
+                }
+                .selectCard()
+                if !isVisible {
+                    Text(SL10n.screenSelectManagementCityHiddenFootnote)
+                        .font(.select.caption)
+                        .foregroundStyle(.select.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Spacing.s16)
                 }
             }
-            .padding(.top, Spacing.s8)
-        }
-    }
-    
-    private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(spacing: Spacing.s6) {
-            SelectSectionHeader(title: title)
-            content()
-                // The placeholder is an example, and empty without a name.
-                .accessibilityLabel(title)
         }
     }
 }

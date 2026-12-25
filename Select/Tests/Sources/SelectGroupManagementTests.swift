@@ -158,11 +158,11 @@ struct SelectGroupManagementTests {
         #expect(title(.max) == "Админ")
     }
     
-    @Test("The message of a request shows in quotes with one full stop, an empty one doesn't",
-          arguments: [("Живу в центре", "«Живу в центре»."), (" Живу в центре.\n", "«Живу в центре»."), ("Можно к вам?", "«Можно к вам?»."), (" ", nil), (nil, nil)] as [(String?, String?)])
-    func quotedReason(reason: String?, text: String?) {
+    @Test("The message of a request shows trimmed, an empty one doesn't",
+          arguments: [(" Живу в центре.\n", "Живу в центре."), ("Можно к вам?", "Можно к вам?"), (" ", nil), (nil, nil)] as [(String?, String?)])
+    func requestMessage(reason: String?, text: String?) {
         let request = SelectGroupManagementModel.Request(proxy: KnockRequestProxyMock(.init(eventID: "$knock", userID: "@anna:select.test", reason: reason)))
-        #expect(request.quotedReason == text)
+        #expect(request.message == text)
     }
     
     @Test("A refusal without a reason is a plain decline; a failed action says so")

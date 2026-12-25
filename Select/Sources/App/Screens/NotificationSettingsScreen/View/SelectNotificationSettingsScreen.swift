@@ -6,10 +6,7 @@
 
 import SwiftUI
 
-/// Replaces the upstream `NotificationSettingsScreen` (Figma «Настройки: уведомления» 2004:2).
-///
-/// Figma also has «Заявки в мои группы» and «Вибрация»: there's no push rule for the first, and iOS doesn't let apps
-/// choose the second.
+/// Replaces the upstream `NotificationSettingsScreen`: the switch of the device, then what to notify of and the sound.
 struct SelectNotificationSettingsScreen: View {
     @Environment(\.openURL) private var openURL
     @Bindable var context: NotificationSettingsScreenViewModel.Context
@@ -21,28 +18,18 @@ struct SelectNotificationSettingsScreen: View {
         SelectNestedScreen(title: SL10n.screenSelectSettingsNotifications) {
             if context.viewState.showSystemNotificationsAlert {
                 SelectWarningBanner(text: SL10n.screenSelectNotificationSettingsSystemOff,
-                                    style: .card,
-                                    action: .init(title: SL10n.actionSelectOpenSettings, perform: openSystemSettings))
+                                    style: .card(icon: .bellSlash),
+                                    action: .init(title: SL10n.actionOpen, perform: openSystemSettings))
             }
+            toggle(SL10n.screenSelectNotificationSettingsDevice, isOn: deviceNotifications)
+                .selectCard()
             if context.enableNotifications {
-                messages
-                if context.viewState.settings?.invitationsEnabled != nil {
-                    SelectSectionHeader(title: SL10n.screenSelectNotificationSettingsRequests)
-                    toggle(SL10n.screenSelectNotificationSettingsInvites, isOn: invitations)
-                        .allowsHitTesting(context.viewState.isSettled)
-                        .selectCard()
-                }
-                if context.viewState.customToneSelectionEnabled {
-                    SelectSectionHeader(title: SL10n.screenSelectNotificationSettingsSound)
-                    SelectListRow(title: SL10n.screenSelectNotificationSettingsSound,
-                                  accessory: .detail(context.viewState.selectedAlertTone.selectTitle),
-                                  minHeight: 48) { isPickingTone = true }
-                        .selectCard()
-                }
+                options
+                    // Turned off in the system, they change nothing.
+                    .disabled(context.viewState.showSystemNotificationsAlert)
+                    .opacity(context.viewState.showSystemNotificationsAlert ? 0.5 : 1)
             } else {
-                // Not in Figma: the only way back for who turned them off on the upstream screen.
-                toggle(SL10n.screenSelectNotificationSettingsDevice, isOn: deviceNotifications)
-                    .selectCard()
+                footnote(SL10n.screenSelectNotificationSettingsDeviceOffFootnote)
             }
         }
         .toolbar {
@@ -52,7 +39,7 @@ struct SelectNotificationSettingsScreen: View {
                 }
             }
         }
-        .selectSheet(isPresented: $isPickingTone) {
+        .selectSheet(isPresented: $isPickingTone, background: .select.bgGrouped) {
             SelectTonePicker(context: context) { isPickingTone = false }
         }
         .alert(item: $context.alertInfo)
@@ -60,6 +47,23 @@ struct SelectNotificationSettingsScreen: View {
             Button(SL10n.actionSelectDone) { }
         }
         .task { await model.load() }
+    }
+    
+    private var options: some View {
+        VStack(alignment: .leading, spacing: Spacing.s16) {
+            messages
+            if context.viewState.settings?.invitationsEnabled != nil {
+                toggle(SL10n.screenSelectNotificationSettingsInvites, isOn: invitations)
+                    .allowsHitTesting(context.viewState.isSettled)
+                    .selectCard()
+            }
+            if context.viewState.customToneSelectionEnabled {
+                SelectListRow(title: SL10n.screenSelectNotificationSettingsSound,
+                              accessory: .detail(context.viewState.selectedAlertTone.selectTitle),
+                              minHeight: 48) { isPickingTone = true }
+                    .selectCard()
+            }
+        }
     }
     
     private var messages: some View {
@@ -74,11 +78,15 @@ struct SelectNotificationSettingsScreen: View {
                 }
             }
             .selectCard()
-            Text(SL10n.screenSelectNotificationSettingsMessagesFootnote)
-                .font(.select.captionMedium)
-                .foregroundStyle(.select.textSecondary)
-                .padding(.horizontal, Spacing.s4)
+            footnote(SL10n.screenSelectNotificationSettingsMessagesFootnote)
         }
+    }
+    
+    private func footnote(_ text: String) -> some View {
+        Text(text)
+            .font(.select.caption)
+            .foregroundStyle(.select.textSecondary)
+            .padding(.horizontal, Spacing.s16)
     }
     
     private func chatToggle(_ title: String, kind: SelectDefaultNotificationsModel.ChatKind) -> some View {
@@ -130,7 +138,9 @@ private struct SelectTonePicker: View {
     let onDone: () -> Void
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectNotificationSettingsSound, titleFont: .select.titleSection, horizontalPadding: Spacing.s16) {
+        SelectBottomSheet(title: SL10n.screenSelectNotificationSettingsSound,
+                          isForm: true,
+                          confirm: .init(title: SL10n.actionSelectDone, perform: onDone)) {
             VStack(spacing: 0) {
                 ForEach(context.viewState.availableCustomTones + NotificationToneManager.allDefaultAlerts, id: \.self) { tone in
                     SelectListRow(title: tone.selectTitle,
@@ -141,8 +151,6 @@ private struct SelectTonePicker: View {
                 }
             }
             .selectCard()
-            Button(SL10n.actionSelectDone, action: onDone)
-                .buttonStyle(.select(fillsWidth: true))
         }
     }
 }

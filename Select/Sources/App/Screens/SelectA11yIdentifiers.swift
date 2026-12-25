@@ -7,7 +7,6 @@
 /// Accessibility identifiers of Select views, shared by the views and the Select UI tests.
 enum SelectA11yIdentifiers {
     static let homeScreen = "select-home-screen"
-    static let homePinnedHeader = "select-home-pinned"
     static let homeCreateGroup = "select-home-create-group"
     static let contactsAccessAllow = "select-contacts-access-allow"
     static let contactsAccessSkip = "select-contacts-access-skip"

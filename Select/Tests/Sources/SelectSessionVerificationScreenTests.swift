@@ -26,10 +26,25 @@ struct SelectSessionVerificationScreenTests {
         #expect(viewState.selectMessage == viewState.message)
     }
     
-    @Test("The other steps keep the upstream texts")
+    @Test("The other steps have the Select texts for the user's own devices")
     func otherSteps() {
-        for state in [SessionVerificationScreenStateMachine.State.initial, .verified, .cancelled] {
-            let viewState = makeViewState(flow: .deviceInitiator, verificationState: state)
+        let initial = makeViewState(flow: .deviceInitiator, verificationState: .initial)
+        #expect(initial.selectTitle == SL10n.screenSelectVerificationStartTitle)
+        #expect(initial.selectMessage == SL10n.screenSelectVerificationStartMessage)
+        
+        let verified = makeViewState(flow: .deviceInitiator, verificationState: .verified)
+        #expect(verified.selectTitle == verified.title)
+        #expect(verified.selectMessage == SL10n.screenSelectVerificationVerifiedMessage)
+        
+        let cancelled = makeViewState(flow: .deviceInitiator, verificationState: .cancelled)
+        #expect(cancelled.selectTitle == SL10n.screenSelectVerificationFailedTitle)
+        #expect(cancelled.selectMessage == SL10n.screenSelectVerificationFailedMessage)
+    }
+    
+    @Test("Confirming another person keeps the upstream texts before and after the comparison")
+    func otherPerson() {
+        for state in [SessionVerificationScreenStateMachine.State.initial, .verified] {
+            let viewState = makeViewState(flow: .userInitiator(userID: "@bob:select.test"), verificationState: state)
             #expect(viewState.selectTitle == viewState.title)
             #expect(viewState.selectMessage == viewState.message)
         }

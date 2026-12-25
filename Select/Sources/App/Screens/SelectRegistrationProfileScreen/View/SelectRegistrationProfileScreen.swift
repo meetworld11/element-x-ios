@@ -7,7 +7,7 @@
 import PhotosUI
 import SwiftUI
 
-/// «Ваш профиль» at registration (Figma 1:70; empty 1:5507, under 18 1:5467, birth date 1:5625).
+/// «Ваш профиль» at registration.
 ///
 /// The birth date sheet has no preview: the system wheel doesn't snapshot the same twice; the UI test `registrationUnder18` has its picture.
 struct SelectRegistrationProfileScreen: View {
@@ -16,63 +16,59 @@ struct SelectRegistrationProfileScreen: View {
     /// `context.avatar` at the size of the screen.
     @State private var photoThumbnail: UIImage?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var isAboveHomeIndicator = true
-    @FocusState private var focusedField: Field?
-    
-    private enum Field {
-        case name
-        case nick
-    }
     
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollViewReader { scrollView in
-                ScrollView {
-                    // Closer at accessibility sizes, so that the errors stay on the first screen.
-                    VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? Spacing.s16 : Spacing.s24) {
-                        Text(SL10n.screenSelectProfileTitle)
-                            .font(.select.titleLarge)
-                            .foregroundStyle(.select.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-                        avatar
-                            .frame(maxWidth: .infinity)
-                        fields
-                        consents
-                        // Pinned, the button would cover the errors at accessibility sizes.
-                        if dynamicTypeSize.isAccessibilitySize {
-                            continueButton
-                        }
-                    }
-                    .padding(.horizontal, Spacing.s20)
-                    .padding(.bottom, Spacing.s16)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollDismissesKeyboard(.interactively)
-                // With a large text the error can be below the screen. A task, so the error is laid out by the time of the scroll.
-                .task(id: errorField) {
-                    if let errorField {
-                        scrollView.scrollTo(errorField, anchor: .bottom)
+        ScrollViewReader { scrollView in
+            ScrollView {
+                // Closer at accessibility sizes, so that the errors stay on the first screen.
+                VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? Spacing.s16 : Spacing.s20) {
+                    header
+                    avatar
+                        .frame(maxWidth: .infinity)
+                    fields
+                    consents
+                    // Pinned, the button would cover the errors at accessibility sizes.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        continueButton
                     }
                 }
+                .padding(.horizontal, Spacing.s16)
+                .padding(.top, Spacing.s8)
+                .padding(.bottom, Spacing.s16)
             }
-            
-            if !dynamicTypeSize.isAccessibilitySize {
-                continueButton
-                    .padding(.horizontal, Spacing.s20)
-                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .selectBottomBar(isPresented: !dynamicTypeSize.isAccessibilitySize) { continueButton }
+            // With a large text the error can be below the screen. A task, so the error is laid out by the time of the scroll.
+            .task(id: errorField) {
+                if let errorField {
+                    scrollView.scrollTo(errorField, anchor: .bottom)
+                }
             }
         }
-        .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen)
+        .background(Color.select.bgGrouped)
         .toolbarVisibility(.hidden, for: .navigationBar)
-        .selectSheet(isPresented: $context.isCityPickerPresented) { cityPicker }
-        .selectSheet(isPresented: $context.isBirthDatePickerPresented) {
+        .selectSheet(isPresented: $context.isCityPickerPresented, background: .select.bgGrouped) { cityPicker }
+        .selectSheet(isPresented: $context.isBirthDatePickerPresented, background: .select.bgGrouped) {
             SelectBirthDatePicker(birthDate: $context.birthDate, today: context.viewState.today)
         }
         .alert(item: $context.alertInfo)
         .selectAnnouncesError(context.viewState.isNickTaken ? SL10n.screenSelectProfileErrorNickTaken : nil)
         .selectAnnouncesError(context.viewState.isUnderage ? SL10n.screenSelectProfileErrorUnderage : nil)
         .task(id: photoItem) { await loadPhoto() }
+    }
+    
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text(SL10n.screenSelectProfileTitle)
+                .font(.select.titleLarge)
+                .foregroundStyle(.select.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text(SL10n.screenSelectProfileMessage)
+                .font(.select.body)
+                .foregroundStyle(.select.textSecondary)
+        }
+        .padding(.horizontal, Spacing.s8)
     }
     
     private var continueButton: some View {
@@ -93,113 +89,81 @@ struct SelectRegistrationProfileScreen: View {
     
     private var photo: some View {
         // Smaller at accessibility sizes, so that the errors stay on the first screen.
-        let size: CGFloat = dynamicTypeSize.isAccessibilitySize ? 88 : 112
-        return Group {
-            if let photoThumbnail {
-                Image(uiImage: photoThumbnail)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.avatarSmall, style: .continuous))
-            } else {
-                // An arch (Figma 1:5507).
-                let topCorner = min(50, size / 2)
-                let shape = UnevenRoundedRectangle(cornerRadii: .init(topLeading: topCorner,
-                                                                      bottomLeading: Radius.avatarSmall,
-                                                                      bottomTrailing: Radius.avatarSmall,
-                                                                      topTrailing: topCorner))
-                SelectIconView(.camera, size: 32)
-                    .foregroundStyle(.select.textSecondary)
-                    .frame(width: size, height: size)
-                    .background(.select.bgSecondary, in: shape)
-                    .overlay { shape.strokeBorder(.select.borderDivider, lineWidth: 1) }
+        let size: CGFloat = dynamicTypeSize.isAccessibilitySize ? 80 : 96
+        let hasPhoto = photoThumbnail != nil
+        return VStack(spacing: Spacing.s8) {
+            Group {
+                if let photoThumbnail {
+                    Image(uiImage: photoThumbnail)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(Circle())
+                } else if context.displayName.trimmingCharacters(in: .whitespaces).isEmpty {
+                    SelectIconView(.camera, size: 40)
+                        .foregroundStyle(.select.accent)
+                        .frame(width: size, height: size)
+                        .background(.select.accentSubtle, in: Circle())
+                        // The circle doesn't grow with the text, so neither does its icon.
+                        .dynamicTypeSize(.large)
+                } else {
+                    SelectRemoteImage(url: nil, name: context.displayName, mediaProvider: nil, width: size, height: size)
+                }
             }
-        }
-        .overlay {
-            if context.isLoadingPhoto {
-                ProgressView()
-                    .frame(width: 44, height: 44)
-                    .background(.select.bgScreen, in: Circle())
+            .overlay {
+                if context.isLoadingPhoto {
+                    ProgressView()
+                        .frame(width: 44, height: 44)
+                        .background(.select.bgScreen, in: Circle())
+                }
             }
+            Text(hasPhoto ? SL10n.screenSelectProfileChangePhoto : SL10n.screenSelectProfileAddPhoto)
+                .font(.select.bodyEmphasis)
+                .foregroundStyle(.select.accent)
         }
-        .overlay(alignment: .bottomTrailing) {
-            // The white ring is a larger circle below: drawn over the edge of the green one, it would let the green through.
-            SelectIconView(.cameraFill, size: 20)
-                .foregroundStyle(.select.textOnAccent)
-                .frame(width: 32, height: 32)
-                .background(.select.accent, in: Circle())
-                .padding(Spacing.s4)
-                .background(.select.bgScreen, in: Circle())
-                .offset(x: Spacing.s4, y: Spacing.s4)
-        }
-        // The photo doesn't grow with the text, so neither do the icons on it.
-        .dynamicTypeSize(.large)
+        .contentShape(Rectangle())
     }
     
     private var fields: some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
-            VStack(spacing: 0) {
-                ProfileFieldRow(title: SL10n.screenSelectProfileName) {
-                    TextField(SL10n.screenSelectProfileName, text: $context.displayName, prompt: prompt(SL10n.screenSelectProfileName))
-                        .textContentType(.name)
-                        .focused($focusedField, equals: .name)
-                        .accessibilityIdentifier(SelectA11yIdentifiers.profileName)
-                }
-                .onTapGesture { focusedField = .name }
-                .selectKeepsKeyboard()
-                SelectDivider()
-                ProfileFieldRow(title: SL10n.screenSelectProfileNick, isError: context.viewState.isNickTaken) {
-                    TextField(SL10n.screenSelectProfileNick, text: $context.nickText, prompt: prompt("@nick"))
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focusedField, equals: .nick)
-                        .accessibilityIdentifier(SelectA11yIdentifiers.profileNick)
-                        .onChange(of: context.nick) { context.send(viewAction: .nickChanged) }
-                }
-                .onTapGesture { focusedField = .nick }
-                .selectKeepsKeyboard()
-                if context.viewState.isNickTaken {
-                    SelectDivider()
-                    errorText(SL10n.screenSelectProfileErrorNickTaken)
-                        .id(ErrorField.nick)
-                }
-                SelectDivider()
-                Button {
-                    context.isCityPickerPresented = true
-                } label: {
-                    ProfileFieldRow(title: SL10n.screenSelectProfileCity) {
-                        HStack(spacing: Spacing.s4) {
-                            Text(context.viewState.city?.name ?? SL10n.screenSelectProfileCity)
-                            SelectIconView(.caretRight, size: 16)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(SelectA11yIdentifiers.profileCity)
-                SelectDivider()
-                Button {
-                    context.isBirthDatePickerPresented = true
-                } label: {
-                    ProfileFieldRow(title: SL10n.screenSelectProfileBirthDate, isError: context.viewState.isUnderage) {
-                        Text(context.birthDate?.displayString ?? SL10n.screenSelectProfileBirthDate)
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(SelectA11yIdentifiers.profileBirthDate)
-                if context.viewState.isUnderage {
-                    SelectDivider()
-                    errorText(SL10n.screenSelectProfileErrorUnderage)
-                        .accessibilityIdentifier(SelectA11yIdentifiers.profileUnderage)
-                        .id(ErrorField.birthDate)
-                }
+        VStack(spacing: 0) {
+            SelectFormField(title: SL10n.screenSelectProfileName,
+                            placeholder: SL10n.screenSelectProfileNamePlaceholder,
+                            text: $context.displayName,
+                            accessibilityIdentifier: SelectA11yIdentifiers.profileName)
+                .textContentType(.name)
+            divider
+            SelectFormField(title: SL10n.screenSelectProfileNick,
+                            placeholder: "@nick",
+                            text: $context.nickText,
+                            errorMessage: context.viewState.isNickTaken ? SL10n.screenSelectProfileErrorNickTaken : nil,
+                            accessibilityIdentifier: SelectA11yIdentifiers.profileNick)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .onChange(of: context.nick) { context.send(viewAction: .nickChanged) }
+                .id(ErrorField.nick)
+            divider
+            ProfilePickerRow(title: SL10n.screenSelectProfileCity,
+                             value: context.viewState.city?.name,
+                             hasChevron: true,
+                             accessibilityIdentifier: SelectA11yIdentifiers.profileCity) {
+                context.isCityPickerPresented = true
             }
-            .selectCard()
-            
-            Text(SL10n.screenSelectProfileCityFootnote)
-                .font(.select.caption)
-                .foregroundStyle(.select.textSecondary)
-                .padding(.horizontal, Spacing.s16)
+            divider
+            ProfilePickerRow(title: SL10n.screenSelectProfileBirthDate,
+                             value: context.birthDate?.displayString,
+                             errorMessage: context.viewState.isUnderage ? SL10n.screenSelectProfileErrorUnderage : nil,
+                             accessibilityIdentifier: SelectA11yIdentifiers.profileBirthDate,
+                             errorIdentifier: SelectA11yIdentifiers.profileUnderage) {
+                context.isBirthDatePickerPresented = true
+            }
+            .id(ErrorField.birthDate)
         }
+        .selectCard()
+    }
+    
+    private var divider: some View {
+        SelectDivider()
+            .padding(.leading, Spacing.s16)
     }
     
     private enum ErrorField {
@@ -219,67 +183,61 @@ struct SelectRegistrationProfileScreen: View {
     }
     
     private var consents: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            Toggle(isOn: $context.acceptsTerms) {
-                Text(termsText)
-                    .tint(.select.accent)
-            }
-            .accessibilityIdentifier(SelectA11yIdentifiers.profileTerms)
-            Toggle(SL10n.screenSelectProfilePersonalDataConsent, isOn: $context.acceptsPersonalData)
-                .accessibilityIdentifier(SelectA11yIdentifiers.profilePersonalData)
+        VStack(spacing: 0) {
+            consent(termsText, isOn: $context.acceptsTerms, identifier: SelectA11yIdentifiers.profileTerms)
+            divider
+            consent(AttributedString(SL10n.screenSelectProfilePersonalDataConsent),
+                    isOn: $context.acceptsPersonalData,
+                    identifier: SelectA11yIdentifiers.profilePersonalData)
         }
-        .toggleStyle(.selectCheckbox)
+        .selectCard()
+    }
+    
+    /// The text is outside of the toggle: as its label it would swallow the link.
+    private func consent(_ text: AttributedString, isOn: Binding<Bool>, identifier: String) -> some View {
+        HStack(spacing: Spacing.s12) {
+            Text(text)
+                .font(.select.bodySecondary)
+                .foregroundStyle(.select.textPrimary)
+                .tint(.select.accent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The toggle reads it out; only a link has to be reached on its own.
+                .accessibilityHidden(!text.runs.contains { $0.link != nil })
+            Toggle(String(text.characters), isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.selectSwitch)
+                .accessibilityIdentifier(identifier)
+        }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s8)
+        .frame(minHeight: 52)
     }
     
     private var termsText: AttributedString {
         let markdown = SL10n.screenSelectProfileTermsConsent(context.viewState.termsURL.absoluteString)
         var text = (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
         for run in text.runs where run.link != nil {
-            text[run.range].font = .select.bodySecondaryMedium
+            text[run.range].font = .select.bodySecondaryEmphasis
         }
         return text
     }
     
-    private func prompt(_ text: String) -> Text {
-        Text(text).foregroundStyle(.select.textSecondary)
-    }
-    
-    private func errorText(_ text: String) -> some View {
-        Text(text)
-            .font(.select.caption)
-            .foregroundStyle(.select.danger)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s12)
-    }
-    
     private var cityPicker: some View {
-        SelectBottomSheet(title: SL10n.screenSelectProfileCity, titleFont: .select.titleSection, horizontalPadding: Spacing.s16) {
+        SelectBottomSheet(title: SL10n.screenSelectProfileCity, isForm: true, cancel: closeCityPicker) {
             VStack(spacing: 0) {
                 ForEach(context.viewState.cities, id: \.id) { city in
-                    SelectListRow(title: city.name, accessory: .radio(isSelected: city.id == context.cityID), minHeight: 48) {
+                    SelectListRow(title: city.name, accessory: .radio(isSelected: city.id == context.cityID)) {
                         context.cityID = city.id
-                        context.isCityPickerPresented = false
+                        closeCityPicker()
                     }
                 }
             }
             .selectCard()
         }
-        .overlay(alignment: .topTrailing) {
-            Button {
-                context.isCityPickerPresented = false
-            } label: {
-                SelectIconView(.x, size: 22)
-                    .foregroundStyle(.select.textSecondary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(SL10n.actionSelectClose)
-            .padding(.trailing, Spacing.s8)
-            // On the line of the title, below the handle.
-            .padding(.top, Spacing.s20)
-        }
+    }
+    
+    private func closeCityPicker() {
+        context.isCityPickerPresented = false
     }
     
     private func loadPhoto() async {
@@ -315,41 +273,80 @@ private extension UIImage {
     }
 }
 
-/// A field of the profile card: the title and its value, the value below at accessibility sizes, where both don't fit in one line.
-private struct ProfileFieldRow<Value: View>: View {
+/// A row of the profile card whose value is picked in a sheet, with an error under the title.
+private struct ProfilePickerRow: View {
     // Read here, not in the screen: a scroll view's content doesn't follow a change of the screen's environment.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     let title: String
-    var isError = false
-    @ViewBuilder let value: Value
+    let value: String?
+    var errorMessage: String?
+    var hasChevron = false
+    let accessibilityIdentifier: String
+    var errorIdentifier = ""
+    let action: () -> Void
+    
+    private var valueColor: Color {
+        if errorMessage != nil {
+            .select.danger
+        } else if value != nil {
+            .select.textPrimary
+        } else {
+            .select.textSecondary
+        }
+    }
     
     var body: some View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s2)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
         layout {
-            Text(title)
-                .foregroundStyle(.select.textPrimary)
-            value
-                .multilineTextAlignment(isStacked ? .leading : .trailing)
-                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
-                .foregroundStyle(isError ? .select.danger : .select.textSecondary)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .font(.select.body)
+                    .foregroundStyle(.select.textPrimary)
+                    .accessibilityHidden(true)
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.select.caption)
+                        .foregroundStyle(.select.danger)
+                        .accessibilityIdentifier(errorIdentifier)
+                }
+            }
+            HStack(spacing: Spacing.s4) {
+                Text(value ?? SL10n.actionSelectChoose)
+                    .font(.select.body)
+                    .foregroundStyle(valueColor)
+                if hasChevron {
+                    SelectIconView(.caretRight, size: 16)
+                        .foregroundStyle(.select.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
+            .accessibilityHidden(true)
         }
-        .font(.select.body)
         .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, isStacked ? Spacing.s8 : 0)
+        .padding(.vertical, Spacing.s8)
         .frame(minHeight: 52)
-        .contentShape(Rectangle())
+        .overlay {
+            // Over the row, not around it: a button would swallow the error, which VoiceOver reads on its own.
+            Button(action: action) {
+                Color.clear
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue(value ?? SL10n.actionSelectChoose)
+            .accessibilityIdentifier(accessibilityIdentifier)
+        }
     }
 }
 
-/// The birth date wheel sheet (Figma «Профиль: дата рождения», 1:5625).
+/// The birth date wheel sheet.
 private struct SelectBirthDatePicker: View {
     @Binding var birthDate: SelectCalendarDate?
     let today: SelectCalendarDate
     @State private var date: Date
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     init(birthDate: Binding<SelectCalendarDate?>, today: SelectCalendarDate) {
         _birthDate = birthDate
@@ -358,41 +355,25 @@ private struct SelectBirthDatePicker: View {
     }
     
     var body: some View {
-        SelectBottomSheet(title: SL10n.screenSelectProfileBirthDate, isCentered: true, titleFont: .select.bodyEmphasis) {
-            VStack(spacing: Spacing.s24) {
-                DatePicker(SL10n.screenSelectProfileBirthDate, selection: $date, in: ...today.date(), displayedComponents: .date)
-                    .datePickerStyle(.wheel)
-                    .labelsHidden()
-                VStack(spacing: Spacing.s8) {
-                    Button(SL10n.actionSelectDone) {
-                        birthDate = SelectCalendarDate(date)
-                        dismiss()
-                    }
-                    .buttonStyle(.select(fillsWidth: true))
-                    .accessibilityIdentifier(SelectA11yIdentifiers.profileBirthDateDone)
-                    // Next to the title there's no place for it at accessibility sizes.
-                    if dynamicTypeSize.isAccessibilitySize {
-                        Button(SL10n.actionSelectCancel) { dismiss() }
-                            .buttonStyle(.select(.secondary, fillsWidth: true))
-                    }
-                }
-            }
-            .padding(.top, Spacing.s4)
+        SelectBottomSheet(title: SL10n.screenSelectProfileBirthDate,
+                          isForm: true,
+                          cancel: close,
+                          confirm: .init(title: SL10n.actionSelectDone, accessibilityIdentifier: SelectA11yIdentifiers.profileBirthDateDone, perform: save)) {
+            DatePicker(SL10n.screenSelectProfileBirthDate, selection: $date, in: ...today.date(), displayedComponents: .date)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
+                .selectCard()
         }
-        .overlay(alignment: .topLeading) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                Button { dismiss() } label: {
-                    Text(SL10n.actionSelectCancel)
-                        .font(.select.body)
-                        .foregroundStyle(.select.textSecondary)
-                        .contentShape(Rectangle().inset(by: -Spacing.s10))
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, Spacing.s20)
-                // On the line of the title, below the handle.
-                .padding(.top, Spacing.s14 + Spacing.s16)
-            }
-        }
+    }
+    
+    private func close() {
+        dismiss()
+    }
+    
+    private func save() {
+        birthDate = SelectCalendarDate(date)
+        dismiss()
     }
 }
 

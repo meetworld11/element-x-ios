@@ -8,7 +8,7 @@ import SwiftUI
 
 /// A group cover or a user photo from Matrix, loaded by its `mxc://` URL; the initials while it loads or without one.
 ///
-/// Rounded as in Figma: `radius/card` for covers, `radius/avatar` for the 56 pt photos of lists, `radius/avatar-small` for the others.
+/// A circle for a person, a rounded square for a group; `cornerRadius` is for the banners.
 struct SelectRemoteImage: View {
     @Environment(\.displayScale) private var displayScale
     
@@ -18,18 +18,21 @@ struct SelectRemoteImage: View {
     /// `nil` for a banner as wide as the screen offers.
     let width: CGFloat?
     let height: CGFloat
-    var cornerRadius = Radius.avatarSmall
-    /// Behind the initials. The default is the timeline's colour too.
-    var placeholderColor = Color.select.bgSecondary
+    var isGroup = false
+    var cornerRadius: CGFloat?
     
     var body: some View {
-        placeholderColor
+        SelectTint.of(name).subtle
             // A filled image is larger than its clip, and would take the taps of its neighbours.
             .overlay { content.allowsHitTesting(false) }
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .clipShape(shape)
             .environment(\.shouldAutomaticallyLoadImages, true)
             .accessibilityHidden(true)
+    }
+    
+    private var shape: RoundedRectangle {
+        cornerRadius.map { RoundedRectangle(cornerRadius: $0, style: .continuous) } ?? SelectAvatar.shape(side: side, isGroup: isGroup)
     }
     
     @ViewBuilder
@@ -48,7 +51,7 @@ struct SelectRemoteImage: View {
     private var initials: some View {
         Text(SelectAvatar.initials(of: name, maxCount: side < 32 ? 1 : 2))
             .font(initialsFont)
-            .foregroundStyle(.select.textSecondary)
+            .foregroundStyle(SelectTint.of(name).text)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .padding(side < 32 ? 0 : Spacing.s4)
@@ -96,8 +99,8 @@ struct SelectRemoteImage_Previews: PreviewProvider, TestablePreview {
             SelectRemoteImage(url: .mockMXCImage, name: "Ужины в центре", mediaProvider: mediaProvider, width: nil, height: 176, cornerRadius: Radius.card)
             SelectRemoteImage(url: nil, name: "Ужины в центре", mediaProvider: mediaProvider, width: nil, height: 176, cornerRadius: Radius.card)
             HStack(spacing: Spacing.s16) {
-                SelectRemoteImage(url: .mockMXCAvatar, name: "Ужины в центре", mediaProvider: mediaProvider, width: 88, height: 104, cornerRadius: Radius.card)
-                SelectRemoteImage(url: .mockMXCUserAvatar, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 56, height: 56, cornerRadius: Radius.avatar)
+                SelectRemoteImage(url: .mockMXCAvatar, name: "Ужины в центре", mediaProvider: mediaProvider, width: 76, height: 76, isGroup: true)
+                SelectRemoteImage(url: .mockMXCUserAvatar, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 56, height: 56)
                 SelectRemoteImage(url: .mockMXCUserAvatar, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 44, height: 44)
                 SelectRemoteImage(url: nil, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 44, height: 44)
                 SelectRemoteImage(url: nil, name: "Анна Смирнова", mediaProvider: mediaProvider, width: 32, height: 32)

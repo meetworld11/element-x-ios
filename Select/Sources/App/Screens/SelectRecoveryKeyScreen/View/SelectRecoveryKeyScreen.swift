@@ -6,10 +6,8 @@
 
 import SwiftUI
 
-/// The recovery key: shown in 12 groups when it's created (Figma «Безопасность аккаунта», 1:110), typed into 12 boxes when
-/// it's confirmed or checked (Figma «Ввод ключа восстановления», 1:2340).
-///
-/// Figma draws 12 words; a Matrix recovery key is 48 characters in 12 groups of 4, so the boxes hold groups.
+/// The recovery key, 48 characters in 12 groups of 4: shown when it's created, typed into the same boxes when it's
+/// confirmed or checked.
 struct SelectRecoveryKeyScreen: View {
     static let groupCount = 12
     static let groupLength = 4
@@ -44,7 +42,7 @@ struct SelectRecoveryKeyScreen: View {
         if context.viewState.isCompleted {
             SelectStatusLayout(icon: .checkCircle,
                                title: context.viewState.selectCompletedTitle,
-                               message: [context.viewState.subtitle, context.viewState.completionNotice].compactMap { $0 }.joined(separator: "\n\n")) {
+                               message: [SL10n.screenSelectRecoveryKeyActiveMessage, context.viewState.completionNotice].compactMap { $0 }.joined(separator: "\n\n")) {
                 EmptyView()
             } buttons: {
                 Button(context.viewState.selectCompletionButtonTitle) {
@@ -68,15 +66,16 @@ struct SelectRecoveryKeyScreen: View {
     private var createdKey: some View {
         SelectTitledLayout(title: SL10n.screenSelectRecoveryKeyTitle,
                            message: SL10n.screenSelectRecoveryKeySaveMessage,
+                           horizontalPadding: Spacing.s16,
                            topPadding: 0,
-                           contentSpacing: Spacing.s24) {
+                           contentSpacing: Spacing.s20) {
             if let recoveryKey = context.viewState.recoveryKey {
                 VStack(spacing: Spacing.s16) {
-                    CreatedKeyCard(groups: Self.groups(of: recoveryKey))
+                    KeyBoxes(groups: Self.groups(of: recoveryKey), accessibilityColumnCount: 1)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(recoveryKey)
                         .accessibilityIdentifier(SelectA11yIdentifiers.recoveryKeyGroups)
-                    keyWarning
+                    SelectWarningBanner(text: SL10n.screenSelectRecoveryKeyWarning, style: .card())
                 }
             } else {
                 ProgressView()
@@ -84,8 +83,7 @@ struct SelectRecoveryKeyScreen: View {
             }
         } buttons: {
             if let recoveryKey = context.viewState.recoveryKey {
-                let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-                layout {
+                SelectButtonRow {
                     Button(action: onCopy) {
                         Label { Text(SL10n.actionSelectCopy) } icon: { SelectIconView(.copy, size: 20) }
                     }
@@ -95,28 +93,17 @@ struct SelectRecoveryKeyScreen: View {
                     ShareLink(item: recoveryKey) {
                         Label { Text(SL10n.actionSelectSave) } icon: { SelectIconView(.downloadSimple, size: 20) }
                     }
-                    .buttonStyle(.select(size: .medium, fillsWidth: true))
+                    .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
                     .simultaneousGesture(TapGesture().onEnded { context.send(viewAction: .keySaved) })
                 }
                 Button(SL10n.actionSelectDone) {
                     context.send(viewAction: .confirmKeySaved)
                 }
-                .buttonStyle(.select(.text, size: .medium, fillsWidth: true))
+                .buttonStyle(.select(size: .medium, fillsWidth: true))
                 .disabled(!context.viewState.doneButtonEnabled)
                 .accessibilityIdentifier(SelectA11yIdentifiers.recoveryKeySaved)
             }
         }
-    }
-    
-    /// A rounded note without an icon, unlike the `SelectWarningBanner` of the chats.
-    private var keyWarning: some View {
-        Text(SL10n.screenSelectRecoveryKeyWarning)
-            .font(.select.bodySecondary)
-            .foregroundStyle(.select.textPrimary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s12)
-            .background(.select.bgWarning, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
     
     // MARK: Key entry
@@ -124,8 +111,9 @@ struct SelectRecoveryKeyScreen: View {
     private var keyEntry: some View {
         SelectTitledLayout(title: SL10n.screenSelectRecoveryKeyEnterTitle,
                            message: SL10n.screenSelectRecoveryKeyEnterMessage,
-                           horizontalPadding: Spacing.s24,
-                           topPadding: 0) {
+                           horizontalPadding: Spacing.s16,
+                           topPadding: 0,
+                           contentSpacing: Spacing.s20) {
             ScrollViewReader { scrollView in
                 keyField
                     // Above the keyboard the last groups, those being typed or just pasted, would be under the button.
@@ -133,6 +121,10 @@ struct SelectRecoveryKeyScreen: View {
                     .onChange(of: isKeyFocused) { scrollToKeyEnd(scrollView) }
             }
         } buttons: {
+            Button(action: pasteKey) {
+                Label { Text(SL10n.actionSelectPasteKey) } icon: { SelectIconView(.copy, size: 20) }
+            }
+            .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
             Button(context.viewState.selectConfirmTitle) {
                 isKeyFocused = false
                 context.send(viewAction: context.viewState.mode == .checkRecovery ? .submitCheckedKey : .confirmKey)
@@ -168,7 +160,10 @@ struct SelectRecoveryKeyScreen: View {
                     .onChange(of: context.confirmationRecoveryKey) {
                         context.send(viewAction: .checkedKeyChanged)
                     }
-                KeyEntryBoxes(groups: Self.groups(of: context.confirmationRecoveryKey), isFocused: isKeyFocused)
+                KeyBoxes(groups: enteredGroups,
+                         accessibilityColumnCount: 2,
+                         currentIndex: isKeyFocused ? Self.currentGroupIndex(in: enteredGroups) : nil,
+                         hasError: context.viewState.keyValidity == .invalid)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -183,6 +178,15 @@ struct SelectRecoveryKeyScreen: View {
         }
         .id(Self.keyFieldID)
         .selectAnnouncesError(context.viewState.keyValidity == .invalid ? SL10n.screenSelectRecoveryKeyInvalid : nil)
+    }
+    
+    private var enteredGroups: [String] {
+        Self.groups(of: context.confirmationRecoveryKey)
+    }
+    
+    private func pasteKey() {
+        guard let key = UIPasteboard.general.string else { return }
+        context.confirmationRecoveryKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
     }
     
     private func scrollToKeyEnd(_ scrollView: ScrollViewProxy) {
@@ -215,7 +219,7 @@ struct SelectRecoveryKeyScreen: View {
 }
 
 extension SecureBackupRecoveryKeyScreenViewState {
-    /// The button under the typed key: at the sign-in the key is its last step (Figma 1:2340), elsewhere the user is already in.
+    /// The button under the typed key: at the sign-in the key is its last step, elsewhere the user is already in.
     var selectConfirmTitle: String {
         mode == .fixRecovery && !isModallyPresented && presentationContext == .standard ? SL10n.actionSelectSignIn : SL10n.actionSelectConfirm
     }
@@ -238,71 +242,50 @@ extension SecureBackupRecoveryKeyScreenViewState {
     }
 }
 
-/// The groups of a new key to write down, numbered, in a card (Figma «Безопасность аккаунта», 1:110).
-private struct CreatedKeyCard: View {
+/// The 12 numbered groups of a key: a new one to write down or the one being typed.
+private struct KeyBoxes: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     let groups: [String]
+    /// The columns at the accessibility text sizes.
+    let accessibilityColumnCount: Int
+    /// The group being typed.
+    var currentIndex: Int?
+    var hasError = false
     
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: Spacing.s8) {
-            ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
-                HStack(spacing: Spacing.s8) {
-                    Text("\(index + 1)")
-                        .font(.select.caption)
-                        .foregroundStyle(.select.textSecondary)
-                    // In two lines a group is easy to write down wrong.
-                    Text(group)
-                        .font(.select.bodyMedium)
-                        .foregroundStyle(.select.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.horizontal, Spacing.s12)
-                .frame(minHeight: 46)
-                .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
-            }
-        }
-        .padding(Spacing.s12)
-        .selectCard()
-    }
-}
-
-/// The boxes a typed key fills group by group, numbered above (Figma «Ввод ключа восстановления», 1:2340).
-private struct KeyEntryBoxes: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
-    let groups: [String]
-    let isFocused: Bool
-    
-    var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s12), count: dynamicTypeSize.isAccessibilitySize ? 2 : 3), spacing: Spacing.s16) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s8), count: dynamicTypeSize.isAccessibilitySize ? accessibilityColumnCount : 3), spacing: Spacing.s8) {
             ForEach(0..<SelectRecoveryKeyScreen.groupCount, id: \.self) { index in
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    Text("\(index + 1)")
-                        .font(.select.captionMedium)
-                        .foregroundStyle(.select.textSecondary)
-                    box(index)
-                }
+                box(index)
             }
         }
     }
     
     private func box(_ index: Int) -> some View {
-        let isCurrent = isFocused && index == SelectRecoveryKeyScreen.currentGroupIndex(in: groups)
-        let shape = RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous)
-        return Text(index < groups.count ? groups[index] : "")
-            .font(.select.bodyMedium)
-            .foregroundStyle(.select.textPrimary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, Spacing.s12)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(.select.bgInput, in: shape)
-            .overlay {
-                shape.strokeBorder(isCurrent ? Color.select.accent : .select.borderDivider, lineWidth: isCurrent ? 1.5 : 1)
-            }
+        let shape = RoundedRectangle(cornerRadius: Radius.avatarSmall, style: .continuous)
+        let border: Color = if hasError {
+            .select.danger
+        } else if index == currentIndex {
+            .select.accent
+        } else {
+            .clear
+        }
+        return HStack(spacing: Spacing.s6) {
+            Text("\(index + 1)")
+                .font(.select.captionMedium)
+                .foregroundStyle(.select.textSecondary)
+            // In two lines a group is easy to write down wrong. Monospaced letters and digits are easier to tell apart.
+            Text(index < groups.count ? groups[index] : "")
+                .font(.select.bodyEmphasis.monospaced())
+                .foregroundStyle(.select.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, Spacing.s12)
+        .frame(minHeight: 52)
+        .background(.select.bgInput, in: shape)
+        .overlay { shape.strokeBorder(border, lineWidth: 2) }
     }
 }
 

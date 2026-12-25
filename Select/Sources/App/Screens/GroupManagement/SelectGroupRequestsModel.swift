@@ -7,8 +7,8 @@
 import Foundation
 import Observation
 
-/// The join requests of every closed group the admin runs (Figma «Запросы на вступление» 1:2516): the count on the
-/// cards of «Мои группы» and the list with a filter by group. Each group answers them as on its own management screen.
+/// The join requests of every closed group the admin runs: the counts in
+/// «Мои группы» and the list with a filter by group. Each group answers them as on its own management screen.
 @Observable
 final class SelectGroupRequestsModel {
     struct Group: Identifiable {
@@ -57,6 +57,11 @@ final class SelectGroupRequestsModel {
     
     var hasFailed: Bool {
         groups.contains { $0.management.hasFailed }
+    }
+    
+    /// In every group, whatever the filter.
+    var requestCount: Int {
+        groups.reduce(0) { $0 + $1.management.requests.count }
     }
     
     func requestCount(of groupID: String) -> Int {

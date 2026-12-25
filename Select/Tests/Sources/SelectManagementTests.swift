@@ -119,7 +119,6 @@ extension SelectManagementTests {
         apiClient.adminUpdateSettingsReturnValue = .failure(.network)
         let actions: [() async -> Bool] = [{ await model.setRole(.admin, of: user) },
                                            { await model.block(user, reason: "Спам") },
-                                           { await model.setVisible(false, of: city) },
                                            { await model.updateCity(city, name: "Москва и область", visible: true) },
                                            { await model.saveSettings() }]
         
@@ -212,13 +211,13 @@ extension SelectManagementTests {
         await model.loadComplaints()
         let complaint = try #require(model.complaints.first)
         #expect(model.group(of: complaint) == nil)
-        #expect(model.text(of: complaint) == "От: \(complaint.authorID), на: \(complaint.targetUserID)")
+        #expect(model.text(of: complaint) == "Жалоба от: \(complaint.authorID)")
         
         await model.loadDetails(of: complaint.complaintID)
         await model.loadGroups()
         
         let group = try #require(model.group(of: complaint))
-        #expect(model.text(of: complaint) == "От: \(complaint.authorID), на: \(complaint.targetUserID), в группе «\(group.name)»")
+        #expect(model.text(of: complaint) == "Жалоба от: \(complaint.authorID) · \(group.name)")
         apiClient.adminUpdateComplaintIdStatusResolutionReturnValue = .success(SelectContract.response(SelectComplaint.self, of: .adminUpdateComplaint).resolved)
         
         #expect(await model.removeFromGroup(complaint))
@@ -370,7 +369,20 @@ extension SelectManagementTests {
         let entry = SelectAuditEntry(id: "1", at: .now, actorID: "@maxim:select.test", action: action, targetID: targetID.isEmpty ? nil : targetID,
                                      details: ["role": .string("admin")])
         
-        #expect(model.text(of: entry) == text)
+        #expect([entry.title, model.target(of: entry)].compactMap(\.self).joined(separator: ": ") == text)
+    }
+    
+    @Test("The audit log is split by day, each entry with the person it's about or, without one, who did it")
+    func auditDays() throws {
+        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 5, day: 14, hour: 15)))
+        let entries = [SelectAuditEntry(id: "1", at: now.addingTimeInterval(-3600), actorID: "@maxim:select.test", action: "user.block", targetID: "@denis:select.test"),
+                       SelectAuditEntry(id: "2", at: now.addingTimeInterval(-7200), actorID: "@maxim:select.test", action: "city.update", targetID: "moscow"),
+                       SelectAuditEntry(id: "3", at: now.addingTimeInterval(-24 * 3600), actorID: "@maxim:select.test", action: "user.delete", targetID: "@gone:select.test")]
+        let model = SelectManagementModel(apiClient: SelectAPIClientMock(.existingUser), content: .init(auditEntries: entries)) { now }
+        
+        #expect(model.auditDays.map(\.title) == ["Сегодня", "Вчера"])
+        #expect(model.auditDays.map { $0.entries.map(\.id) } == [["1", "2"], ["3"]])
+        #expect(entries.map(model.personID) == ["@denis:select.test", "@maxim:select.test", "@maxim:select.test"])
     }
     
     @Test("Every action the server writes has a title", arguments: [
@@ -390,10 +402,12 @@ extension SelectManagementTests {
         
         #expect(today.full == "Сегодня, 14:00")
         #expect(today.short == "14:00")
+        #expect(today.inline == "сегодня, 14:00")
         #expect(yesterday.full == "Вчера, 15:00")
         #expect(yesterday.short == "Вчера, 15:00")
         #expect(older.day == "12 мая")
         #expect(older.full == "12 мая, 15:00")
+        #expect(older.inline == "12 мая, 15:00")
     }
     
     @Test("Cities: a new one, hidden, and the limits saved")
@@ -415,7 +429,7 @@ extension SelectManagementTests {
         #expect(model.cities.last?.id == "soci", "A blank code is no code")
         await model.updateCity(model.cities[0], name: " Москва и область ", visible: true)
         #expect(apiClient.adminUpdateCityIdNameVisibleReceivedArguments?.name == "Москва и область")
-        await model.setVisible(false, of: model.cities[0])
+        await model.updateCity(model.cities[0], name: nil, visible: false)
         #expect(model.cities[0].visible == false)
         model.settings.otpResendSeconds = 90
         await model.saveSettings()

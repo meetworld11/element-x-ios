@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// Replaces the upstream `NotificationPermissionsScreen` (Figma «Уведомления», 1:2461).
+/// Replaces the upstream `NotificationPermissionsScreen`.
 struct SelectNotificationPermissionsScreen: View {
     @ObservedObject var context: NotificationPermissionsScreenViewModel.Context
     
@@ -17,13 +17,13 @@ struct SelectNotificationPermissionsScreen: View {
                            topPadding: Spacing.s32,
                            buttonSpacing: Spacing.s8) {
             VStack(spacing: 0) {
-                row(.chatCircleText, SL10n.screenSelectNotificationsNewMessages)
-                SelectDivider()
-                row(.arrowBendUpLeft, SL10n.screenSelectNotificationsReplies)
-                SelectDivider()
-                row(.userPlus, SL10n.screenSelectNotificationsJoinRequests)
+                SelectIconNote(icon: .chatCircleText, text: SL10n.screenSelectNotificationsNewMessages, tint: .green)
+                divider
+                SelectIconNote(icon: .arrowBendUpLeft, text: SL10n.screenSelectNotificationsReplies, tint: .blue)
+                divider
+                SelectIconNote(icon: .userPlus, text: SL10n.screenSelectNotificationsJoinRequests, tint: .purple)
             }
-            .selectCard()
+            .selectCard(fill: .select.bgGrouped)
         } buttons: {
             Button(SL10n.actionSelectContinue) {
                 context.send(viewAction: .enable)
@@ -40,8 +40,10 @@ struct SelectNotificationPermissionsScreen: View {
         .navigationBarBackButtonHidden()
     }
     
-    private func row(_ icon: SelectIcon, _ title: String) -> some View {
-        SelectIconNote(icon: icon, text: title, fill: .select.bgSecondary)
+    private var divider: some View {
+        SelectDivider()
+            // Up to the text after the icon.
+            .padding(.leading, Spacing.s16 + Spacing.s32 + Spacing.s10)
     }
 }
 

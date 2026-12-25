@@ -17,7 +17,6 @@ enum SelectIcon: String, CaseIterable {
     case bellSlash = "bell-slash"
     case briefcase
     case camera
-    case cameraFill = "camera-fill"
     case caretDown = "caret-down"
     case caretLeft = "caret-left"
     case caretRight = "caret-right"
@@ -33,6 +32,7 @@ enum SelectIcon: String, CaseIterable {
     case clockCounterClockwise = "clock-counter-clockwise"
     case copy
     case deviceMobile = "device-mobile"
+    case dotsThreeBold = "dots-three-bold"
     case downloadSimple = "download-simple"
     case eye
     case eyeSlash = "eye-slash"
@@ -44,7 +44,6 @@ enum SelectIcon: String, CaseIterable {
     case globe
     case globeHemisphereWest = "globe-hemisphere-west"
     case handPalm = "hand-palm"
-    case house
     case houseLine = "house-line"
     case houseLineFill = "house-line-fill"
     case info
@@ -56,13 +55,9 @@ enum SelectIcon: String, CaseIterable {
     case magnifyingGlass = "magnifying-glass"
     case microphoneFill = "microphone-fill"
     case minus
-    case paperclip
     case paperPlaneRightFill = "paper-plane-right-fill"
-    case paperPlaneTiltFill = "paper-plane-tilt-fill"
     case pencilSimple = "pencil-simple"
-    case pencilSimpleFill = "pencil-simple-fill"
     case photo = "image"
-    case photoSquare = "image-square"
     case plus
     case plusCircle = "plus-circle"
     case prohibit

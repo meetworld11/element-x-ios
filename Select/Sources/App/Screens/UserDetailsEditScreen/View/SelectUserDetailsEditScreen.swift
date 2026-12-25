@@ -6,17 +6,15 @@
 
 import SwiftUI
 
-/// Replaces the upstream `UserDetailsEditScreen` (Figma «Редактирование профиля» 2004:291): the photo and the name as
+/// Replaces the upstream `UserDetailsEditScreen`: the photo and the name as
 /// upstream, the nick and the city from the Select profile, the phone number to look at.
 struct SelectUserDetailsEditScreen: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable var context: UserDetailsEditScreenViewModel.Context
     /// The screen's own: the coordinator makes a new one on each of its updates.
     @State var model: SelectProfileEditModel
     @State private var isPickingCity = false
     @State private var isConfirmingLeave = false
-    @State private var isAboveHomeIndicator = true
     @FocusState private var focusedField: Field?
     
     private enum Field {
@@ -25,40 +23,27 @@ struct SelectUserDetailsEditScreen: View {
     }
     
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s24) {
-                    avatar
-                        .frame(maxWidth: .infinity)
-                    fields
-                    // Pinned, the button would cover the fields at accessibility sizes.
-                    if dynamicTypeSize.isAccessibilitySize {
-                        saveButton
-                    }
-                }
-                .padding(.horizontal, Spacing.s20)
-                .padding(.vertical, Spacing.s16)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s20) {
+                avatar
+                    .frame(maxWidth: .infinity)
+                fields
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
-            
-            if !dynamicTypeSize.isAccessibilitySize {
-                saveButton
-                    .padding(.horizontal, Spacing.s20)
-                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
-            }
+            .padding(Spacing.s16)
         }
-        .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.select.bgGrouped)
         .selectPlainNavigationBar()
         .navigationBarBackButtonHidden(hasChanges)
         .selectNavigationTitle(SL10n.screenSelectProfileEditTitle)
         .toolbar {
             if hasChanges {
-                SelectLeadingToolbarItem { backButton }
+                ToolbarItem(placement: .topBarLeading) { backButton }
             }
+            ToolbarItem(placement: .topBarTrailing) { saveButton }
         }
-        .selectSheet(isPresented: $isPickingCity) { cityPicker }
+        .selectSheet(isPresented: $isPickingCity, background: .select.bgGrouped) { cityPicker }
         .alert(item: $context.alertInfo)
         .alert(SL10n.commonSelectErrorTitle, isPresented: hasFailed, presenting: model.saveFailure) { _ in
             Button(SL10n.actionSelectDone) { }
@@ -86,11 +71,8 @@ struct SelectUserDetailsEditScreen: View {
     private var backButton: some View {
         Button { isConfirmingLeave = true } label: {
             SelectIconView(.caretLeft)
-                .foregroundStyle(.select.accent)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                .foregroundStyle(.select.textPrimary)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(SL10n.a11yBack)
     }
     
@@ -98,25 +80,20 @@ struct SelectUserDetailsEditScreen: View {
     
     private var avatar: some View {
         Button { context.send(viewAction: .presentMediaSource) } label: {
-            photo
-                .overlay(alignment: .bottomTrailing) {
-                    if context.viewState.canEditAvatar {
-                        SelectIconView(.cameraFill, size: 20)
-                            .foregroundStyle(.select.textOnAccent)
-                            .frame(width: 32, height: 32)
-                            .background(.select.accent, in: Circle())
-                            .padding(Spacing.s4)
-                            .background(.select.bgScreen, in: Circle())
-                            .offset(x: Spacing.s4, y: Spacing.s4)
-                            // The photo doesn't grow with the text, so neither does the icon on it.
-                            .dynamicTypeSize(.large)
-                    }
+            VStack(spacing: Spacing.s8) {
+                photo
+                if context.viewState.canEditAvatar {
+                    Text(SL10n.screenSelectProfileChangePhoto)
+                        .font(.select.bodySecondaryEmphasis)
+                        .foregroundStyle(.select.accent)
                 }
-                .confirmationDialog("", isPresented: $context.showMediaSheet) { photoSources }
+            }
+            .contentShape(Rectangle())
+            .confirmationDialog("", isPresented: $context.showMediaSheet) { photoSources }
         }
         .buttonStyle(.plain)
         .disabled(!context.viewState.canEditAvatar)
-        .accessibilityLabel(SL10n.screenSelectProfilePhotoA11y)
+        .accessibilityLabel(context.viewState.canEditAvatar ? SL10n.screenSelectProfileChangePhoto : SL10n.screenSelectProfilePhotoA11y)
     }
     
     @ViewBuilder
@@ -127,12 +104,12 @@ struct SelectUserDetailsEditScreen: View {
             } placeholder: {
                 ProgressView()
             }
-            .frame(width: 112, height: 112)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.avatarSmall, style: .continuous))
+            .frame(width: 96, height: 96)
+            .clipShape(Circle())
         } else {
             SelectRemoteImage(url: context.viewState.selectedAvatarURL,
                               name: context.viewState.currentUserProfile.displayName ?? "",
-                              mediaProvider: context.mediaProvider, width: 112, height: 112)
+                              mediaProvider: context.mediaProvider, width: 96, height: 96)
         }
     }
     
@@ -149,7 +126,7 @@ struct SelectUserDetailsEditScreen: View {
     // MARK: - Fields
     
     private var fields: some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
+        VStack(alignment: .leading, spacing: model.hasFailedLoading ? Spacing.s16 : Spacing.s8) {
             VStack(spacing: 0) {
                 ProfileEditRow(title: SL10n.screenSelectProfileName) {
                     TextField(SL10n.screenSelectProfileName, text: $context.name, prompt: prompt(SL10n.screenSelectProfileName))
@@ -161,18 +138,18 @@ struct SelectUserDetailsEditScreen: View {
                 .onTapGesture { focusedField = .name }
                 .selectKeepsKeyboard()
                 if let profile = model.profile {
-                    SelectDivider()
+                    rowDivider
                     nickRow
-                    SelectDivider()
+                    rowDivider
                     cityRow
-                    SelectDivider()
+                    rowDivider
                     ProfileEditRow(title: SL10n.screenSelectProfilePhone) {
                         Text(SelectPhoneNumber.display(e164: profile.phone))
                             .accessibilityIdentifier(SelectA11yIdentifiers.profilePhone)
                     }
                     .accessibilityElement(children: .combine)
                 } else if model.isLoading, !model.hasFailedLoading {
-                    SelectDivider()
+                    rowDivider
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 52)
                 }
@@ -181,7 +158,7 @@ struct SelectUserDetailsEditScreen: View {
             
             if model.hasFailedLoading {
                 SelectWarningBanner(text: SL10n.screenSelectProfileLoadFailed,
-                                    style: .card,
+                                    style: .card(),
                                     action: .init(title: SL10n.actionSelectRetry) { Task { await model.retryLoading() } })
             }
             if model.profile != nil {
@@ -193,9 +170,13 @@ struct SelectUserDetailsEditScreen: View {
         }
     }
     
-    @ViewBuilder
+    private var rowDivider: some View {
+        SelectDivider()
+            .padding(.leading, Spacing.s16)
+    }
+    
     private var nickRow: some View {
-        ProfileEditRow(title: SL10n.screenSelectProfileNick, isError: model.nickError != nil) {
+        ProfileEditRow(title: SL10n.screenSelectProfileNick, errorMessage: model.nickError?.message) {
             TextField(SL10n.screenSelectProfileNick, text: $model.nickText, prompt: prompt("@nick"))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -205,15 +186,6 @@ struct SelectUserDetailsEditScreen: View {
         .onTapGesture { focusedField = .nick }
         .selectKeepsKeyboard()
         .selectAnnouncesError(model.nickError?.message)
-        if let error = model.nickError {
-            SelectDivider()
-            Text(error.message)
-                .font(.select.caption)
-                .foregroundStyle(.select.danger)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s12)
-        }
     }
     
     private var cityRow: some View {
@@ -234,7 +206,7 @@ struct SelectUserDetailsEditScreen: View {
     }
     
     private var cityPicker: some View {
-        SelectBottomSheet(title: SL10n.screenSelectProfileCity, titleFont: .select.titleSection, horizontalPadding: Spacing.s16) {
+        SelectBottomSheet(title: SL10n.screenSelectProfileCity, isForm: true, cancel: { isPickingCity = false }, content: {
             VStack(spacing: 0) {
                 ForEach(model.cities, id: \.id) { city in
                     SelectListRow(title: city.name, accessory: .radio(isSelected: city.id == model.cityID), minHeight: 48) {
@@ -244,22 +216,7 @@ struct SelectUserDetailsEditScreen: View {
                 }
             }
             .selectCard()
-        }
-        .overlay(alignment: .topTrailing) {
-            Button {
-                isPickingCity = false
-            } label: {
-                SelectIconView(.x, size: 22)
-                    .foregroundStyle(.select.textSecondary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(SL10n.actionSelectClose)
-            .padding(.trailing, Spacing.s8)
-            // On the line of the title, below the handle.
-            .padding(.top, Spacing.s20)
-        }
+        })
     }
     
     private func prompt(_ text: String) -> Text {
@@ -268,10 +225,16 @@ struct SelectUserDetailsEditScreen: View {
     
     // MARK: - Saving
     
+    @ViewBuilder
     private var saveButton: some View {
-        Button(SL10n.actionSelectSave, action: save)
-            .buttonStyle(.select(isLoading: model.isSaving, fillsWidth: true))
-            .disabled(!model.isSaving && !model.canSave(context.viewState))
+        if model.isSaving {
+            ProgressView()
+        } else {
+            SelectHeaderButton(title: SL10n.actionSelectSave, font: .select.bodyEmphasis, action: save)
+                .disabled(!model.canSave(context.viewState))
+                // The bar doesn't grow with the text, as its title.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
     }
     
     private func save() {
@@ -281,28 +244,37 @@ struct SelectUserDetailsEditScreen: View {
 }
 
 /// A field of the card: the title and its value, the value below at accessibility sizes, where both don't fit in one line.
+///
+/// The error takes the whole width under them: next to a long one no place would be left for the nick.
 private struct ProfileEditRow<Value: View>: View {
     // Read here, not in the screen: a scroll view's content doesn't follow a change of the screen's environment.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     let title: String
-    var isError = false
+    var errorMessage: String?
     @ViewBuilder let value: Value
     
     var body: some View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-        layout {
-            Text(title)
-                .foregroundStyle(.select.textPrimary)
-            value
-                .multilineTextAlignment(isStacked ? .leading : .trailing)
-                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
-                .foregroundStyle(isError ? .select.danger : .select.textSecondary)
+        VStack(alignment: .leading, spacing: 0) {
+            layout {
+                Text(title)
+                    .foregroundStyle(.select.textPrimary)
+                value
+                    .multilineTextAlignment(isStacked ? .leading : .trailing)
+                    .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
+                    .foregroundStyle(errorMessage == nil ? .select.textSecondary : .select.danger)
+            }
+            .font(.select.body)
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.select.caption)
+                    .foregroundStyle(.select.danger)
+            }
         }
-        .font(.select.body)
         .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, isStacked ? Spacing.s8 : 0)
+        .padding(.vertical, Spacing.s8)
         .frame(minHeight: 52)
         .contentShape(Rectangle())
     }

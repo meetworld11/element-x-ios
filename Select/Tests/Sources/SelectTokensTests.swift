@@ -13,7 +13,7 @@ struct SelectTokensTests {
     func assetCatalog() throws {
         let tokens = try loadTokens()
         
-        #expect(tokens.count == 22)
+        #expect(tokens.count == 52)
         for token in tokens {
             let color = try #require(UIColor(named: "Select/\(token.swift)"), "\(token.swift) is missing from SelectColors.xcassets")
             
@@ -30,37 +30,39 @@ struct SelectTokensTests {
     
     /// The pairs of the bubbles and the marks: the small text needs 4.5, the outline of an empty mark 3 (WCAG 2.2, 1.4.3 and 1.4.11).
     @Test("Text in the bubbles and the empty marks stand out from what's under them, in both themes",
-          arguments: [("bubbleOwnSecondary", "bubbleOwn", 0.0, 4.5),
-                      ("bubbleOwnSecondary", "bubbleOwn", 0.1, 4.5),
-                      ("bubbleOwnAccent", "bubbleOwn", 0.0, 4.5),
-                      ("bubbleOwnDanger", "bubbleOwn", 0.0, 4.5),
-                      ("textSecondary", "bubbleIncoming", 0.0, 4.5),
-                      ("textSecondary", "bubbleIncoming", 0.1, 4.5),
-                      ("accent", "bubbleIncoming", 0.0, 4.5),
-                      ("accent", "bgTimeline", 0.0, 4.5),
-                      ("textSecondary", "bgTimeline", 0.0, 4.5),
-                      ("textSecondary", "bgScreen", 0.0, 3.0),
-                      ("textSecondary", "bgCard", 0.0, 3.0),
-                      ("textSecondary", "bgSecondary", 0.0, 3.0)])
-    func contrast(foreground: String, background: String, tint: Double, minimum: Double) throws {
+          arguments: [("bubbleOwnSecondary", "bubbleOwn", nil, 4.5),
+                      ("bubbleOwnSecondary", "bubbleOwn", "overlayImage", 4.5),
+                      ("bubbleOwnAccent", "bubbleOwn", nil, 4.5),
+                      ("bubbleOwnDanger", "bubbleOwn", nil, 4.5),
+                      ("textSecondary", "bubbleIncoming", nil, 4.5),
+                      ("textSecondary", "bubbleIncoming", "textSecondary", 4.5),
+                      ("accent", "bubbleIncoming", nil, 4.5),
+                      ("accent", "bgTimeline", nil, 4.5),
+                      ("textSecondary", "bgTimeline", nil, 4.5),
+                      ("textSecondary", "bgScreen", nil, 3.0),
+                      ("textSecondary", "bgCard", nil, 3.0),
+                      ("textSecondary", "bgSecondary", nil, 3.0)])
+    func contrast(foreground: String, background: String, tint: String?, minimum: Double) throws {
         let tokens = try loadTokens()
         let foreground = try #require(tokens.first { $0.swift == foreground })
         let background = try #require(tokens.first { $0.swift == background })
         
-        for (front, back) in [(foreground.light, background.light), (foreground.dark, background.dark)] {
+        let tint = tokens.first { $0.swift == tint }
+        
+        for (front, back, tint) in [(foreground.light, background.light, tint?.light), (foreground.dark, background.dark, tint?.dark)] {
             let frontColor = rgb(hex: front)
-            // The speed of a voice message is on a tint of its own colour.
-            let backColor = zip(frontColor, rgb(hex: back)).map { $0 * tint + $1 * (1 - tint) }
+            // The speed of a voice message is on a 10 % tint.
+            let backColor = zip(rgb(hex: tint ?? back), rgb(hex: back)).map { $0 * 0.1 + $1 * 0.9 }
             #expect(contrast(frontColor, backColor) >= minimum, "\(front) on \(back)")
         }
     }
     
-    @Test("The spacings and radii are Figma's")
+    @Test("The spacings and radii are the design's")
     func sizes() {
         #expect([Spacing.s2, Spacing.s3, Spacing.s4, Spacing.s6, Spacing.s8, Spacing.s10, Spacing.s12, Spacing.s14] == [2, 3, 4, 6, 8, 10, 12, 14])
         #expect([Spacing.s16, Spacing.s20, Spacing.s24, Spacing.s32] == [16, 20, 24, 32])
         #expect([Radius.card, Radius.button, Radius.buttonCompact, Radius.input, Radius.inputCompact, Radius.avatar, Radius.avatarSmall] == [24, 24, 20, 24, 20, 24, 16])
-        #expect([Radius.bubble, Radius.bubbleTail, Radius.sheet, Radius.segmentTrack, Radius.segmentThumb, Radius.full] == [24, 14, 24, 20, 16, 999])
+        #expect([Radius.bubble, Radius.bubbleTail, Radius.sheet, Radius.segmentTrack, Radius.segmentThumb, Radius.full] == [24, 14, 34, 20, 16, 999])
     }
     
     @Test("The text styles scale with Dynamic Type")

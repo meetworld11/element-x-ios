@@ -46,6 +46,7 @@ struct SelectGroupRequestsTests {
         model.selectedGroupID = "walks"
         #expect(model.items.map(\.request.name) == ["Анна", "Игорь"])
         #expect(model.items.allSatisfy { $0.group.id == "walks" })
+        #expect(model.requestCount == 3, "The total ignores the filter")
         
         await model.load([dinners])
         

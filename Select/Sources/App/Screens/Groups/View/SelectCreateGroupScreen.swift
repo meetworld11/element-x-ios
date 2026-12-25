@@ -7,7 +7,7 @@
 import PhotosUI
 import SwiftUI
 
-/// A new group (Figma «Создание группы» 1:1079): cover, name, city, description and type. «Кто может писать» isn't in v1.
+/// A new group: cover, name, city, description and type. «Кто может писать» isn't in v1.
 struct SelectCreateGroupScreen: View {
     @Bindable var model: SelectCreateGroupModel
     let cities: SelectCitiesModel
@@ -18,7 +18,6 @@ struct SelectCreateGroupScreen: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var cover: Image?
     @State private var hasPhotoFailed = false
-    @FocusState private var isDescriptionFocused: Bool
     
     var body: some View {
         ScrollView {
@@ -31,7 +30,7 @@ struct SelectCreateGroupScreen: View {
             .disabled(model.state == .creating)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.select.bgScreen)
+        .background(Color.select.bgGrouped)
         .selectBottomBar {
             Button(SL10n.actionSelectCreate) {
                 Task {
@@ -83,133 +82,84 @@ struct SelectCreateGroupScreen: View {
     
     private var coverPicker: some View {
         PhotosPicker(selection: $photoItem, matching: .images) {
-            ZStack {
-                if let cover {
-                    cover
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 140, height: 144)
-                } else {
-                    VStack(spacing: Spacing.s4) {
-                        SelectIconView(.photoSquare, size: 28)
-                        Text(SL10n.screenSelectCreateGroupCover)
-                            .font(.select.captionMedium)
+            VStack(spacing: Spacing.s8) {
+                ZStack {
+                    Color.select.accentSubtle
+                    if let cover {
+                        cover
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        SelectIconView(.photo, size: 32, relativeTo: .largeTitle)
                     }
-                    .foregroundStyle(.select.accent)
-                    .padding(.horizontal, Spacing.s12)
-                    // Wider with a large text.
-                    .frame(minWidth: 140, minHeight: 144)
+                    if photoItem != nil {
+                        ProgressView()
+                    }
                 }
+                .frame(width: 104, height: 104)
+                .clipShape(SelectAvatar.shape(side: 104, isGroup: true))
+                // A filled photo is larger than its clip, and would take the taps of the form.
+                .contentShape(Rectangle())
+                Text(cover == nil ? SL10n.screenSelectCreateGroupCover : SL10n.actionSelectEdit)
+                    .font(.select.bodyEmphasis)
             }
-            .overlay {
-                if photoItem != nil {
-                    ProgressView()
-                }
-            }
-            .background(Color.select.accent.opacity(0.05))
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(Color.select.accent.opacity(0.5), lineWidth: 2)
-            }
+            .foregroundStyle(.select.accent)
         }
         .accessibilityLabel(SL10n.screenSelectCreateGroupCover)
     }
     
     private var details: some View {
         VStack(spacing: 0) {
-            SelectGroupNameRow(name: $model.name)
+            SelectFormField(title: SL10n.screenSelectCreateGroupName,
+                            placeholder: SL10n.screenSelectCreateGroupNamePlaceholder,
+                            text: $model.name,
+                            accessibilityIdentifier: SelectA11yIdentifiers.createGroupName)
             SelectDivider()
+                .padding(.leading, Spacing.s16)
             Menu {
                 ForEach(cities.sections(matching: "").flatMap(\.cities), id: \.id) { city in
                     Button(city.name) { cities.select(city.id) }
                 }
             } label: {
-                HStack(spacing: Spacing.s4) {
+                HStack(spacing: Spacing.s8) {
                     Text(SL10n.screenSelectCreateGroupCity)
                         .foregroundStyle(.select.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(cities.selectedCityID.flatMap(cities.cityName) ?? SL10n.screenSelectCreateGroupCityNone)
-                        .foregroundStyle(.select.textSecondary)
+                        .foregroundStyle(cities.selectedCityID == nil ? .select.textSecondary : .select.textPrimary)
                     SelectIconView(.caretRight, size: 16)
                         .foregroundStyle(.select.textSecondary)
                 }
-                .formRow()
+                .font(.select.body)
+                .padding(.horizontal, Spacing.s16)
+                .padding(.vertical, Spacing.s8)
+                .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
             .accessibilityIdentifier(SelectA11yIdentifiers.createGroupCity)
             SelectDivider()
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                Text(SL10n.screenSelectCreateGroupDescription)
-                    .foregroundStyle(.select.textPrimary)
-                    .accessibilityHidden(true)
-                TextField(SL10n.screenSelectCreateGroupDescription, text: $model.description,
-                          prompt: Text(SL10n.screenSelectCreateGroupDescriptionPlaceholder).foregroundStyle(.select.textSecondary), axis: .vertical)
-                    .font(.select.bodySecondary)
-                    .foregroundStyle(.select.textSecondary)
-                    .focused($isDescriptionFocused)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .formRow()
-            .contentShape(Rectangle())
-            .onTapGesture { isDescriptionFocused = true }
-            .selectKeepsKeyboard()
+                .padding(.leading, Spacing.s16)
+            SelectFormField(title: SL10n.screenSelectCreateGroupDescription,
+                            placeholder: SL10n.screenSelectCreateGroupDescriptionPlaceholder,
+                            text: $model.description,
+                            isLongText: true)
         }
-        .font(.select.body)
-        .tint(.select.accent)
         .selectCard()
     }
     
     private var kindPicker: some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
-            Text(SL10n.screenSelectCreateGroupKind)
-                .font(.select.body)
-                .foregroundStyle(.select.textPrimary)
-            SelectSegmentedControl(segments: [.init(value: SelectGroupKind.open, title: SL10n.screenSelectGroupKindOpen),
-                                              .init(value: .closed, title: SL10n.screenSelectGroupKindClosedTitle)],
-                                   selection: $model.kind,
-                                   segmentHeight: 36)
-            Text(model.kind == .open ? SL10n.screenSelectCreateGroupKindOpenHint : SL10n.screenSelectCreateGroupKindClosedHint)
-                .font(.select.caption)
-                .foregroundStyle(.select.textSecondary)
+        VStack(spacing: Spacing.s8) {
+            SelectSectionHeader(title: SL10n.screenSelectCreateGroupKind)
+            VStack(spacing: 0) {
+                SelectListRow(title: SL10n.screenSelectGroupKindOpen,
+                              subtitle: SL10n.screenSelectCreateGroupKindOpenHint,
+                              accessory: .radio(isSelected: model.kind == .open)) { model.kind = .open }
+                SelectListRow(title: SL10n.screenSelectGroupKindClosedTitle,
+                              subtitle: SL10n.screenSelectCreateGroupKindClosedHint,
+                              accessory: .radio(isSelected: model.kind == .closed)) { model.kind = .closed }
+            }
+            .selectCard()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .formRow()
-        .selectCard()
-    }
-}
-
-/// The name with its title on the left, above the field at the accessibility sizes.
-private struct SelectGroupNameRow: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Binding var name: String
-    @FocusState private var isFocused: Bool
-    
-    var body: some View {
-        let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-        layout {
-            Text(SL10n.screenSelectCreateGroupName)
-                .foregroundStyle(.select.textPrimary)
-            TextField(SL10n.screenSelectCreateGroupName, text: $name,
-                      prompt: Text(SL10n.screenSelectCreateGroupNamePlaceholder).foregroundStyle(.select.textSecondary))
-                .foregroundStyle(.select.textSecondary)
-                .multilineTextAlignment(isStacked ? .leading : .trailing)
-                .focused($isFocused)
-                .accessibilityIdentifier(SelectA11yIdentifiers.createGroupName)
-        }
-        .formRow()
-        .contentShape(Rectangle())
-        .onTapGesture { isFocused = true }
-        .selectKeepsKeyboard()
-    }
-}
-
-private extension View {
-    func formRow() -> some View {
-        padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s12)
-            .frame(minHeight: 48)
     }
 }
 

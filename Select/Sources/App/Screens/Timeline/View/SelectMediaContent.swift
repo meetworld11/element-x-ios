@@ -11,6 +11,8 @@ import SwiftUI
 /// Loading, the hidden media setting and the content scanner are upstream's.
 struct SelectMediaContent: View {
     @EnvironmentObject private var context: TimelineViewModel.Context
+    @Environment(\.shouldAutomaticallyLoadImages) private var loadsAutomatically
+    @State private var isRevealed = false
     let media: SelectMedia
     let isOutgoing: Bool
     
@@ -22,35 +24,72 @@ struct SelectMediaContent: View {
                     .accessibilityLabel(media.isVideo ? SL10n.screenSelectReplyVideo : SL10n.screenSelectReplyPhoto)
                     .accessibilityAddTraits(.isButton)
                     .onTapGesture {
-                        context.send(viewAction: .mediaTapped(itemID: media.itemID))
+                        if isHidden {
+                            isRevealed = true
+                        } else {
+                            context.send(viewAction: .mediaTapped(itemID: media.itemID))
+                        }
                     }
             }
             
             if let caption = media.caption {
                 SelectMessageBody(text: caption)
-                    .padding(.horizontal, Spacing.s8)
+                    .padding(.horizontal, Spacing.s14)
+                    // No wider than the photo, which would leave a gap beside it.
+                    .frame(maxWidth: size.width, alignment: .leading)
             }
         }
     }
     
-    private var picture: some View {
-        // The bubble leaves the media 6 pt on each side.
-        let maxWidth = SelectBubbleLayout.maxWidth(isDM: context.viewState.isDM, isOutgoing: isOutgoing) - 2 * Spacing.s6
+    /// With a text below, the photo takes the whole width of the bubble.
+    private var size: CGSize {
+        let maxWidth = SelectBubbleLayout.maxWidth(isDM: context.viewState.isDM, isOutgoing: isOutgoing)
         let size = SelectBubbleLayout.mediaSize(of: media.preview?.size, maxWidth: maxWidth)
-        return Color.select.bgInput
-            .overlay { image }
+        guard media.caption != nil else { return size }
+        return CGSize(width: maxWidth, height: min(size.height * maxWidth / size.width, SelectBubbleLayout.maxMediaHeight).rounded())
+    }
+    
+    private var picture: some View {
+        Color.select.bgInput
+            .overlay {
+                if isHidden {
+                    hiddenImage
+                } else {
+                    image
+                        .environment(\.shouldAutomaticallyLoadImages, true)
+                }
+            }
             .overlay {
                 if media.isSending {
                     SelectMediaBadge {
                         ProgressView()
-                            .tint(.select.accent)
+                            .tint(.select.textOnImage)
                     }
                     .accessibilityHidden(true) // The clock by the time says it.
                 }
             }
             .frame(width: size.width, height: size.height)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
+            .clipped()
             .contentShape(Rectangle())
+    }
+    
+    private var isHidden: Bool {
+        !loadsAutomatically && !isRevealed && media.preview != nil
+    }
+    
+    private var hiddenImage: some View {
+        // As dark as a hidden album: the button's white text is over it.
+        Color.select.tintGrey
+            .overlay {
+                // A small image, so that it's fast.
+                if let blurhash = media.blurhash, let image = UIImage(blurHash: blurhash, size: CGSize(width: 10, height: 10)) {
+                    Image(uiImage: image)
+                        .resizable()
+                }
+            }
+            .overlay {
+                SelectShowMediaButton { isRevealed = true }
+            }
     }
     
     @ViewBuilder
@@ -78,7 +117,7 @@ struct SelectMediaContent: View {
             SelectMediaBadge {
                 Image(systemName: "play.fill")
                     .font(.select.titleSection)
-                    .foregroundStyle(.select.textPrimary)
+                    .foregroundStyle(.select.textOnImage)
             }
         }
     }
@@ -92,13 +131,29 @@ private struct SelectMediaBadge<Content: View>: View {
         content
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: 56, height: 56)
-            .overlay {
-                Circle()
-                    .strokeBorder(.select.borderDivider, lineWidth: 4)
-            }
-            .padding(Spacing.s4)
-            .background(Color.select.bgCard.opacity(0.9), in: Circle())
-            .selectShadow(SelectShadow.small)
+            .background(Color.select.overlayImage.opacity(0.5), in: Circle())
+    }
+}
+
+/// «Показать» over the media that the user's settings hide.
+struct SelectShowMediaButton: View {
+    let action: () -> Void
+    
+    var body: some View {
+        HStack(spacing: Spacing.s6) {
+            SelectIconView(.eye, size: 18, relativeTo: .subheadline)
+            Text(SL10n.actionSelectShow)
+                .font(.select.bodySecondaryEmphasis)
+        }
+        .foregroundStyle(.select.textOnImage)
+        .padding(.horizontal, Spacing.s16)
+        .frame(minHeight: 40)
+        .background(Color.select.overlayImage.opacity(0.5), in: Capsule(style: .circular))
+        .contentShape(Rectangle())
+        // A real button fires together with the long press of the message menu.
+        .onTapGesture(perform: action)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, action)
     }
 }
 

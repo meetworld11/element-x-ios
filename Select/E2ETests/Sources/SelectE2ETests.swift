@@ -57,9 +57,9 @@ final class SelectE2ETests: XCTestCase {
         XCTAssertTrue(yearWheel.waitForExistence(timeout: 10))
         yearWheel.adjust(toPickerWheelValue: "1999")
         app.buttons[SelectA11yIdentifiers.profileBirthDateDone].tap()
-        // On the check mark: the terms label has a link.
+        // The switches themselves: the terms label has a link.
         for consent in [SelectA11yIdentifiers.profileTerms, SelectA11yIdentifiers.profilePersonalData] {
-            app.switches[consent].coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+            app.switches[consent].tap()
         }
         app.buttons[SelectA11yIdentifiers.profileContinue].tap()
         

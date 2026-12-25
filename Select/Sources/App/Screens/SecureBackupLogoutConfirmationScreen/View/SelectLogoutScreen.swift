@@ -7,7 +7,7 @@
 import Combine
 import SwiftUI
 
-/// Replaces the upstream `SecureBackupLogoutConfirmationScreen` with a sheet (Figma «Настройки: выход без ключа» 1:3636).
+/// Replaces the upstream `SecureBackupLogoutConfirmationScreen` with a system question when there's another device, otherwise with a sheet.
 ///
 /// Upstream's view model picks the question: without a recovery key, with one or with another device. It also waits for
 /// the last messages to be saved before signing out.
@@ -16,15 +16,17 @@ struct SelectLogoutScreen: View {
     var deletedAccount = SelectDeletedAccount()
     
     @State private var isPresented = true
+    @State private var isAsking = false
+    @State private var isSigningOut = false
     
     var body: some View {
-        // The flow presents a full screen cover: the sheet is drawn in it.
-        SelectSheetContainer(isPresented: isPresented) {
-            isPresented = false
-        } onClosed: {
-            context.send(viewAction: .cancel)
-        } content: {
-            content
+        // The flow presents a full screen cover: the question and the sheet are drawn in it.
+        Group {
+            if context.viewState.mode == .confirmationOnly, !isDeleted {
+                question
+            } else {
+                sheet
+            }
         }
         .containerBackground(.clear, for: .navigation)
         .presentationBackground(.clear)
@@ -32,9 +34,43 @@ struct SelectLogoutScreen: View {
         .alert(item: $context.alertInfo)
     }
     
+    private var isDeleted: Bool {
+        deletedAccount.userID == context.viewState.userProfile.id
+    }
+    
+    private var question: some View {
+        Color.clear
+            .selectConfirmation(SL10n.screenSelectLogoutTitle,
+                                isPresented: $isAsking,
+                                message: SL10n.screenSelectLogoutOtherDeviceMessage,
+                                actionTitle: SL10n.actionSelectSignOut,
+                                actionIdentifier: A11yIdentifiers.secureBackupLogoutConfirmationScreen.logout) {
+                isSigningOut = true
+                context.send(viewAction: .logout)
+            }
+            // Asked from the start, it could be lost while the cover appears.
+            .onAppear { isAsking = true }
+            .onChange(of: isAsking) { _, isAsking in
+                // «Отмена»: the empty cover would stay over the settings.
+                if !isAsking, !isSigningOut {
+                    context.send(viewAction: .cancel)
+                }
+            }
+    }
+    
+    private var sheet: some View {
+        SelectSheetContainer(isPresented: isPresented) {
+            isPresented = false
+        } onClosed: {
+            context.send(viewAction: .cancel)
+        } content: {
+            content
+        }
+    }
+    
     @ViewBuilder
     private var content: some View {
-        if deletedAccount.userID == context.viewState.userProfile.id {
+        if isDeleted {
             ProgressView()
                 .padding(Spacing.s32)
                 .frame(maxWidth: .infinity)
@@ -46,6 +82,7 @@ struct SelectLogoutScreen: View {
     }
 }
 
+/// The safe way first, signing out below it in red.
 private struct SelectLogoutSheet: View {
     let context: SecureBackupLogoutConfirmationScreenViewModel.Context
     let onCancel: () -> Void
@@ -57,12 +94,8 @@ private struct SelectLogoutSheet: View {
     var body: some View {
         SelectBottomSheet(title: title, message: message, icon: icon, isCentered: true, messageTopPadding: Spacing.s4, horizontalPadding: Spacing.s16) {
             progress
-            VStack(spacing: Spacing.s8) {
-                actions
-                Button(SL10n.actionSelectCancel, action: onCancel)
-                    .buttonStyle(.select(.secondary, fillsWidth: true))
-            }
-            .padding(.top, Spacing.s8)
+            VStack(spacing: Spacing.s8) { actions }
+                .padding(.top, Spacing.s8)
         }
     }
     
@@ -76,7 +109,8 @@ private struct SelectLogoutSheet: View {
     
     private var title: String {
         switch mode {
-        case .confirmationOnly, .saveRecoveryKey, .noRecovery: SL10n.screenSelectLogoutTitle
+        case .confirmationOnly, .saveRecoveryKey: SL10n.screenSelectLogoutTitle
+        case .noRecovery: SL10n.screenSelectLogoutNoKeyTitle
         case .waitingToStart(hasStalled: false), .backupOngoing: SL10n.screenSelectLogoutSavingTitle
         case .waitingToStart(hasStalled: true), .offline: SL10n.screenSelectLogoutOfflineTitle
         }
@@ -84,8 +118,8 @@ private struct SelectLogoutSheet: View {
     
     private var message: String {
         switch mode {
-        case .confirmationOnly: SL10n.screenSelectLogoutOtherDeviceMessage
-        case .saveRecoveryKey: SL10n.screenSelectLogoutHasKeyMessage
+        // With another device the screen asks in an alert.
+        case .confirmationOnly, .saveRecoveryKey: SL10n.screenSelectLogoutHasKeyMessage
         case .noRecovery: SL10n.screenSelectLogoutNoKeyMessage
         case .waitingToStart(hasStalled: false), .backupOngoing: SL10n.screenSelectLogoutSavingMessage
         case .waitingToStart(hasStalled: true), .offline: SL10n.screenSelectLogoutOfflineMessage
@@ -108,21 +142,30 @@ private struct SelectLogoutSheet: View {
     @ViewBuilder
     private var actions: some View {
         switch mode {
-        case .confirmationOnly:
-            signOutButton(SL10n.actionSelectSignOut, kind: .danger)
-        case .saveRecoveryKey:
-            signOutButton(SL10n.actionSelectSignOut, kind: .danger)
+        case .confirmationOnly, .saveRecoveryKey:
             Button(SL10n.actionSelectCheckKey) { context.send(viewAction: .checkRecoveryKey) }
-                .buttonStyle(.select(.text, fillsWidth: true))
-            Button(SL10n.actionSelectCreateNewKey) { context.send(viewAction: .generateRecoveryKey) }
-                .buttonStyle(.select(.text, fillsWidth: true))
+                .buttonStyle(.select(fillsWidth: true))
+            signOutButton(SL10n.actionSelectSignOut, kind: .dangerSecondary)
+            cancelButton
         case .noRecovery:
             Button(SL10n.actionSelectSaveKey) { context.send(viewAction: .generateRecoveryKey) }
                 .buttonStyle(.select(fillsWidth: true))
-            signOutButton(SL10n.actionSelectSignOutWithoutKey, kind: .dangerText)
-        case .waitingToStart, .backupOngoing, .offline:
+            signOutButton(SL10n.actionSelectSignOutWithoutKey, kind: .dangerSecondary)
+            cancelButton
+        case .waitingToStart(hasStalled: false), .backupOngoing:
+            Button(SL10n.actionSelectWait, action: onCancel)
+                .buttonStyle(.select(fillsWidth: true))
+            signOutButton(SL10n.actionSelectSignOutNow, kind: .dangerText)
+        case .waitingToStart(hasStalled: true), .offline:
+            Button(SL10n.actionSelectStay, action: onCancel)
+                .buttonStyle(.select(fillsWidth: true))
             signOutButton(SL10n.actionSelectSignOutNow, kind: .dangerText)
         }
+    }
+    
+    private var cancelButton: some View {
+        Button(SL10n.actionSelectCancel, action: onCancel)
+            .buttonStyle(.select(.text, fillsWidth: true))
     }
     
     private func signOutButton(_ title: String, kind: SelectButtonStyle.Kind) -> some View {
@@ -137,7 +180,6 @@ private struct SelectLogoutSheet: View {
 struct SelectLogoutScreen_Previews: PreviewProvider, TestablePreview {
     static let noKeyViewModel = makeViewModel(mode: .noRecovery)
     static let hasKeyViewModel = makeViewModel(mode: .saveRecoveryKey)
-    static let otherDeviceViewModel = makeViewModel(mode: .confirmationOnly)
     static let savingViewModel = makeViewModel(mode: .backupOngoing(progress: 0.5))
     static let offlineViewModel = makeViewModel(mode: .offline)
     
@@ -148,9 +190,6 @@ struct SelectLogoutScreen_Previews: PreviewProvider, TestablePreview {
         SelectLogoutSheet(context: hasKeyViewModel.context) { }
             .previewLayout(.sizeThatFits)
             .previewDisplayName("With a key")
-        SelectLogoutSheet(context: otherDeviceViewModel.context) { }
-            .previewLayout(.sizeThatFits)
-            .previewDisplayName("With another device")
         SelectLogoutSheet(context: savingViewModel.context) { }
             .previewLayout(.sizeThatFits)
             .snapshotPreferences(expect: savingViewModel.context.observe(\.viewState.mode).map { $0 == .backupOngoing(progress: 0.5) })

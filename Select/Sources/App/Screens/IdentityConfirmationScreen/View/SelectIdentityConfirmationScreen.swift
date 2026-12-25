@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// Replaces the upstream `IdentityConfirmationScreen` (Figma «Подтвердите это устройство», 1:2314).
+/// Replaces the upstream `IdentityConfirmationScreen`.
 ///
 /// The recovery key is mandatory in Select, so there's no skip; losing every way to confirm leads to the reset
 /// by a WhatsApp code.
@@ -21,6 +21,7 @@ struct SelectIdentityConfirmationScreen: View {
                 VStack(spacing: Spacing.s12) {
                     if availableActions.contains(.interactiveVerification) {
                         SelectOptionCard(icon: .deviceMobile,
+                                         tint: .blue,
                                          title: SL10n.screenSelectIdentityConfirmationOtherDevice,
                                          subtitle: SL10n.screenSelectIdentityConfirmationOtherDeviceSubtitle) {
                             context.send(viewAction: .otherDevice)
@@ -28,7 +29,10 @@ struct SelectIdentityConfirmationScreen: View {
                         .accessibilityIdentifier(SelectA11yIdentifiers.identityOtherDevice)
                     }
                     if availableActions.contains(.recovery) {
-                        SelectOptionCard(icon: .key, title: SL10n.screenSelectIdentityConfirmationRecoveryKey) {
+                        SelectOptionCard(icon: .key,
+                                         tint: .olive,
+                                         title: SL10n.screenSelectIdentityConfirmationRecoveryKey,
+                                         subtitle: SL10n.screenSelectIdentityConfirmationRecoveryKeySubtitle) {
                             context.send(viewAction: .recoveryKey)
                         }
                         .accessibilityIdentifier(SelectA11yIdentifiers.identityRecoveryKey)
@@ -36,6 +40,7 @@ struct SelectIdentityConfirmationScreen: View {
                 }
             } else {
                 ProgressView()
+                    .tint(.select.accent)
                     .frame(maxWidth: .infinity)
             }
         } buttons: {

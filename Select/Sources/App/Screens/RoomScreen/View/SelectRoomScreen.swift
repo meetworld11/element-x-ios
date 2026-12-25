@@ -47,17 +47,14 @@ struct SelectRoomScreen: View {
                         timelineContext.send(viewAction: .scrollToBottom)
                     }
                     .padding(.trailing, Spacing.s16)
-                    .padding(.bottom, Spacing.s4)
+                    .padding(.bottom, Spacing.s8)
                 }
             }
             .background(Color.select.bgTimeline)
             .safeAreaInset(edge: .top, spacing: 0) { banners }
             .safeAreaInset(edge: .bottom, spacing: 0) { composer.selectKeepsKeyboard() }
-            .overlay(alignment: .top) { SelectDivider() }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.select.bgCard, for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-            .toolbarRole(RoomHeaderView.toolbarRole)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .fixesTitleViewOnCancelledPop()
             .toolbar { toolbar }
             .alert(item: $context.alertInfo)
@@ -71,7 +68,7 @@ struct SelectRoomScreen: View {
                     await model.loadGroup(named: context.viewState.roomTitle)
                 }
             }
-            .selectSheet(item: reportTarget) { target in
+            .selectSheet(item: reportTarget, background: .select.bgGrouped) { target in
                 if let apiClient = runtime.sessionContext?.apiClient {
                     SelectReportSheet(model: SelectReportModel(target: target, apiClient: apiClient))
                 }
@@ -86,15 +83,12 @@ struct SelectRoomScreen: View {
     @ViewBuilder
     private var timelineOverlay: some View {
         if isAttaching {
-            Color.select.bgTimeline.opacity(0.6)
+            Color.clear
+                .contentShape(Rectangle())
                 .onTapGesture { isAttaching = false }
                 .accessibilityHidden(true)
         } else if timelineContext.viewState.isSelectChatEmpty, restriction == nil {
-            Text(SL10n.screenSelectRoomFirstMessage)
-                .font(.select.body)
-                .foregroundStyle(.select.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, Spacing.s16)
+            SelectEmptyState(icon: .chatCircleText, title: SL10n.screenSelectRoomFirstMessage, message: SL10n.screenSelectTimelineEncryptionNotice)
                 .allowsHitTesting(false)
         }
     }
@@ -103,11 +97,6 @@ struct SelectRoomScreen: View {
     
     private var banners: some View {
         VStack(spacing: 0) {
-            if let partnerID, isPartnerBlocked {
-                SelectBlockedBanner { unblock(partnerID) }
-                    .disabled(model.isUnblocking)
-                    .background(Color.select.bgTimeline)
-            }
             if let details = context.viewState.footerDetails {
                 identityWarning(SelectIdentityWarning(details))
             }
@@ -122,12 +111,11 @@ struct SelectRoomScreen: View {
         }
     }
     
-    /// Someone's encryption keys changed. The banner's colour is translucent, and messages scroll under it.
+    /// Someone's encryption keys changed.
     private func identityWarning(_ warning: SelectIdentityWarning) -> some View {
-        SelectWarningBanner(text: warning.text, action: .init(title: warning.actionTitle) {
+        SelectRoomBanner(icon: .warning, iconColor: .select.badgeAdminText, text: warning.text, action: .init(title: warning.actionTitle) {
             context.send(viewAction: .footerViewAction(warning.action))
         })
-        .background(Color.select.bgTimeline)
     }
     
     private var partnerID: String? {
@@ -155,14 +143,16 @@ struct SelectRoomScreen: View {
     
     @ViewBuilder
     private var composer: some View {
-        if let restriction {
+        if restriction == .blocked, let partnerID {
+            SelectComposerNotice(text: SL10n.screenSelectRoomCantWriteBlocked, actionTitle: SL10n.actionSelectUnblock) { unblock(partnerID) }
+                .disabled(model.isUnblocking)
+        } else if let restriction {
             SelectComposerNotice(text: restriction.text)
         } else {
             SelectComposerToolbar(context: composerContext,
                                   timelineContext: timelineContext,
                                   isAttaching: $isAttaching,
                                   ownUserID: timelineContext.viewState.ownUserID,
-                                  isOpenGroup: !context.viewState.isDM && model.group?.kind == .open,
                                   role: role)
                 // The mentions in the text field read it.
                 .environment(\.timelineContext, timelineContext)
@@ -184,7 +174,7 @@ struct SelectRoomScreen: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            header
+            headerButton
         }
         if context.viewState.shouldShowCallButton, restriction != .directChat {
             ToolbarItem(placement: .primaryAction) {
@@ -195,17 +185,6 @@ struct SelectRoomScreen: View {
                 .accessibilityLabel(SL10n.a11yVideoCall)
                 .accessibilityIdentifier(SelectA11yIdentifiers.roomCall)
             }
-        }
-    }
-    
-    /// At the leading edge, as in `RoomHeaderView`: the toolbar role does it from iOS 26, before it the title fills the bar.
-    @ViewBuilder
-    private var header: some View {
-        if #available(iOS 26.0, *) {
-            headerButton
-        } else {
-            headerButton
-                .frame(idealWidth: .greatestFiniteMagnitude, maxWidth: .infinity, alignment: .leading)
         }
     }
     

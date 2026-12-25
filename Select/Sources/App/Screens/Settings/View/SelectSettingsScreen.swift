@@ -6,8 +6,8 @@
 
 import SwiftUI
 
-/// The Select settings (Figma «Настройки» 1:1589): profile, privacy, notifications, security, the terms, signing out and
-/// deleting the account. No upstream account deactivation (AC-C20). Figma has no «Мои запросы» and «О приложении».
+/// The Select settings: profile, privacy, notifications, security, the terms, signing out and
+/// deleting the account. No upstream account deactivation (AC-C20).
 struct SelectSettingsScreen: View {
     @Environment(\.openURL) private var openURL
     @Bindable var context: SettingsScreenViewModel.Context
@@ -36,25 +36,30 @@ struct SelectSettingsScreen: View {
                 VStack(spacing: Spacing.s20) {
                     profile
                     VStack(spacing: 0) {
-                        row(SL10n.screenSelectSettingsPrivacy, icon: .handPalm, identifier: SelectA11yIdentifiers.settingsDMPolicy) { context.send(viewAction: .moderationAndSafety) }
-                        row(SL10n.screenSelectSettingsNotifications, icon: .bell) { context.send(viewAction: .notifications) }
-                        row(SL10n.screenSelectSettingsSecurity, icon: .shieldCheck, detail: SL10n.screenSelectSettingsSecurityDetails) { context.send(viewAction: .secureBackup) }
+                        row(SL10n.screenSelectSettingsPrivacy, icon: .handPalm, tint: .blue, identifier: SelectA11yIdentifiers.settingsDMPolicy) { context.send(viewAction: .moderationAndSafety) }
+                        row(SL10n.screenSelectSettingsNotifications, icon: .bell, tint: .pink) { context.send(viewAction: .notifications) }
+                        row(SL10n.screenSelectSettingsSecurity, icon: .shieldCheck, tint: .green, detail: SL10n.screenSelectSettingsSecurityDetails) { context.send(viewAction: .secureBackup) }
                     }
                     .selectCard()
                     VStack(spacing: 0) {
-                        row(SL10n.screenSelectMyRequestsTitle, icon: .userPlus, identifier: SelectA11yIdentifiers.myRequests) { runtime.openMyRequests?() }
-                        row(SL10n.actionSelectTerms, icon: .fileText) { openURL(termsURL) }
-                        row(SL10n.screenSelectSettingsAbout, icon: .info) { context.send(viewAction: .about) }
+                        row(SL10n.screenSelectMyRequestsTitle, icon: .userPlus, tint: .purple, identifier: SelectA11yIdentifiers.myRequests) { runtime.openMyRequests?() }
+                        row(SL10n.actionSelectTerms, icon: .fileText, tint: .orange) { openURL(termsURL) }
+                        row(SL10n.screenSelectSettingsAbout, icon: .info, tint: .grey) { context.send(viewAction: .about) }
                     }
                     .selectCard()
-                    dangerRow(SL10n.actionSelectSignOut, identifier: SelectA11yIdentifiers.settingsLogout) { context.send(viewAction: .logout) }
-                    dangerRow(SL10n.actionSelectDeleteAccount, identifier: SelectA11yIdentifiers.settingsDeleteAccount) { sheet = .deleteAccount }
+                    VStack(spacing: 0) {
+                        SelectListRow(title: SL10n.actionSelectSignOut, style: .danger) { context.send(viewAction: .logout) }
+                            .accessibilityIdentifier(SelectA11yIdentifiers.settingsLogout)
+                        SelectListRow(title: SL10n.actionSelectDeleteAccount, style: .danger) { sheet = .deleteAccount }
+                            .accessibilityIdentifier(SelectA11yIdentifiers.settingsDeleteAccount)
+                    }
+                    .selectCard()
                 }
                 .padding(.horizontal, Spacing.s16)
                 .padding(.vertical, Spacing.s8)
             }
         }
-        .background(Color.select.bgSecondary)
+        .background(Color.select.bgGrouped)
         // Only for the back button of the sections: the title on the screen is the one above.
         .navigationTitle(SL10n.screenSelectTabSettings)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
@@ -81,10 +86,10 @@ struct SelectSettingsScreen: View {
             HStack(spacing: Spacing.s16) {
                 SelectRemoteImage(url: context.viewState.userProfile.avatarURL,
                                   name: context.viewState.userProfile.displayName ?? context.viewState.userProfile.id,
-                                  mediaProvider: context.mediaProvider, width: 64, height: 64)
+                                  mediaProvider: context.mediaProvider, width: 56, height: 56)
                 VStack(alignment: .leading, spacing: Spacing.s4) {
                     Text(context.viewState.userProfile.displayName ?? context.viewState.userProfile.id)
-                        .font(.select.bodyEmphasis)
+                        .font(.select.titleSection)
                         .foregroundStyle(.select.textPrimary)
                     Text(profileDetails)
                         .font(.select.bodySecondary)
@@ -116,23 +121,9 @@ struct SelectSettingsScreen: View {
         }
     }
     
-    private func row(_ title: String, icon: SelectIcon, detail: String? = nil, identifier: String? = nil, action: @escaping () -> Void) -> some View {
-        SelectListRow(title: title, icon: icon, accessory: detail.map { .detail($0) } ?? .chevron, action: action)
+    private func row(_ title: String, icon: SelectIcon, tint: SelectTint, detail: String? = nil, identifier: String? = nil, action: @escaping () -> Void) -> some View {
+        SelectListRow(title: title, icon: icon, tint: tint, accessory: detail.map { .detail($0) } ?? .chevron, action: action)
             .accessibilityIdentifier(identifier ?? "")
-    }
-    
-    /// «Выйти», «Удалить аккаунт»: each in its own card, centred.
-    private func dangerRow(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.select.bodyMedium)
-                .foregroundStyle(.select.danger)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .selectCard()
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
     }
 }
 

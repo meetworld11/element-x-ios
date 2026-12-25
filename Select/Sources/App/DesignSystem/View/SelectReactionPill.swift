@@ -23,13 +23,11 @@ struct SelectReactionPill: View {
                     .font(.select.bodySecondaryEmphasis)
                     .foregroundStyle(isSelected ? .select.accent : .select.textPrimary)
             }
-            .padding(.horizontal, Spacing.s14)
-            .frame(minHeight: 44)
-            .background(isSelected ? Color.select.bubbleOwn : Color.select.bubbleIncoming, in: Capsule(style: .circular))
-            .overlay {
-                Capsule(style: .circular)
-                    .strokeBorder(isSelected ? Color.select.accent : Color.select.borderDivider, lineWidth: 1)
-            }
+            .padding(.horizontal, Spacing.s10)
+            .frame(minHeight: 32)
+            .background(isSelected ? Color.select.accentSubtle : .clear, in: Capsule(style: .circular))
+            .background(.select.bubbleIncoming, in: Capsule(style: .circular))
+            .contentShape(Rectangle().inset(by: -Spacing.s6))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

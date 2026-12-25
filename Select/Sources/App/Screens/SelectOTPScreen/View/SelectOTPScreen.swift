@@ -6,78 +6,107 @@
 
 import SwiftUI
 
-/// The WhatsApp code (Figma «Ввод кода», 1:36).
+/// The WhatsApp code at sign-in.
 struct SelectOTPScreen: View {
     @Bindable var context: SelectOTPScreenViewModel.Context
     let onBack: () -> Void
+    
+    var body: some View {
+        SelectCodeEntry(title: SL10n.screenSelectOtpTitle,
+                        message: message,
+                        code: $context.code,
+                        errorMessage: context.viewState.error?.message,
+                        isVerifying: context.viewState.isVerifying,
+                        resendCountdown: context.viewState.resendCountdown > 0 ? context.viewState.resendCountdownString : nil,
+                        fieldIdentifier: SelectA11yIdentifiers.otpCodeField,
+                        errorIdentifier: SelectA11yIdentifiers.otpError) {
+            context.send(viewAction: .resend)
+        }
+        .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
+        .safeAreaInset(edge: .top, spacing: 0) { backButton }
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        // Turns the back swipe off too.
+        .navigationBarBackButtonHidden(context.viewState.isVerifying)
+        .alert(item: $context.alertInfo)
+    }
+    
+    private var backButton: some View {
+        Button(action: onBack) {
+            SelectIconView(.caretLeft)
+                .foregroundStyle(.select.accent)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+                .selectGlass(in: Circle(), isInteractive: true)
+                // As tall as the bar, whatever the text size.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
+        .buttonStyle(.plain)
+        // The check goes on without the screen, and its result would be lost.
+        .disabled(context.viewState.isVerifying)
+        .accessibilityLabel(SL10n.a11yBack)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.bottom, Spacing.s8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    private var message: AttributedString {
+        let phone = context.viewState.phoneDisplayString.selectNonBreaking
+        var text = AttributedString(SL10n.screenSelectOtpMessage(phone))
+        if let range = text.range(of: phone) {
+            text[range].foregroundColor = .select.textPrimary
+        }
+        return text
+    }
+}
+
+/// A screen with a WhatsApp code to type: at sign-in and before the dangerous actions.
+struct SelectCodeEntry: View {
     @FocusState private var isCodeFocused: Bool
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var isAboveHomeIndicator = true
+    
+    let title: String
+    let message: AttributedString
+    @Binding var code: String
+    let errorMessage: String?
+    let isVerifying: Bool
+    /// The time before another code may be requested; `nil` shows the button that sends it.
+    let resendCountdown: String?
+    let fieldIdentifier: String
+    let errorIdentifier: String
+    let onResend: () -> Void
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Button(action: onBack) {
-                    SelectIconView(.caretLeft, size: 24)
-                        .foregroundStyle(.select.accent)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: Spacing.s24) {
+                VStack(alignment: .leading, spacing: Spacing.s8) {
+                    Text(title)
+                        .font(.select.titleLarge)
+                        .foregroundStyle(.select.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(message)
+                        .font(.select.body)
+                        .foregroundStyle(.select.textSecondary)
                 }
-                .buttonStyle(.plain)
-                // The check goes on without the screen, and its result would be lost.
-                .disabled(context.viewState.isVerifying)
-                .accessibilityLabel(SL10n.a11yBack)
-                .padding(.leading, -Spacing.s8)
-                .padding(.bottom, Spacing.s16)
-                
-                VStack(alignment: .leading, spacing: Spacing.s24) {
-                    header
-                    Button {
-                        openURL("whatsapp://")
-                    } label: {
-                        Label {
-                            Text(SL10n.actionSelectOpenWhatsapp)
-                        } icon: {
-                            SelectIconView(.whatsappLogo, size: 20)
-                                .foregroundStyle(.select.accent)
-                        }
-                    }
-                    .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
-                    
+                VStack(alignment: .leading, spacing: Spacing.s14) {
                     codeField
-                        // Closer at accessibility sizes, so that the error stays on the first screen.
-                        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : Spacing.s16)
                     resend
-                        .padding(.top, Spacing.s8)
                 }
-                
-                // At accessibility sizes the help would take half the screen, so it scrolls with the content.
+                // Pinned, the button would cover the code at accessibility sizes.
                 if dynamicTypeSize.isAccessibilitySize {
-                    help
-                        .padding(.top, Spacing.s24)
+                    openWhatsAppButton
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Spacing.s24)
             .padding(.bottom, Spacing.s24)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                help
-                    .padding(.horizontal, Spacing.s24)
-                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
-            }
-        }
-        .selectReadHomeIndicator($isAboveHomeIndicator)
+        .selectBottomBar(isPresented: !dynamicTypeSize.isAccessibilitySize, background: .select.bgScreen) { openWhatsAppButton }
         .background(Color.select.bgScreen)
-        .toolbarVisibility(.hidden, for: .navigationBar)
-        // Turns the back swipe off too.
-        .navigationBarBackButtonHidden(context.viewState.isVerifying)
-        .alert(item: $context.alertInfo)
         .onAppear { isCodeFocused = true }
-        .onChange(of: context.viewState.isVerifying) { _, isVerifying in
+        .onChange(of: isVerifying) { _, isVerifying in
             // The field is disabled while the code is checked; a wrong code is typed again right away.
             if !isVerifying {
                 isCodeFocused = true
@@ -85,85 +114,60 @@ struct SelectOTPScreen: View {
         }
     }
     
-    private var help: some View {
-        Text(SL10n.screenSelectOtpHelp)
-            .font(.select.caption)
-            .foregroundStyle(.select.textSecondary)
-            .padding(Spacing.s16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-    }
-    
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            Text(SL10n.screenSelectOtpTitle)
-                .font(.select.titleLarge)
-                .foregroundStyle(.select.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .font(.select.body)
-                .foregroundStyle(.select.textSecondary)
-        }
-    }
-    
-    private var subtitle: AttributedString {
-        let phone = context.viewState.phoneDisplayString
-        var text = AttributedString(SL10n.screenSelectOtpMessage(phone))
-        if let range = text.range(of: phone) {
-            text[range].foregroundColor = .select.textPrimary
-        }
-        return text
-    }
-    
+    @ViewBuilder
     private var codeField: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            SelectCodeField(code: $context.code,
-                            hasError: context.viewState.error != nil,
-                            isFocused: $isCodeFocused,
-                            accessibilityLabel: SL10n.screenSelectOtpCodeA11y,
-                            accessibilityIdentifier: SelectA11yIdentifiers.otpCodeField)
-                .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
-                .disabled(context.viewState.isVerifying)
-                .selectKeepsKeyboard()
-            
-            if let error = context.viewState.error {
-                Text(error.message)
-                    .font(.select.bodySecondaryMedium)
-                    .foregroundStyle(.select.danger)
-                    .accessibilityIdentifier(SelectA11yIdentifiers.otpError)
-            }
+        SelectCodeField(code: $code,
+                        hasError: errorMessage != nil,
+                        isFocused: $isCodeFocused,
+                        accessibilityLabel: SL10n.screenSelectOtpCodeA11y,
+                        accessibilityIdentifier: fieldIdentifier)
+            .disabled(isVerifying)
+            .selectKeepsKeyboard()
+            .selectAnnouncesError(errorMessage)
+        
+        if let errorMessage {
+            Text(errorMessage)
+                .font(.select.bodySecondaryMedium)
+                .foregroundStyle(.select.danger)
+                .accessibilityIdentifier(errorIdentifier)
         }
-        .selectAnnouncesError(context.viewState.error?.message)
     }
     
     @ViewBuilder
     private var resend: some View {
-        if context.viewState.resendCountdown > 0 {
-            Text(SL10n.screenSelectOtpResendIn(context.viewState.resendCountdownString))
+        if let resendCountdown {
+            Text(SL10n.screenSelectOtpResendIn(resendCountdown))
                 .font(.select.bodySecondary)
                 .foregroundStyle(.select.textSecondary)
                 .accessibilityIdentifier(SelectA11yIdentifiers.otpResendCountdown)
         } else {
-            SelectResendCodeButton { context.send(viewAction: .resend) }
-                .accessibilityIdentifier(SelectA11yIdentifiers.otpResend)
+            Button(action: onResend) {
+                Text(SL10n.actionSelectResendCode)
+                    .font(.select.bodySecondaryEmphasis)
+                    .foregroundStyle(.select.accent)
+                    .multilineTextAlignment(.leading)
+                    // 44 pt to tap without a taller line.
+                    .contentShape(Rectangle().inset(by: -Spacing.s12))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(SelectA11yIdentifiers.otpResend)
         }
+    }
+    
+    private var openWhatsAppButton: some View {
+        Button {
+            openURL("whatsapp://")
+        } label: {
+            Label { Text(SL10n.actionSelectOpenWhatsapp) } icon: { SelectIconView(.whatsappLogo, size: 20) }
+        }
+        .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
     }
 }
 
-/// Takes the place of the countdown to the next code, so nothing around moves.
-struct SelectResendCodeButton: View {
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Text(SL10n.actionSelectResendCode)
-                .font(.select.bodySecondaryMedium)
-                .foregroundStyle(.select.accent)
-                .multilineTextAlignment(.leading)
-                // 44 pt to tap without a taller line.
-                .contentShape(Rectangle().inset(by: -Spacing.s12))
-        }
-        .buttonStyle(.plain)
+extension String {
+    /// The same text on one line, for a phone number inside a sentence.
+    var selectNonBreaking: String {
+        replacing(" ", with: "\u{00A0}").replacing("-", with: "\u{2011}")
     }
 }
 

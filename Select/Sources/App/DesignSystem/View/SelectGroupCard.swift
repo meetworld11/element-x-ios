@@ -6,8 +6,8 @@
 
 import SwiftUI
 
-/// A group in the catalogue (Figma «Каталог групп», 1:932): cover, title, description, type with the member count
-/// and below them, on the right, the button for the user's status.
+/// A group in the catalogue: the cover, the title, the description, the type with the member count
+/// and on the right of it the button or the state of the user's request, with a divider below.
 struct SelectGroupCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
@@ -40,12 +40,14 @@ struct SelectGroupCard: View {
         // At accessibility sizes the cover would leave no room for the text beside it.
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-        VStack(alignment: .trailing, spacing: Spacing.s12) {
-            Button(action: onOpen) {
-                layout {
-                    SelectRemoteImage(url: coverURL, name: title, mediaProvider: mediaProvider, width: 88, height: 104, cornerRadius: Radius.card)
-                    
-                    VStack(alignment: .leading, spacing: Spacing.s8) {
+        layout {
+            SelectRemoteImage(url: coverURL, name: title, mediaProvider: mediaProvider, width: 76, height: 76, isGroup: true)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .onTapGesture(perform: onOpen)
+            
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                Button(action: onOpen) {
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
                         Text(title)
                             .font(.select.bodyEmphasis)
                             .foregroundStyle(.select.textPrimary)
@@ -56,40 +58,59 @@ struct SelectGroupCard: View {
                                 .foregroundStyle(.select.textSecondary)
                                 .lineLimit(isStacked ? nil : 2)
                         }
-                        Text(details)
-                            .font(.select.caption)
-                            .foregroundStyle(.select.textSecondary)
                     }
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .multilineTextAlignment(.leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityHint(details)
+                
+                let footer = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
+                footer {
+                    Text(details)
+                        .font(.select.caption)
+                        .foregroundStyle(.select.textSecondary)
+                        .accessibilityHidden(true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    statusButton
+                        .fixedSize(horizontal: !isStacked, vertical: false)
+                }
+                .frame(minHeight: 44)
             }
-            .buttonStyle(.plain)
-            
-            statusButton
+            .padding(.bottom, Spacing.s8)
+            .overlay(alignment: .bottom) { SelectDivider() }
         }
-        .padding(Spacing.s12)
-        .selectCard()
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, Spacing.s16)
+        .padding(.trailing, isStacked ? Spacing.s16 : 0)
+        .padding(.top, Spacing.s12)
     }
     
     @ViewBuilder
     private var statusButton: some View {
-        if status == .rejected {
+        switch status {
+        case .requested:
+            state(icon: .clock, color: .select.textSecondary)
+        case .rejected:
             // Not a button: asking again is for the group's screen, which says when that is possible.
-            SelectButtonBody(label: Text(buttonTitle).foregroundStyle(.select.danger), kind: .secondary, size: .compact, isPressed: false, isLoading: false)
-                .allowsHitTesting(false)
-        } else {
+            state(icon: .x, color: .select.danger)
+        case .join, .open, .request:
             Button(buttonTitle, action: action)
-                .buttonStyle(.select(isProminent ? .primary : .secondary, size: .compact))
+                .buttonStyle(.select(.secondary, size: .capsule))
+                .padding(.trailing, Spacing.s16)
         }
     }
     
-    private var isProminent: Bool {
-        switch status {
-        case .join, .open, .request: true
-        case .requested, .rejected: false
+    private func state(icon: SelectIcon, color: Color) -> some View {
+        HStack(spacing: Spacing.s4) {
+            SelectIconView(icon, size: 16, relativeTo: .footnote)
+            Text(buttonTitle)
+                .font(.select.captionEmphasis)
         }
+        .foregroundStyle(color)
+        .padding(.trailing, Spacing.s16)
+        .accessibilityElement(children: .combine)
     }
     
     private var buttonTitle: String {
@@ -107,7 +128,7 @@ struct SelectGroupCard: View {
 
 struct SelectGroupCard_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
-        VStack(spacing: Spacing.s12) {
+        VStack(spacing: 0) {
             ForEach(SelectGroupCard.Status.allCases, id: \.self) { status in
                 SelectGroupCard(title: "Москва — книжный клуб",
                                 description: "Обсуждаем книги и встречаемся раз в месяц",
@@ -115,7 +136,6 @@ struct SelectGroupCard_Previews: PreviewProvider, TestablePreview {
                                 status: status)
             }
         }
-        .padding(Spacing.s16)
         .background(Color.select.bgScreen)
         .previewLayout(.sizeThatFits)
     }

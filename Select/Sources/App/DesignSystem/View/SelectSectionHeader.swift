@@ -19,7 +19,7 @@ struct SelectSectionHeader: View {
     let title: String
     var style = Style.caption
     /// Zero in a list without cards (Figma 1:5060, 1:2916).
-    var leadingPadding: CGFloat = Spacing.s4
+    var leadingPadding: CGFloat = Spacing.s16
     
     var body: some View {
         Text(title)
@@ -32,7 +32,7 @@ struct SelectSectionHeader: View {
     
     private var font: Font {
         switch style {
-        case .caption: .select.captionMedium
+        case .caption: .select.bodySecondaryEmphasis
         case .captionEmphasis: .select.captionEmphasis
         case .title: .select.bodyEmphasis
         }

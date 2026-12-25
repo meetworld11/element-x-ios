@@ -25,6 +25,10 @@ struct SelectBottomSheet<Content: View>: View {
     var messageTopPadding: CGFloat = 0
     /// 16 pt in the sheets of cities and of a group's management (Figma 1:4559, 1:4220, 1:5209).
     var horizontalPadding: CGFloat = Spacing.s20
+    /// A form on `bg/grouped`: a small centred title between `cancel` and `confirm`, as in the system sheets. Give `selectSheet` the same background.
+    var isForm = false
+    var cancel: (() -> Void)?
+    var confirm: SelectSheetBar.Action?
     @ViewBuilder let content: Content
     
     private var isHeaderCentered: Bool {
@@ -38,33 +42,113 @@ struct SelectBottomSheet<Content: View>: View {
                 .frame(width: 40, height: 6)
                 .accessibilityHidden(true)
             
-            VStack(alignment: isHeaderCentered ? .center : .leading, spacing: Spacing.s8) {
-                if let icon {
-                    SelectIconBackdrop(icon, size: 56, color: .select.danger, fill: .select.danger.opacity(0.1))
-                        .padding(.bottom, Spacing.s4)
-                }
-                Text(title)
-                    .font(titleFont)
-                    .foregroundStyle(.select.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+            if isForm {
+                SelectSheetBar(title: title, cancel: cancel, confirm: confirm)
                 if let message {
                     Text(message)
-                        .font(messageFont)
-                        .lineSpacing(Spacing.s2)
+                        .font(.select.bodySecondary)
                         .foregroundStyle(.select.textSecondary)
-                        .padding(.top, messageTopPadding)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Spacing.s16)
                 }
+            } else {
+                header
             }
-            .multilineTextAlignment(isHeaderCentered ? .center : .leading)
-            .frame(maxWidth: .infinity, alignment: isHeaderCentered ? .center : .leading)
             
             content
         }
-        .padding(.horizontal, horizontalPadding)
+        .padding(.horizontal, isForm ? Spacing.s16 : horizontalPadding)
         .padding(.top, Spacing.s8)
         .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
-        .background(.select.bgCard,
+        .background(isForm ? Color.select.bgGrouped : .select.bgCard,
                     in: UnevenRoundedRectangle(cornerRadii: .init(topLeading: Radius.sheet, topTrailing: Radius.sheet), style: .continuous))
+    }
+    
+    private var header: some View {
+        VStack(alignment: isHeaderCentered ? .center : .leading, spacing: Spacing.s8) {
+            if let icon {
+                SelectIconBackdrop(icon, size: 56, color: .select.danger, fill: .select.danger.opacity(0.1))
+                    .padding(.bottom, Spacing.s4)
+            }
+            Text(title)
+                .font(titleFont)
+                .foregroundStyle(.select.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if let message {
+                Text(message)
+                    .font(messageFont)
+                    .lineSpacing(Spacing.s2)
+                    .foregroundStyle(.select.textSecondary)
+                    .padding(.top, messageTopPadding)
+            }
+        }
+        .multilineTextAlignment(isHeaderCentered ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: isHeaderCentered ? .center : .leading)
+    }
+}
+
+/// The header of a form in a sheet: «Отмена», the title in the middle and the button that applies the form.
+struct SelectSheetBar: View {
+    struct Action {
+        let title: String
+        var isEnabled = true
+        var accessibilityIdentifier = ""
+        let perform: () -> Void
+    }
+    
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let title: String
+    var cancel: (() -> Void)?
+    var confirm: Action?
+    
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.s16) {
+                HStack(spacing: 0) {
+                    cancelButton
+                    Spacer(minLength: Spacing.s8)
+                    confirmButton
+                }
+                titleView
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ZStack {
+                titleView
+                    // Clear of the buttons.
+                    .containerRelativeFrame(.horizontal) { width, _ in width * 0.52 }
+                HStack(spacing: 0) {
+                    cancelButton
+                    Spacer(minLength: 0)
+                    confirmButton
+                }
+            }
+            .frame(minHeight: 28)
+        }
+    }
+    
+    private var titleView: some View {
+        Text(title)
+            .font(.select.bodyEmphasis)
+            .foregroundStyle(.select.textPrimary)
+            .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
+    }
+    
+    @ViewBuilder
+    private var cancelButton: some View {
+        if let cancel {
+            SelectHeaderButton(title: SL10n.actionSelectCancel, action: cancel)
+        }
+    }
+    
+    @ViewBuilder
+    private var confirmButton: some View {
+        if let confirm {
+            SelectHeaderButton(title: confirm.title, font: .select.bodyEmphasis, action: confirm.perform)
+                .disabled(!confirm.isEnabled)
+                .accessibilityIdentifier(confirm.accessibilityIdentifier)
+        }
     }
 }
 
@@ -120,6 +204,16 @@ struct SelectBottomSheet_Previews: PreviewProvider, TestablePreview {
         }
         .previewLayout(.sizeThatFits)
         .previewDisplayName("Warning")
+        
+        OnScrim {
+            let add = SelectSheetBar.Action(title: "Добавить", isEnabled: false) { }
+            SelectBottomSheet(title: "Новый город", isForm: true, cancel: add.perform, confirm: add) {
+                SelectListRow(title: "Показывать в каталоге", accessory: .toggle(.constant(true)))
+                    .selectCard()
+            }
+        }
+        .previewLayout(.sizeThatFits)
+        .previewDisplayName("Form")
     }
     
     private struct OnScrim<Sheet: View>: View {

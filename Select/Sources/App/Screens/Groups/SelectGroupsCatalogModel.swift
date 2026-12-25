@@ -105,9 +105,9 @@ extension SelectGroupSummary {
         }
     }
     
-    /// «Открытая · 1 548 участников».
+    /// «Открытая · 1 548».
     var cardDetails: String {
         let kindTitle = kind == .open ? SL10n.screenSelectGroupKindOpen : SL10n.screenSelectGroupKindClosed
-        return "\(kindTitle) · \(SL10n.screenSelectGroupMembers(memberCount))"
+        return "\(kindTitle) · \(memberCount.formatted())"
     }
 }

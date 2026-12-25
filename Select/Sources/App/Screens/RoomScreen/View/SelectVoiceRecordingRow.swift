@@ -15,20 +15,14 @@ struct SelectVoiceRecordingRow: View {
     
     var body: some View {
         HStack(spacing: Spacing.s10) {
-            Circle()
-                .fill(.select.danger)
-                .frame(width: 10, height: 10)
             Text(Duration.seconds(recorderState.duration).formatted(.time(pattern: .minuteSecond)))
-                .font(.select.bodySecondaryMedium)
+                .font(.select.bodySecondaryEmphasis)
                 .monospacedDigit()
-                .foregroundStyle(.select.textPrimary)
+                .foregroundStyle(.select.danger)
                 .fixedSize()
             WaveformLiveCanvas(samples: recorderState.waveformSamples, configuration: waveformConfiguration)
                 .frame(height: waveformHeight)
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s10)
-        .background(.select.bgInput, in: Capsule(style: .circular))
     }
     
     private var waveformConfiguration: Waveform.Configuration {

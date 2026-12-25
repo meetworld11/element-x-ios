@@ -51,13 +51,13 @@ struct SelectCodeField: View {
         } else if isFocused.wrappedValue, index == characters.count {
             .select.accent
         } else {
-            .select.borderDivider
+            .clear
         }
         return Text(index < characters.count ? String(characters[index]) : "")
             .font(.select.titleSection)
-            .foregroundStyle(.select.textPrimary)
+            .foregroundStyle(hasError ? .select.danger : .select.textPrimary)
             .frame(width: 50)
-            .frame(minHeight: 50)
+            .frame(minHeight: 58)
             .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous)

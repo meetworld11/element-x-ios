@@ -12,6 +12,8 @@ struct SelectListRow: View {
         case `default`
         /// Sign out, block, reset.
         case danger
+        /// Adding something, undoing a block.
+        case accent
     }
     
     enum Accessory {
@@ -22,14 +24,18 @@ struct SelectListRow: View {
         case detail(String)
         case toggle(Binding<Bool>)
         case radio(isSelected: Bool)
-        /// One of several options (Figma «Пользователи: фильтры» 1:3906).
-        case checkbox(isChecked: Bool)
     }
     
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     let title: String
     var icon: SelectIcon?
+    /// The colour of the icon's tile.
+    var tint = SelectTint.green
+    /// The second line, e.g. the value of a long field or what an option means.
+    var subtitle: String?
+    /// An error of the row's value.
+    var isSubtitleDanger = false
     var style: Style = .default
     var accessory: Accessory = .none
     /// 48 pt for the options of a sheet or a setting (Figma 1:880, 1:1655), 56 pt in «Управление» (1:1225).
@@ -41,7 +47,7 @@ struct SelectListRow: View {
         case .toggle(let isOn):
             Toggle(isOn: isOn) { titleView }
                 .toggleStyle(.selectSwitch)
-                .modifier(RowChrome(icon: icon, iconColor: iconColor, minHeight: minHeight))
+                .modifier(RowChrome(icon: icon, tint: tint, minHeight: minHeight))
         default:
             if let action {
                 Button(action: action) { content }
@@ -66,7 +72,7 @@ struct SelectListRow: View {
                     .layoutPriority(1)
             }
         }
-        .modifier(RowChrome(icon: icon, iconColor: iconColor, minHeight: minHeight))
+        .modifier(RowChrome(icon: icon, tint: tint, minHeight: minHeight))
     }
     
     /// The title and the value side by side, one under another at the accessibility text sizes.
@@ -94,9 +100,25 @@ struct SelectListRow: View {
     }
     
     private var titleView: some View {
-        Text(title)
-            .font(.select.body)
-            .foregroundStyle(style == .danger ? .select.danger : .select.textPrimary)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(style == .accent ? .select.bodyEmphasis : .select.body)
+                .foregroundStyle(titleColor)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.select.caption)
+                    .foregroundStyle(isSubtitleDanger ? .select.danger : .select.textSecondary)
+            }
+        }
+        .multilineTextAlignment(.leading)
+    }
+    
+    private var titleColor: Color {
+        switch style {
+        case .default: .select.textPrimary
+        case .danger: .select.danger
+        case .accent: .select.accent
+        }
     }
     
     @ViewBuilder
@@ -108,8 +130,6 @@ struct SelectListRow: View {
             chevron
         case .radio(let isSelected):
             SelectRadioMark(isSelected: isSelected)
-        case .checkbox(let isChecked):
-            SelectCheckmark(isChecked: isChecked)
         }
     }
     
@@ -118,13 +138,9 @@ struct SelectListRow: View {
             .foregroundStyle(.select.textSecondary)
     }
     
-    private var iconColor: Color {
-        style == .danger ? .select.danger : .select.accent
-    }
-    
     private var isSelected: Bool {
         switch accessory {
-        case .radio(true), .checkbox(true): true
+        case .radio(true): true
         default: false
         }
     }
@@ -133,25 +149,24 @@ struct SelectListRow: View {
 /// The icon, paddings, height, background and divider shared by every row kind.
 private struct RowChrome: ViewModifier {
     let icon: SelectIcon?
-    let iconColor: Color
+    let tint: SelectTint
     let minHeight: CGFloat
+    /// Up to the text after the tile.
+    @ScaledMetric(relativeTo: .largeTitle) private var tileSize: CGFloat = 30
     
     func body(content: Content) -> some View {
         HStack(spacing: Spacing.s12) {
             if let icon {
-                SelectIconView(icon)
-                    .foregroundStyle(iconColor)
+                SelectIconTile(icon, tint: tint)
             }
             content
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s8)
         .frame(minHeight: minHeight)
-        .background(Color.select.bgCard)
         .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(.select.borderDivider)
-                .frame(height: 1)
+            SelectDivider()
+                .padding(.leading, icon == nil ? Spacing.s16 : Spacing.s16 + tileSize + Spacing.s12)
         }
         .contentShape(Rectangle())
     }
@@ -170,14 +185,14 @@ struct SelectListRow_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         VStack(spacing: 0) {
             SelectListRow(title: "Уведомления", icon: .bell)
-            SelectListRow(title: "Выйти", icon: .bell, style: .danger) { }
+            SelectListRow(title: "Выйти", icon: .bell, tint: .grey, style: .danger) { }
+            SelectListRow(title: "Разблокировать", style: .accent) { }
+            SelectListRow(title: "Город", icon: .bell, tint: .orange, subtitle: "Не загрузился", isSubtitleDanger: true)
             SelectListRow(title: "Уведомления", icon: .bell, accessory: .chevron) { }
             SelectListRow(title: "Безопасность", icon: .bell, accessory: .detail("Ключ, устройства")) { }
             SelectListRow(title: "Уведомления", icon: .bell, accessory: .toggle(.constant(true)))
             SelectListRow(title: "Все", icon: .bell, accessory: .radio(isSelected: true)) { }
             SelectListRow(title: "Никто", accessory: .radio(isSelected: false), minHeight: 48) { }
-            SelectListRow(title: "Модель", accessory: .checkbox(isChecked: true), minHeight: 48) { }
-            SelectListRow(title: "Менеджер", accessory: .checkbox(isChecked: false), minHeight: 48) { }
             SelectListRow(title: "Жалобы", icon: .flag, accessory: .detail("3"), minHeight: 56) { }
         }
         .padding(.vertical, Spacing.s16)

@@ -10,7 +10,7 @@ import Observation
 /// What a complaint is about: a message with its room, or a user from their profile.
 struct SelectReportTarget: Identifiable, Equatable {
     let targetUserID: String
-    /// For the title; without it the sheet says «пользователь».
+    /// For the text; without it the sheet says «пользователь».
     var name: String?
     var roomID: String?
     var eventID: String?

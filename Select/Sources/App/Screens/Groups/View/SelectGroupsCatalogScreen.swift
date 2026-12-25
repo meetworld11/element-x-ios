@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// The root of the «Группы» tab (Figma «Каталог групп»): the city chip, the search and the group cards.
+/// The root of the «Группы» tab: the search, the cities and the groups.
 ///
 /// A card opens its group's room: the upstream flow shows the group before joining (our `JoinRoomScreen`)
 /// or the chat. «Вступить» on an open group's card joins on the way. The user's requests are in the settings.
@@ -22,12 +22,10 @@ struct SelectGroupsCatalogScreen: View {
         VStack(spacing: 0) {
             header
             ScrollView {
-                LazyVStack(spacing: Spacing.s12) {
+                LazyVStack(spacing: 0) {
                     filters
-                        .padding(.bottom, Spacing.s4)
                     content
                 }
-                .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s16)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -38,7 +36,7 @@ struct SelectGroupsCatalogScreen: View {
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .navigationBar)
-        .selectSheet(isPresented: $isPickingCity, height: SelectCityPickerSheet.height, background: .select.bgScreen) {
+        .selectSheet(isPresented: $isPickingCity, height: SelectCityPickerSheet.height, background: .select.bgGrouped) {
             SelectCityPickerSheet(model: cities)
         }
         .task(id: TaskID(cityID: cities.filterCityID, isReady: cities.isFilterReady, query: catalog.query)) {
@@ -68,32 +66,19 @@ struct SelectGroupsCatalogScreen: View {
     private var header: some View {
         if let onCreateGroup {
             SelectNavigationBar(style: .title(SL10n.screenSelectTabGroups,
-                                              action: .init(icon: .plusCircle, label: SL10n.actionSelectCreateGroup, perform: onCreateGroup)))
-                .accessibilityIdentifier(SelectA11yIdentifiers.createGroup)
+                                              action: .init(icon: .plus, label: SL10n.actionSelectCreateGroup,
+                                                            accessibilityIdentifier: SelectA11yIdentifiers.createGroup, perform: onCreateGroup)))
         } else {
             SelectNavigationBar(style: .title(SL10n.screenSelectTabGroups, action: nil))
         }
     }
     
     private var filters: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            Button { isPickingCity = true } label: {
-                HStack(spacing: Spacing.s6) {
-                    Text(cities.selectedCityName)
-                        .font(.select.bodySecondaryEmphasis)
-                    SelectIconView(.caretDown, size: 16)
-                }
-                .foregroundStyle(.select.textPrimary)
-                .padding(.horizontal, Spacing.s12)
-                .frame(minHeight: 40)
-                .background(.select.bgSecondary, in: Capsule(style: .circular))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(SelectA11yIdentifiers.cityChip)
-            
+        VStack(spacing: Spacing.s6) {
             SelectSearchField(prompt: SL10n.screenSelectGroupsSearch, text: $catalog.query)
+                .padding(.horizontal, Spacing.s16)
+            SelectCityChips(cities: cities, moreIdentifier: SelectA11yIdentifiers.cityChip) { isPickingCity = true }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     @ViewBuilder
@@ -104,10 +89,12 @@ struct SelectGroupsCatalogScreen: View {
                 .padding(.top, Spacing.s32)
         case .failed:
             SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage)
+                .padding(.horizontal, Spacing.s16)
                 .selectCenteredInScreen()
         default:
             if catalog.groups.isEmpty {
                 emptyState
+                    .padding(.horizontal, Spacing.s16)
                     .selectCenteredInScreen()
             } else {
                 ForEach(catalog.groups, id: \.groupID) { group in
@@ -134,7 +121,7 @@ struct SelectGroupsCatalogScreen: View {
         if !catalog.query.isEmpty {
             SelectEmptyState(icon: .magnifyingGlass, title: SL10n.screenSelectGroupsNotFoundTitle, message: SL10n.screenSelectGroupsNotFoundMessage, tone: .neutral)
         } else if cities.filterCityID != nil {
-            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyCityTitle, titleFont: .select.bodyEmphasis)
+            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyCityTitle, message: SL10n.screenSelectGroupsEmptyCityMessage)
         } else {
             SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectGroupsEmptyTitle, message: SL10n.screenSelectGroupsEmptyMessage)
         }
@@ -154,7 +141,6 @@ struct SelectGroupsCatalogScreen: View {
 struct SelectGroupsCatalogScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         screen(groups: SelectGroupFixtures.figmaCatalogue)
-            .previewLayout(.fixed(width: 402, height: 1306))
             .previewDisplayName("Groups")
         screen(groups: [])
             .previewDisplayName("Empty city")

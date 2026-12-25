@@ -40,10 +40,14 @@ struct SelectReauthCodeScreenViewState: BindableState {
     }
     
     var message: String {
-        let phone = phoneDisplayString ?? SL10n.screenSelectReauthYourNumber
-        return switch purpose {
-        case .resetKeys: SL10n.screenSelectReauthResetKeysMessage(phone)
-        case .deleteAccount: SL10n.screenSelectReauthDeleteAccountMessage(phone)
+        SL10n.screenSelectReauthMessage(phoneDisplayString?.selectNonBreaking ?? SL10n.screenSelectReauthYourNumber)
+    }
+    
+    /// What the action destroys.
+    var warning: String {
+        switch purpose {
+        case .resetKeys: SL10n.screenSelectReauthResetKeysWarning
+        case .deleteAccount: SL10n.screenSelectReauthDeleteAccountWarning
         }
     }
     

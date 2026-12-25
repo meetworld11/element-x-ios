@@ -6,16 +6,15 @@
 
 import SwiftUI
 
-/// «Кто вы?» (Figma 1:2270): Модель, Менеджер or Админ.
+/// «Кто вы?»: Модель, Менеджер or Админ.
 struct SelectRoleScreen: View {
     @Bindable var context: SelectRoleScreenViewModel.Context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var isAboveHomeIndicator = true
     
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s12) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s12) {
+                VStack(alignment: .leading, spacing: Spacing.s8) {
                     Text(SL10n.screenSelectRoleTitle)
                         .font(.select.titleLarge)
                         .foregroundStyle(.select.textPrimary)
@@ -23,32 +22,28 @@ struct SelectRoleScreen: View {
                     Text(SL10n.screenSelectRoleMessage)
                         .font(.select.body)
                         .foregroundStyle(.select.textSecondary)
-                        .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? Spacing.s8 : Spacing.s20)
-                    
-                    ForEach(SelectSelfAssignedRole.allCases, id: \.self) { role in
-                        SelectRoleCard(role: role, isSelected: context.role == role) {
-                            context.role = role
-                        }
-                    }
-                    
-                    // Pinned, the button would cover the roles at accessibility sizes.
-                    if dynamicTypeSize.isAccessibilitySize {
-                        continueButton
-                            .padding(.top, Spacing.s12)
+                }
+                .padding(.horizontal, Spacing.s8)
+                .padding(.bottom, Spacing.s8)
+                
+                ForEach(SelectSelfAssignedRole.allCases, id: \.self) { role in
+                    SelectRoleCard(role: role, isSelected: context.role == role) {
+                        context.role = role
                     }
                 }
-                .padding(.horizontal, Spacing.s20)
-                .padding(.bottom, Spacing.s16)
+                
+                // Pinned, the button would cover the roles at accessibility sizes.
+                if dynamicTypeSize.isAccessibilitySize {
+                    continueButton
+                        .padding(.top, Spacing.s12)
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            
-            if !dynamicTypeSize.isAccessibilitySize {
-                continueButton
-                    .padding(.horizontal, Spacing.s20)
-                    .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s16)
-            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.top, Spacing.s8)
+            .padding(.bottom, Spacing.s16)
         }
-        .selectReadHomeIndicator($isAboveHomeIndicator)
+        .scrollBounceBehavior(.basedOnSize)
+        .selectBottomBar(isPresented: !dynamicTypeSize.isAccessibilitySize, background: .select.bgScreen) { continueButton }
         .background(Color.select.bgScreen)
         .navigationBarBackButtonHidden()
         .toolbarVisibility(.hidden, for: .navigationBar)
@@ -80,22 +75,26 @@ private struct SelectRoleCard: View {
                         HStack(spacing: 0) {
                             icon
                             Spacer()
-                            SelectCheckmark(isChecked: isSelected)
+                            SelectRadioMark(isSelected: isSelected)
                         }
                         texts
                     }
                 } else {
-                    HStack(spacing: Spacing.s16) {
+                    HStack(spacing: Spacing.s14) {
                         icon
                         texts
-                        SelectCheckmark(isChecked: isSelected)
+                        SelectRadioMark(isSelected: isSelected)
                     }
                 }
             }
             .padding(Spacing.s16)
-            // Half of `accent/subtle`, so that the circle of the icon stays visible.
-            .background(isSelected ? Color.select.accent.opacity(0.05) : .clear)
-            .selectCard(border: isSelected ? Color.select.accent : .select.borderDivider, lineWidth: 2)
+            .selectCard(fill: isSelected ? .select.accentSubtle : .select.bgGrouped)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                        .strokeBorder(.select.accent, lineWidth: 2)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -105,7 +104,7 @@ private struct SelectRoleCard: View {
     }
     
     private var icon: some View {
-        SelectIconBackdrop(role.icon, size: 48, fill: .select.bgSecondary)
+        SelectIconTile(role.icon, tint: role.tint, size: 48)
     }
     
     private var texts: some View {

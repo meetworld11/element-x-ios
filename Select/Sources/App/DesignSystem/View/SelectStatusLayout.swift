@@ -69,11 +69,11 @@ struct SelectStatusLayout<Details: View, Buttons: View>: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
-                    SelectIconBackdrop(icon, size: 112, color: toneColor, fill: toneFill)
-                        .padding(.bottom, Spacing.s32)
+                    SelectIconBackdrop(icon, size: 88, color: toneColor, fill: toneFill)
+                        .padding(.bottom, Spacing.s20)
                     
                     Text(title)
-                        .font(.select.titleLarge)
+                        .font(.select.titleScreen)
                         .foregroundStyle(.select.textPrimary)
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
@@ -98,6 +98,7 @@ struct SelectStatusLayout<Details: View, Buttons: View>: View {
                 .padding(.horizontal, Spacing.s20)
                 .padding(.top, topPadding)
                 .padding(.bottom, Spacing.s16)
+                .modifier(SelectStatusCentering())
             }
             .scrollBounceBehavior(.basedOnSize)
             
@@ -118,7 +119,6 @@ struct SelectStatusLayout<Details: View, Buttons: View>: View {
                 Link(destination: termsURL) {
                     Text(SL10n.actionSelectTerms)
                         .font(.select.bodyMedium)
-                        .underline()
                         .foregroundStyle(.select.accent)
                         .frame(minHeight: 44)
                 }
@@ -138,6 +138,20 @@ struct SelectStatusLayout<Details: View, Buttons: View>: View {
         switch tone {
         case .accent: .select.accentSubtle
         case .danger: .select.danger.opacity(0.1)
+        }
+    }
+}
+
+/// A little above the middle of the free height; at the accessibility sizes, where it scrolls, from the top.
+private struct SelectStatusCentering: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            content
+        } else {
+            content
+                .containerRelativeFrame(.vertical, alignment: .center) { height, _ in height * 0.9 }
         }
     }
 }

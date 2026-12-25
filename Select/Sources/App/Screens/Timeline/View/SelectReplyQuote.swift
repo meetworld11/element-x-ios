@@ -11,6 +11,7 @@ struct SelectReplyQuote: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// `nil` while the message is loading.
     let preview: SelectReplyPreview?
+    var isOutgoing = false
     let action: () -> Void
     
     var body: some View {
@@ -18,28 +19,31 @@ struct SelectReplyQuote: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(preview?.sender ?? SL10n.screenSelectReplyLoading)
                     .font(.select.captionEmphasis)
-                    .foregroundStyle(.select.accent)
+                    .foregroundStyle(accent)
                 Text(preview?.text ?? SL10n.screenSelectReplyLoading)
                     .font(.select.bodySecondary)
-                    .foregroundStyle(.select.textSecondary)
+                    .foregroundStyle(isOutgoing ? .select.bubbleOwnText : .select.textSecondary)
             }
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             .redacted(reason: preview == nil ? .placeholder : [])
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, Spacing.s16)
+            .padding(.leading, Spacing.s12)
             .padding(.trailing, Spacing.s12)
-            .padding(.vertical, Spacing.s8)
-            // Not `bgInput`: in the dark theme it's the colour of the incoming bubble.
-            .background(.select.bgTimeline)
+            .padding(.vertical, Spacing.s6)
+            .background(accent.opacity(0.12))
             .overlay(alignment: .leading) {
-                Color.select.accent
-                    .frame(width: 4)
+                accent
+                    .frame(width: 3)
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.avatarSmall, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.segmentThumb / 2, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
+    }
+    
+    private var accent: Color {
+        isOutgoing ? .select.bubbleOwnText : .select.accent
     }
     
     private var accessibilityLabel: String {

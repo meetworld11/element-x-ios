@@ -49,27 +49,26 @@ struct SelectManagementLoadError: View {
     let onRetry: () async -> Void
     
     var body: some View {
-        VStack(spacing: 0) {
-            SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage)
+        VStack(spacing: Spacing.s24) {
+            SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage, verticalPadding: 0)
             Button(SL10n.actionSelectRetry) { Task { await onRetry() } }
-                .buttonStyle(.select())
+                .buttonStyle(.select(size: .medium))
         }
         .selectCenteredInScreen()
     }
 }
 
-/// Inside a card that shows only a part of what it should.
-struct SelectManagementRetry: View {
+/// A word about a person or a complaint in a capsule: «Заблокирован», «Спам».
+struct SelectManagementTag: View {
     let title: String
-    let onRetry: () async -> Void
+    let isDanger: Bool
     
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s8) {
-            Text(title)
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.danger)
-            Button(SL10n.actionSelectRetry) { Task { await onRetry() } }
-                .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
-        }
+        Text(title)
+            .font(.select.captionEmphasis)
+            .foregroundStyle(isDanger ? .select.danger : .select.textPrimary)
+            .padding(.horizontal, Spacing.s8)
+            .padding(.vertical, Spacing.s3)
+            .background(isDanger ? Color.select.danger.opacity(0.1) : .select.bgSecondary, in: Capsule(style: .circular))
     }
 }

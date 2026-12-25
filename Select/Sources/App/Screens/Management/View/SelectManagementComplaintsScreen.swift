@@ -6,11 +6,13 @@
 
 import SwiftUI
 
-/// Complaints (Figma «Жалобы» 1:1395): the reason, the attached messages, then dismiss, remove from the group or block.
-/// A possible minor stands out. Figma's «Предупредить» isn't in the backend.
+/// Complaints: whom they are about, the attached messages, then dismiss, remove from the group or block.
+/// A possible minor stands out.
 struct SelectManagementComplaintsScreen: View {
     let model: SelectManagementModel
-    @State private var removal: OpenedComplaint?
+    @State private var removal: SelectComplaintSummary?
+    /// Apart from the complaint, whose person stays in the alert while it closes.
+    @State private var isRemoving = false
     @State private var blocking: OpenedComplaint?
     
     private struct OpenedComplaint: Identifiable {
@@ -31,7 +33,8 @@ struct SelectManagementComplaintsScreen: View {
                 LazyVStack(spacing: Spacing.s12) {
                     ForEach(model.complaints, id: \.complaintID) { complaint in
                         SelectComplaintCard(model: model, complaint: complaint) {
-                            removal = OpenedComplaint(complaint: complaint)
+                            removal = complaint
+                            isRemoving = true
                         } onBlock: {
                             blocking = OpenedComplaint(complaint: complaint)
                         }
@@ -40,26 +43,21 @@ struct SelectManagementComplaintsScreen: View {
                 Text(SL10n.screenSelectManagementComplaintsFootnote)
                     .font(.select.caption)
                     .foregroundStyle(.select.textSecondary)
-                    .padding(.horizontal, Spacing.s4)
+                    .padding(.horizontal, Spacing.s16)
             }
         }
         .task {
             await model.loadComplaints()
             await model.loadGroups()
         }
-        .selectSheet(item: $removal) { removal in
-            SelectRemoveMemberSheet(name: model.name(of: removal.complaint.targetUserID)) {
-                Task {
-                    if await model.removeFromGroup(removal.complaint) {
-                        self.removal = nil
-                    }
-                }
-            } onCancel: {
-                self.removal = nil
-            }
-            .selectManagementSheet(model)
+        .selectConfirmation(SL10n.screenSelectGroupManagementRemoveTitle,
+                            isPresented: $isRemoving,
+                            message: SL10n.screenSelectGroupManagementRemoveMessage(removal.map { model.name(of: $0.targetUserID) } ?? ""),
+                            actionTitle: SL10n.actionSelectRemove) {
+            guard let removal else { return }
+            Task { await model.removeFromGroup(removal) }
         }
-        .selectSheet(item: $blocking) { blocking in
+        .selectSheet(item: $blocking, background: .select.bgGrouped) { blocking in
             SelectBlockUserSheet(reason: blocking.complaint.reasonTitle, isWorking: model.isWorking) { reason in
                 Task {
                     if await model.resolve(blocking.complaint, resolution: "blocked", blockReason: reason) {
@@ -71,7 +69,7 @@ struct SelectManagementComplaintsScreen: View {
             }
             .selectManagementSheet(model)
         }
-        .selectManagementFailureAlert(model, isCovered: removal != nil || blocking != nil)
+        .selectManagementFailureAlert(model, isCovered: blocking != nil)
     }
 }
 
@@ -87,7 +85,7 @@ private struct SelectComplaintCard: View {
         let header = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
         VStack(alignment: .leading, spacing: Spacing.s12) {
             header {
-                reason
+                SelectManagementTag(title: complaint.reasonTitle, isDanger: isUrgent)
                     .layoutPriority(1)
                 if !isStacked {
                     Spacer(minLength: 0)
@@ -97,28 +95,39 @@ private struct SelectComplaintCard: View {
                     .foregroundStyle(.select.textSecondary)
                     .multilineTextAlignment(.trailing)
             }
-            Text(model.text(of: complaint))
-                .font(.select.bodySecondary)
-                .lineSpacing(Spacing.s2)
-                .foregroundStyle(.select.textPrimary)
-            if let messages = model.complaintDetails[complaint.complaintID]?.messages, !messages.isEmpty {
-                VStack(alignment: .leading, spacing: Spacing.s8) {
-                    Text(SL10n.screenSelectManagementComplaintMessages(messages.count))
-                        .font(.select.captionMedium)
+            HStack(spacing: Spacing.s12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(targetName)
+                        .font(.select.bodyEmphasis)
+                        .foregroundStyle(.select.textPrimary)
+                    Text(model.text(of: complaint))
+                        .font(.select.caption)
                         .foregroundStyle(.select.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Three buttons don't fit in a row.
+                if complaint.status != .resolved, model.group(of: complaint) != nil {
+                    SelectMoreMenu(name: targetName) {
+                        Button(SL10n.actionSelectRemove, role: .destructive, action: onRemove)
+                    }
+                    .disabled(model.isWorking)
+                }
+            }
+            if let messages = model.complaintDetails[complaint.complaintID]?.messages, !messages.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
                     ForEach(messages, id: \.eventID) { message in
                         Text(message.body)
                             .font(.select.bodySecondary)
-                            .lineSpacing(Spacing.s2)
                             .foregroundStyle(.select.textPrimary)
-                            .padding(Spacing.s12)
+                            .padding(.horizontal, Spacing.s12)
+                            .padding(.vertical, Spacing.s8)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
+                            .background(.select.bgGrouped, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
                     }
                 }
             }
             if model.isIncomplete(complaint) {
-                SelectManagementRetry(title: SL10n.screenSelectManagementComplaintIncomplete) { await model.reload(complaint) }
+                incomplete
             }
             if complaint.status == .resolved {
                 Text(SL10n.screenSelectManagementComplaintResolved)
@@ -130,7 +139,7 @@ private struct SelectComplaintCard: View {
             }
         }
         .padding(Spacing.s16)
-        .selectCard(border: isUrgent ? .select.badgeAdmin : .select.borderDivider, lineWidth: isUrgent ? 2 : 1)
+        .selectCard()
         .task {
             await model.loadDetails(of: complaint.complaintID)
             await model.loadNames([complaint.authorID, complaint.targetUserID])
@@ -142,54 +151,39 @@ private struct SelectComplaintCard: View {
         complaint.reason == SelectReportModel.Reason.minor.rawValue && complaint.status != .resolved
     }
     
-    @ViewBuilder
-    private var reason: some View {
-        if isUrgent {
-            Text(complaint.reasonTitle)
-                .font(.select.captionEmphasis)
-                .foregroundStyle(.select.textOnBadge)
-                .padding(.horizontal, Spacing.s6)
-                .padding(.vertical, Spacing.s3)
-                .background(.select.badgeAdmin, in: RoundedRectangle(cornerRadius: Radius.bubbleTail, style: .continuous))
-        } else {
-            Text(complaint.reasonTitle)
-                .font(.select.bodySecondaryEmphasis)
-                .foregroundStyle(.select.textPrimary)
+    private var targetName: String {
+        model.name(of: complaint.targetUserID)
+    }
+    
+    private var incomplete: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
+        return layout {
+            Text(SL10n.screenSelectManagementComplaintIncomplete)
+                .font(.select.bodySecondary)
+                .foregroundStyle(.select.danger)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button { Task { await model.reload(complaint) } } label: {
+                Text(SL10n.actionSelectRetry)
+                    .font(.select.bodySecondaryEmphasis)
+                    .foregroundStyle(.select.accent)
+                    // Taller to the touch without moving what's around the button.
+                    .contentShape(Rectangle().inset(by: -Spacing.s12))
+            }
+            .buttonStyle(.plain)
         }
     }
     
-    @ViewBuilder
     private var actions: some View {
-        if model.group(of: complaint) == nil {
-            SelectButtonRow {
-                declineButton
-                blockButton
+        SelectButtonRow {
+            Button(SL10n.actionSelectDecline) {
+                Task { await model.resolve(complaint, resolution: "dismissed") }
             }
-        } else {
-            VStack(spacing: Spacing.s8) {
-                declineButton
-                SelectButtonRow {
-                    Button(SL10n.actionSelectRemove, action: onRemove)
-                        .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
-                        .accessibilityLabel(SL10n.a11ySelectRemove(model.name(of: complaint.targetUserID)))
-                    blockButton
-                }
-            }
+            .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
+            .accessibilityLabel(SL10n.a11ySelectComplaintDecline(targetName))
+            Button(SL10n.actionSelectBlock, action: onBlock)
+                .buttonStyle(.select(.danger, size: .compact, fillsWidth: true))
+                .accessibilityLabel(SL10n.a11ySelectBlock(targetName))
         }
-    }
-    
-    private var declineButton: some View {
-        Button(SL10n.actionSelectDecline) {
-            Task { await model.resolve(complaint, resolution: "dismissed") }
-        }
-        .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
-        .accessibilityLabel(SL10n.a11ySelectComplaintDecline(model.name(of: complaint.targetUserID)))
-    }
-    
-    private var blockButton: some View {
-        Button(SL10n.actionSelectBlock, action: onBlock)
-            .buttonStyle(.select(.danger, size: .compact, fillsWidth: true))
-            .accessibilityLabel(SL10n.a11ySelectBlock(model.name(of: complaint.targetUserID)))
     }
 }
 
@@ -200,7 +194,6 @@ struct SelectManagementComplaintsScreen_Previews: PreviewProvider, TestablePrevi
         NavigationStack {
             SelectManagementComplaintsScreen(model: SelectManagementFrames.model())
         }
-        .previewLayout(.fixed(width: 402, height: 1048))
         NavigationStack {
             // Without a group there's no one to remove from it.
             SelectManagementComplaintsScreen(model: SelectManagementFixtures.model())

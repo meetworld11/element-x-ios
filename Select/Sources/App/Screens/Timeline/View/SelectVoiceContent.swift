@@ -88,7 +88,8 @@ private struct SelectVoicePlayer: View {
                 .padding(.horizontal, Spacing.s6)
                 .padding(.vertical, Spacing.s2)
                 // Any stronger, and the text loses its contrast.
-                .background(secondaryColor.opacity(0.1), in: Capsule(style: .circular))
+                // Darker than the own bubble: on a lighter one the text would be too faint.
+                .background((item.isOutgoing ? Color.select.overlayImage : secondaryColor).opacity(0.1), in: Capsule(style: .circular))
                 // Reaches over the edge of the waveform, so the bubble stays as tall as in the frame.
                 .contentShape(Rectangle().inset(by: -Spacing.s14))
         }
@@ -106,16 +107,16 @@ private struct SelectVoicePlayer: View {
             Group {
                 if isLoading {
                     ProgressView()
-                        .tint(.select.textOnAccent)
+                        .tint(item.isOutgoing ? .select.bubbleOwn : .select.textOnAccent)
                 } else {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                         .font(.select.body)
-                        .foregroundStyle(.select.textOnAccent)
+                        .foregroundStyle(item.isOutgoing ? .select.bubbleOwn : .select.textOnAccent)
                 }
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: 44, height: 44)
-            .background(.select.accent, in: Circle())
+            .background(item.isOutgoing ? .select.bubbleOwnText : .select.accent, in: Circle())
         }
         .buttonStyle(.plain)
         .disabled(isLoading)
@@ -159,7 +160,7 @@ private struct SelectVoicePlayer: View {
     }
 }
 
-/// As many bars as fit; the played ones are in the accent colour.
+/// As many bars as fit; the ones still to play are pale.
 private struct SelectWaveform: View {
     private static let barWidth: CGFloat = 3
     private static let minBarHeight: CGFloat = 6
@@ -176,12 +177,12 @@ private struct SelectWaveform: View {
                 let height = Self.minBarHeight + (size.height - Self.minBarHeight) * level
                 let bar = CGRect(x: CGFloat(index) * step, y: (size.height - height) / 2, width: Self.barWidth, height: height)
                 let isPlayed = (Double(index) + 0.5) / Double(levels.count) <= progress
-                canvas.fill(Path(roundedRect: bar, cornerRadius: Self.barWidth / 2), with: .color(isPlayed ? .select.accent : restColor))
+                canvas.fill(Path(roundedRect: bar, cornerRadius: Self.barWidth / 2), with: .color(isPlayed ? color : color.opacity(0.4)))
             }
         }
     }
     
-    private var restColor: Color {
-        isOutgoing ? .select.accent.opacity(0.5) : .select.textSecondary.opacity(0.4)
+    private var color: Color {
+        isOutgoing ? .select.bubbleOwnText : .select.accent
     }
 }

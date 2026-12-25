@@ -40,9 +40,12 @@ enum SelectGroupsTab {
                                           cities: SelectCitiesModel(apiClient: context.apiClient, userID: context.userID, persistsSelection: false)) { group in
             runtime.knownGroups[group.roomID] = group
             runtime.openRoute?(.roomDetails(roomID: group.roomID))
-        } onOpenRequests: { [weak stack] group in
-            requests.selectedGroupID = group.groupID
-            stack?.push(SelectHostingCoordinator(view: AnyView(SelectGroupRequestsScreen(model: requests, mediaProvider: context.mediaProvider))))
+        } onOpenRequests: { [weak stack] in
+            requests.selectedGroupID = nil
+            let screen = SelectGroupRequestsScreen(model: requests, mediaProvider: context.mediaProvider) { userID in
+                runtime.openRoute?(.userProfile(userID: userID))
+            }
+            stack?.push(SelectHostingCoordinator(view: AnyView(screen)))
         } onCreateGroup: { [weak stack] in
             presentCreateGroup(runtime: runtime, context: context) { stack?.setFullScreenCoverCoordinator($0) }
         }

@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// The user's requests to join closed groups (Figma «Мои запросы» 2004:208, `GET /me/requests`): the ones waiting
+/// The user's requests to join closed groups (`GET /me/requests`): the ones waiting
 /// for an answer, then the answered ones with the reason and when asking again is possible.
 struct SelectMyRequestsScreen: View {
     let apiClient: SelectAPIClientProtocol
@@ -52,47 +52,37 @@ struct SelectMyRequestsScreen: View {
         if !requests.isEmpty {
             SelectSectionHeader(title: title)
                 .padding(.vertical, Spacing.s4)
-            SelectCardRows(data: requests, id: \.group.groupID, row: row)
+            SelectCardRows(data: requests, id: \.group.groupID, dividerInset: Spacing.s16 + 44 + Spacing.s12, row: row)
         }
     }
     
     private func row(_ request: SelectJoinRequest) -> some View {
-        // The status goes under the name at the accessibility sizes.
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        // At the accessibility sizes the cover would leave no room for the text beside it.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
         return Button { onOpen(request.group) } label: {
             layout {
-                SelectRemoteImage(url: request.group.cover, name: request.group.name, mediaProvider: mediaProvider, width: 44, height: 44)
-                VStack(alignment: .leading, spacing: Spacing.s4) {
+                SelectRemoteImage(url: request.group.cover, name: request.group.name, mediaProvider: mediaProvider, width: 44, height: 44, isGroup: true)
+                VStack(alignment: .leading, spacing: Spacing.s2) {
                     Text(request.group.name)
                         .font(.select.body)
                         .foregroundStyle(.select.textPrimary)
-                    if let reason = request.reason, request.status == .rejected {
-                        Text(SL10n.screenSelectGroupReason(SelectModerationReason.localized(reason)))
-                            .font(.select.caption)
-                            .foregroundStyle(.select.textSecondary)
-                    }
+                    Text(SelectGroupRejoin.statusText(request, now: now))
+                        .font(.select.caption)
+                        .foregroundStyle(request.status == .rejected ? .select.danger : .select.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(SelectGroupRejoin.statusText(request, now: now))
-                    .font(.select.bodySecondaryEmphasis)
-                    .foregroundStyle(statusColor(request.status))
-                    .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
-                    .layoutPriority(1)
+                if !isStacked {
+                    SelectIconView(.caretRight, size: 16)
+                        .foregroundStyle(.select.textSecondary)
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s12)
+            .padding(.vertical, Spacing.s10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-    
-    private func statusColor(_ status: SelectJoinRequest.Status) -> Color {
-        switch status {
-        case .knocked, .withdrawn: .select.textSecondary
-        case .invited, .joined: .select.accent
-        case .rejected: .select.danger
-        }
     }
     
     private func load() async {
@@ -121,24 +111,29 @@ enum SelectGroupRejoin {
         rejoinAllowedAt.map { $0 > now } ?? false
     }
     
-    /// «Отклонён · повторно после 15 дек., 13:00»; without a rejection, e.g. after a removal, «Снова можно после …».
-    static func blockedText(until rejoinAllowedAt: Date, status: SelectMyGroupStatus) -> String {
-        status == .rejected ? SL10n.screenSelectGroupRejectedUntil(formatted(rejoinAllowedAt)) : SL10n.screenSelectGroupRejoinAfter(formatted(rejoinAllowedAt))
+    /// «Повторить можно после 15 дек., 13:00».
+    static func retryText(after rejoinAllowedAt: Date) -> String {
+        SL10n.screenSelectGroupRejoinAfter(formatted(rejoinAllowedAt))
     }
     
-    /// The status at the end of a request's row: «Ждёт ответа», «Отклонён до 15 дек., 13:00».
+    /// The status under a request's group: «Ждёт ответа», «Отклонён, снова после 15 дек., 13:00», or with the admin's reason in between.
     static func statusText(_ request: SelectJoinRequest, now: Date) -> String {
         switch request.status {
         case .knocked: SL10n.screenSelectMyRequestsStatusWaiting
         case .invited: SL10n.screenSelectGroupJoining
         case .joined: SL10n.screenSelectMyRequestsStatusJoined
         case .withdrawn: SL10n.screenSelectMyRequestsStatusWithdrawn
-        case .rejected:
-            if let rejoinAllowedAt = request.rejoinAllowedAt, isWaiting(until: rejoinAllowedAt, now: now) {
-                SL10n.screenSelectMyRequestsStatusRejectedUntil(formatted(rejoinAllowedAt))
-            } else {
-                SL10n.commonJoinRequestRejected
-            }
+        case .rejected: rejectedText(reason: request.reason.map(SelectModerationReason.localized),
+                                     rejoinAllowedAt: isWaiting(until: request.rejoinAllowedAt, now: now) ? request.rejoinAllowedAt : nil)
+        }
+    }
+    
+    private static func rejectedText(reason: String?, rejoinAllowedAt: Date?) -> String {
+        switch (reason, rejoinAllowedAt.map(formatted)) {
+        case (nil, nil): SL10n.commonJoinRequestRejected
+        case (nil, let date?): SL10n.screenSelectMyRequestsStatusRejectedUntil(date)
+        case (let reason?, nil): SL10n.screenSelectMyRequestsStatusRejectedReason(reason)
+        case (let reason?, let date?): SL10n.screenSelectMyRequestsStatusRejectedReason(reason) + "\n" + SL10n.screenSelectMyRequestsStatusRetryAfter(date)
         }
     }
     
@@ -150,7 +145,7 @@ enum SelectGroupRejoin {
 // MARK: - Previews
 
 struct SelectMyRequestsScreen_Previews: PreviewProvider, TestablePreview {
-    /// 13:30 in any time zone: asking again is possible from 14:30, as in Figma.
+    /// 13:30 in any time zone: asking again is possible from 14:30.
     static let now = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_800_014_400)).addingTimeInterval(13.5 * 3600)
     static let catalogue = SelectGroupFixtures.figmaCatalogue
     static let bookClub = SelectGroupSummary(groupID: "nevsky", roomID: "!nevsky:select.test", kind: .closed, name: "Невский книжный клуб",

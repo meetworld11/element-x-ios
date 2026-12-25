@@ -12,22 +12,22 @@ struct SelectIconNote: View {
     
     let icon: SelectIcon
     let text: String
-    var color: Color = .select.accent
-    var fill: Color = .select.accentSubtle
-    var font: Font = .select.bodyMedium
-    var spacing: CGFloat = Spacing.s16
+    var tint = SelectTint.green
+    var font: Font = .select.body
+    var spacing: CGFloat = Spacing.s12
     
     var body: some View {
         // Next to the icon the words don't fit at the accessibility sizes.
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: spacing))
         layout {
-            SelectIconBackdrop(icon, size: 40, color: color, fill: fill)
+            SelectIconTile(icon, tint: tint)
             Text(text)
                 .font(font)
                 .foregroundStyle(.select.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(Spacing.s16)
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s12)
     }
 }
 
@@ -39,7 +39,7 @@ struct SelectIconNote_Previews: PreviewProvider, TestablePreview {
             SelectIconNote(icon: .chatCircleText, text: "Новые сообщения")
             SelectDivider()
             SelectIconNote(icon: .eyeSlash, text: "Пропадёт переписка, которая хранится только на сервере",
-                           color: .select.textSecondary, fill: .select.bgSecondary, font: .select.body)
+                           tint: .grey)
         }
         .selectCard()
         .padding(Spacing.s16)

@@ -34,7 +34,7 @@ final class SelectManagementUITests: XCTestCase {
         try await app.assertScreenshot(step: 3)
         // Blocks only after a confirmation.
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Заблокировать:")).firstMatch.tap()
-        let question = app.staticTexts["Заблокировать пользователя?"]
+        let question = app.staticTexts["Заблокировать"]
         XCTAssertTrue(question.waitForExistence(timeout: 10))
         let cancel = app.buttons["Отмена"]
         // Tapped during the sheet's animation, it misses.
@@ -44,7 +44,7 @@ final class SelectManagementUITests: XCTestCase {
         back(app)
         
         open("Журнал действий", in: app)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Максим Громов · Пользователь заблокирован")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Пользователь заблокирован")).firstMatch.waitForExistence(timeout: 10))
         back(app)
         
         open("Настройки платформы", in: app)

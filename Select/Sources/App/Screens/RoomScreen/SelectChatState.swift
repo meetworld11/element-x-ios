@@ -6,9 +6,9 @@
 
 /// What the Select chat reads from the upstream timeline.
 extension TimelineViewState {
-    /// Whether `itemID` is the first item of a direct chat loaded to its start: the encryption notice is over it.
+    /// Whether `itemID` is the first item of a chat loaded to its start: the notice about the chat is over it.
     func isSelectChatStart(_ itemID: TimelineItemIdentifier) -> Bool {
-        isDM && timelineState.paginationState.backward == .endReached && timelineState.itemViewStates.first?.identifier == itemID
+        timelineState.paginationState.backward == .endReached && timelineState.itemViewStates.first?.identifier == itemID
     }
     
     /// A direct chat nobody has written in yet: the timeline has only its creation (Figma «Личный чат: первый вход» 1:4762).

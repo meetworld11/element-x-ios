@@ -10,10 +10,8 @@ warning-circle
 lock
 checks-bold
 chat-circle-text
-paperclip
 arrow-right
 bell-slash
-house
 caret-left
 plus-circle
 video-camera
@@ -27,7 +25,6 @@ caret-down
 x
 whatsapp-logo
 camera
-camera-fill
 briefcase
 shield-check
 device-mobile
@@ -46,7 +43,6 @@ sliders-horizontal
 clock-counter-clockwise
 clock
 image
-image-square
 globe
 sign-out
 prohibit
@@ -70,9 +66,8 @@ chat-circle-text-fill
 push-pin-fill
 warning-circle-fill
 microphone-fill
-paper-plane-tilt-fill
 paper-plane-right-fill
 file-pdf-fill
 lock-simple-fill
 check-bold
-pencil-simple-fill
+dots-three-bold

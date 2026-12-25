@@ -127,13 +127,19 @@ struct SelectGroupsTests {
         await model.load()
         
         #expect(model.isWaitingToRejoin)
-        #expect(try #require(model.rejoinText).hasPrefix("Отклонён · повторно после "))
-        #expect(model.reason == "Заполните профиль")
+        #expect(try #require(model.rejoinText).hasPrefix("Повторить можно после "))
+        #expect(model.refusalTitle == "Заполните профиль")
     }
     
-    @Test("A removed member wasn't declined: only the time is there")
-    func removedText() {
-        #expect(SelectGroupRejoin.blockedText(until: Self.now, status: .removed).hasPrefix("Снова можно после "))
+    @Test("Without a reason a declined request says so; a removed member wasn't declined, only the time is there",
+          arguments: [(SelectMyGroupStatus.rejected, "Запрос отклонён"), (.removed, nil)] as [(SelectMyGroupStatus, String?)])
+    func refusalWithoutReason(status: SelectMyGroupStatus, title: String?) {
+        let group = SelectGroup(groupID: "g", roomID: "!g:select.test", kind: .closed, name: "Ужины", cityID: "moscow", memberCount: 4,
+                                myStatus: status, rejoinAllowedAt: Self.now.addingTimeInterval(3600))
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: SelectAPIClientMock(.existingUser), group: group) { Self.now }
+        
+        #expect(model.refusalTitle == title)
+        #expect(model.rejoinText != nil)
     }
     
     @Test("A join the upstream view model refuses (.forbidden) or leaves unchanged asks the backend again",
@@ -266,15 +272,17 @@ struct SelectGroupsTests {
     @Test("A request's row says where it stands and, rejected, until when")
     func requestStatus() {
         let until = Self.now.addingTimeInterval(3600)
-        func text(_ status: SelectJoinRequest.Status, rejoinAllowedAt: Date? = nil) -> String {
-            SelectGroupRejoin.statusText(SelectJoinRequest(group: .knownGroup, status: status, updatedAt: Self.now, rejoinAllowedAt: rejoinAllowedAt), now: Self.now)
+        func text(_ status: SelectJoinRequest.Status, reason: String? = nil, rejoinAllowedAt: Date? = nil) -> String {
+            SelectGroupRejoin.statusText(SelectJoinRequest(group: .knownGroup, status: status, reason: reason, updatedAt: Self.now, rejoinAllowedAt: rejoinAllowedAt), now: Self.now)
         }
         
         #expect(text(.knocked) == "Ждёт ответа")
         #expect(text(.invited) == "Вступаем…")
         #expect(text(.joined) == "Вы в группе")
         #expect(text(.withdrawn) == "Отозван")
-        #expect(text(.rejected, rejoinAllowedAt: until).hasPrefix("Отклонён\nдо "))
+        #expect(text(.rejected, rejoinAllowedAt: until).hasPrefix("Отклонён, снова после "))
+        #expect(text(.rejected, reason: "[profile]", rejoinAllowedAt: until).hasPrefix("Отклонён. Нет заполненного профиля\nСнова после "))
+        #expect(text(.rejected, reason: "[profile]") == "Отклонён. Нет заполненного профиля")
         #expect(text(.rejected, rejoinAllowedAt: Self.now.addingTimeInterval(-1)) == "Отклонён")
         #expect(text(.rejected) == "Отклонён")
     }

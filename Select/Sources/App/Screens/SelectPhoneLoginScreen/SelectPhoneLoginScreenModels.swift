@@ -33,6 +33,11 @@ struct SelectPhoneLoginScreenViewState: BindableState {
         !isLoading && phoneNumber != nil
     }
     
+    /// A number of the country, shown in the empty field.
+    var numberExample: String {
+        SelectPhoneNumber.format(bindings.country.exampleNumber, country: bindings.country)
+    }
+    
     var countries: [SelectCountry] {
         SelectCountry.all.filter { $0.matches(bindings.countrySearch) }
     }
@@ -70,4 +75,18 @@ enum SelectPhoneLoginScreenViewAction {
     case requestCode
     case selectCountry(SelectCountry)
     case numberChanged
+}
+
+private extension SelectCountry {
+    var exampleNumber: String {
+        switch id {
+        case "GB": "7400123456"
+        case "AE": "501234567"
+        case "US": "2015550123"
+        case "BY": "291234567"
+        case "DE": "15123456789"
+        case "KZ": "7010000000"
+        default: "9000000000"
+        }
+    }
 }

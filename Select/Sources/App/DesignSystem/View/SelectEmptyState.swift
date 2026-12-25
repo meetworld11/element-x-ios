@@ -10,9 +10,9 @@ import SwiftUI
 struct SelectEmptyState: View {
     enum Size: CGFloat {
         /// Inside a list or a search.
-        case regular = 80
+        case regular = 88
         /// The main content of a screen (Figma «Мои группы: пустой список» 1:3428, «Новый чат: доступ не запрошен» 1:2775).
-        case large = 112
+        case large = 96
     }
     
     enum Tone {
@@ -39,7 +39,7 @@ struct SelectEmptyState: View {
                                size: size.rawValue,
                                color: tone == .accent ? .select.accent : .select.textSecondary,
                                fill: tone == .accent ? .select.accentSubtle : .select.bgSecondary)
-                .padding(.bottom, tone == .accent ? Spacing.s16 : Spacing.s12)
+                .padding(.bottom, Spacing.s10)
             
             if let title {
                 Text(title)

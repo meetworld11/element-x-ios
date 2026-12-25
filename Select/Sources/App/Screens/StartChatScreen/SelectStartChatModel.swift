@@ -22,7 +22,7 @@ struct SelectStartChatPerson: Identifiable, Equatable {
     }
 }
 
-/// «Новый чат» (Figma 1:2916; access 1:2775, 1:2802; syncing 1:2854): contacts already on Select,
+/// «Новый чат»: contacts already on Select,
 /// contacts to invite and the exact nick search, all through the Select backend.
 ///
 /// Opening the chat stays upstream: the screen sends `.selectUser` to the upstream start chat view model.

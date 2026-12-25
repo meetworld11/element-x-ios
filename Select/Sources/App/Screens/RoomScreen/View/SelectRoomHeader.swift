@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// Who the chat is with, next to the back button (Figma 1:560, 1:689): the photo, the name and a line about the group.
+/// Who the chat is with, in a glass capsule in the middle of the bar: the photo, the name and a line about the group.
 struct SelectRoomHeader: View {
     let title: String
     let avatarURL: URL?
@@ -15,34 +15,34 @@ struct SelectRoomHeader: View {
     var subtitle: String?
     /// The call in progress takes the subtitle's place.
     var hasOngoingCall = false
-    /// Direct chats show a lock after the name.
+    /// Direct chats say that they are encrypted.
     var isDirect = false
     
     var body: some View {
         HStack(spacing: Spacing.s8) {
-            SelectRemoteImage(url: avatarURL, name: title, mediaProvider: mediaProvider, width: 40, height: 40)
+            SelectRemoteImage(url: avatarURL, name: title, mediaProvider: mediaProvider, width: 36, height: 36, isGroup: !isDirect)
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: Spacing.s6) {
-                    Text(title)
-                        .font(.select.bodyEmphasis)
-                        .foregroundStyle(.select.textPrimary)
-                        .lineLimit(1)
-                    if isDirect {
-                        SelectIconView(.lockSimpleFill, size: 16, accessibilityLabel: SL10n.a11ySelectEncrypted)
-                            .foregroundStyle(.select.accent)
-                    }
-                }
+                Text(title)
+                    .font(.select.bodySecondaryEmphasis)
+                    .foregroundStyle(.select.textPrimary)
+                    .lineLimit(1)
                 if hasOngoingCall {
                     ongoingCall
-                } else if let subtitle {
+                } else if let subtitle = isDirect ? SL10n.a11ySelectEncrypted : subtitle {
                     Text(subtitle)
-                        .font(.select.caption)
+                        .font(.select.time)
                         .foregroundStyle(.select.textSecondary)
                         .lineLimit(1)
                 }
             }
         }
-        .contentShape(Rectangle())
+        .padding(.leading, Spacing.s4)
+        .padding(.trailing, Spacing.s16)
+        .frame(height: 44)
+        // As tall as the bar, whatever the text size.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .contentShape(Capsule(style: .circular))
+        .selectGlass(isInteractive: true)
     }
     
     private var ongoingCall: some View {
@@ -56,7 +56,7 @@ struct SelectRoomHeader: View {
                         .frame(width: 12, height: 12)
                 }
             Text(SL10n.screenSelectRoomOngoingCallTitle)
-                .font(.select.captionMedium)
+                .font(.select.time)
                 .foregroundStyle(.select.accent)
                 .lineLimit(1)
         }

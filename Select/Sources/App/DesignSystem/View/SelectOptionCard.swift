@@ -12,6 +12,7 @@ struct SelectOptionCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     let icon: SelectIcon
+    var tint = SelectTint.green
     let title: String
     var subtitle: String?
     let action: () -> Void
@@ -21,7 +22,7 @@ struct SelectOptionCard: View {
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s16))
         Button(action: action) {
             layout {
-                SelectIconBackdrop(icon, size: 48, cornerRadius: Radius.buttonCompact)
+                SelectIconTile(icon, tint: tint, size: 36)
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     Text(title)
                         .font(.select.bodyEmphasis)
@@ -34,10 +35,13 @@ struct SelectOptionCard: View {
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                SelectIconView(.caretRight, size: 16)
+                    .foregroundStyle(.select.textSecondary)
             }
-            .padding(Spacing.s16)
-            .frame(minHeight: 88)
-            .selectCard()
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+            .frame(minHeight: 64)
+            .selectCard(fill: .select.bgGrouped)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

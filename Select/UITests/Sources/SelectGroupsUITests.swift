@@ -102,13 +102,16 @@ final class SelectGroupsUITests: XCTestCase {
         // A rejected group says when asking again is possible.
         openGroupsTab(app)
         app.staticTexts["Москва — утренние прогулки"].tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Отклонён · повторно после")).firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["Отправить запрос"].isEnabled)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Повторить можно после")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Отправить запрос"].exists)
     }
     
     func testCreateGroup() async throws {
         let app = SelectApplication.launch(.createGroup, environment: ["SELECT_UI_TESTS_ROLE": "admin"])
-        // The chats open the same form.
+        // The menu of the chats opens the same form.
+        let menu = app.buttons["Создать"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 30))
+        menu.tap()
         let createFromChats = app.buttons[SelectA11yIdentifiers.homeCreateGroup]
         XCTAssertTrue(createFromChats.waitForExistence(timeout: 30))
         createFromChats.tap()
@@ -127,7 +130,7 @@ final class SelectGroupsUITests: XCTestCase {
         name.typeText("Ужины на Тверской\n")
         app.buttons[SelectA11yIdentifiers.createGroupCity].tap()
         app.buttons["Москва"].firstMatch.tap()
-        app.buttons["Закрытая"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Закрытая")).firstMatch.tap()
         try await app.assertScreenshot(step: 1)
         app.buttons[SelectA11yIdentifiers.createGroupSubmit].tap()
         
@@ -150,9 +153,12 @@ final class SelectGroupsUITests: XCTestCase {
         
         app.buttons["Модераторы"].tap()
         app.buttons[SelectA11yIdentifiers.assignModerator].tap()
-        XCTAssertTrue(app.staticTexts["Назначить модератором"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Назначить модератора"].firstMatch.waitForExistence(timeout: 10))
         app.buttons["Назначить: Мария"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Снять: Мария"].waitForExistence(timeout: 10), "Мария is a moderator")
+        let actions = app.buttons["Действия: Мария"]
+        XCTAssertTrue(actions.waitForExistence(timeout: 10), "Мария is a moderator")
+        actions.tap()
+        XCTAssertTrue(app.buttons["Снять модератора"].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 2)
     }
     

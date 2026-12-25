@@ -119,6 +119,28 @@ struct SelectDefaultNotificationsModelTests {
         #expect(!context.invitationsEnabled)
     }
     
+    @Test("The switch of the device turns the notifications off and on again")
+    func deviceSwitch() {
+        let userSettings = UserSettings.mock()
+        userSettings.account.enableNotifications = true
+        let userNotificationCenter = UserNotificationCenterMock()
+        userNotificationCenter.authorizationStatusReturnValue = .authorized
+        let viewModel = NotificationSettingsScreenViewModel(userSettings: userSettings,
+                                                            userNotificationCenter: userNotificationCenter,
+                                                            notificationToneManager: NotificationToneManagerMock(.init()),
+                                                            notificationSettingsProxy: notificationSettings,
+                                                            userIndicatorController: UserIndicatorControllerMock(),
+                                                            isModallyPresented: false)
+        
+        viewModel.context.send(viewAction: .changedEnableNotifications)
+        #expect(!userSettings.account.enableNotifications)
+        #expect(!viewModel.context.enableNotifications)
+        
+        viewModel.context.send(viewAction: .changedEnableNotifications)
+        #expect(userSettings.account.enableNotifications)
+        #expect(viewModel.context.enableNotifications)
+    }
+    
     @Test("Nothing is saved before the modes load")
     func toggleBeforeLoading() async {
         await model.setEnabled(true, for: .direct)

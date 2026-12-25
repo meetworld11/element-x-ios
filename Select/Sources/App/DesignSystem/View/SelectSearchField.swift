@@ -14,9 +14,11 @@ struct SelectSearchField: View {
     let prompt: String
     @Binding var text: String
     /// 44 pt in Figma «Новый чат: нет доступа к контактам» 1:2802, 48 pt in «Вход: выбор страны» 1:5312.
-    var minHeight: CGFloat = 40
+    var minHeight: CGFloat = 44
     /// 16 pt in the 48 pt field.
-    var horizontalPadding: CGFloat = Spacing.s12
+    var horizontalPadding: CGFloat = Spacing.s16
+    /// `bgCard` on `bg/grouped`.
+    var fill = Color.select.bgInput
     
     var body: some View {
         HStack(spacing: Spacing.s8) {
@@ -37,7 +39,7 @@ struct SelectSearchField: View {
         }
         .padding(.horizontal, horizontalPadding)
         .frame(minHeight: minHeight)
-        .background(.select.bgInput, in: Capsule(style: .circular))
+        .background(fill, in: Capsule(style: .circular))
         .contentShape(Rectangle())
         // The field is shorter than its background.
         .onTapGesture { isFocused = true }

@@ -7,37 +7,25 @@
 import SwiftUI
 
 extension View {
-    /// The Select card around a group of rows or a form: `bg/card` with a rounded outline that clips the content.
+    /// The Select card around a group of rows or a form: a rounded fill without an outline that clips the content.
     ///
-    /// The outline is `border/divider`; a card that needs attention has a thicker one in its own colour.
-    func selectCard(border: Color = .select.borderDivider, lineWidth: CGFloat = 1) -> some View {
-        modifier(SelectCardModifier(border: border, lineWidth: lineWidth))
-    }
-}
-
-private struct SelectCardModifier: ViewModifier {
-    let border: Color
-    let lineWidth: CGFloat
-    
-    private var shape: RoundedRectangle {
-        // Not `.continuous`: around one row its outline gets notches in the middle of the sides.
-        RoundedRectangle(cornerRadius: Radius.card, style: .circular)
-    }
-    
-    func body(content: Content) -> some View {
-        content
-            .background(Color.select.bgCard)
-            .clipShape(shape)
-            .overlay { shape.strokeBorder(border, lineWidth: lineWidth) }
+    /// `bg/card` stands out on `bg/grouped`; on `bg/screen` pass `bgGrouped`.
+    func selectCard(fill: Color = .select.bgCard) -> some View {
+        // Cuts the divider under the last row.
+        padding(.bottom, -SelectDivider.height)
+            .background(fill)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 }
 
 /// The line between the rows of a card.
 struct SelectDivider: View {
+    static let height: CGFloat = 1
+    
     var body: some View {
         Rectangle()
             .fill(.select.borderDivider)
-            .frame(height: 1)
+            .frame(height: Self.height)
             .accessibilityHidden(true)
     }
 }
@@ -48,10 +36,11 @@ struct SelectCardRows<Data: RandomAccessCollection, ID: Hashable, Row: View>: Vi
     let id: KeyPath<Data.Element, ID>
     /// Makes the rows as they scroll into view, for lists that may be long. The height is then an estimate, so not in a sheet sized by its content.
     var isLazy = false
+    /// Up to the text of the rows.
+    var dividerInset: CGFloat = Spacing.s16
     @ViewBuilder let row: (Data.Element) -> Row
     
     var body: some View {
-        // An empty card would be a line of two borders.
         if !data.isEmpty {
             Group {
                 if isLazy {
@@ -70,6 +59,7 @@ struct SelectCardRows<Data: RandomAccessCollection, ID: Hashable, Row: View>: Vi
             VStack(spacing: 0) {
                 if element[keyPath: id] != data.first?[keyPath: id] {
                     SelectDivider()
+                        .padding(.leading, dividerInset)
                 }
                 row(element)
             }
@@ -98,10 +88,10 @@ struct SelectCard_Previews: PreviewProvider, TestablePreview {
             Text("Нужно внимание")
                 .font(.select.body)
                 .padding(Spacing.s16)
-                .selectCard(border: .select.badgeAdmin, lineWidth: 2)
+                .selectCard(fill: .select.bgWarning)
         }
         .padding(Spacing.s16)
-        .background(Color.select.bgSecondary)
+        .background(Color.select.bgGrouped)
         .previewLayout(.sizeThatFits)
     }
 }

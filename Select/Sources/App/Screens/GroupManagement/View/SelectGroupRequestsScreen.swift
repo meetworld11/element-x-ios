@@ -6,32 +6,33 @@
 
 import SwiftUI
 
-/// The join requests of all the admin's groups with a filter by group (Figma «Запросы на вступление» 1:2516).
+/// The join requests of all the admin's groups with a filter by group.
 struct SelectGroupRequestsScreen: View {
-    let model: SelectGroupRequestsModel
+    @Bindable var model: SelectGroupRequestsModel
     let mediaProvider: MediaProviderProtocol?
+    /// Opens the profile of someone who asks to join.
+    var onOpenProfile: ((String) -> Void)?
     
     @State private var decliningItem: SelectGroupRequestsModel.Item?
     
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: Spacing.s16) {
-                    // One group has nothing to choose from.
-                    if model.groups.count > 1 {
-                        filter
-                    }
-                    requests
-                        .padding(.horizontal, Spacing.s16)
+        ScrollView {
+            VStack(spacing: Spacing.s12) {
+                // One group has nothing to choose from.
+                if model.groups.count > 1 {
+                    SelectChips(chips: chips, selection: $model.selectedGroupID, fill: .select.bgCard)
                 }
-                .padding(.vertical, Spacing.s16)
+                requests
+                    .padding(.horizontal, Spacing.s16)
             }
+            .padding(.top, Spacing.s8)
+            .padding(.bottom, Spacing.s16)
         }
-        .background(Color.select.bgSecondary)
+        .background(Color.select.bgGrouped)
         .selectPlainNavigationBar()
         .selectNavigationTitle(SL10n.screenSelectGroupRequestsTitle)
         .disabled(model.isWorking)
-        .selectSheet(item: $decliningItem) { item in
+        .selectSheet(item: $decliningItem, background: .select.bgGrouped) { item in
             SelectDeclineRequestSheet(name: item.request.name) { reason in
                 decliningItem = nil
                 Task { await model.decline(item, reason: reason) }
@@ -48,58 +49,25 @@ struct SelectGroupRequestsScreen: View {
         Binding { model.hasFailed && !model.isWorking } set: { _ in model.dismissFailure() }
     }
     
-    private var filter: some View {
-        ScrollViewReader { scrollView in
-            ScrollView(.horizontal) {
-                HStack(spacing: Spacing.s8) {
-                    chip(SL10n.screenSelectGroupRequestsAll, groupID: nil)
-                    ForEach(model.groups) { group in
-                        chip(group.summary.name, groupID: group.id)
-                            .id(group.id)
-                    }
-                }
-            }
-            // Unlike a padding, it also stays on the side of the group scrolled to.
-            .contentMargins(.horizontal, Spacing.s16, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            // The screen opens with the group of the tapped card, maybe past the edge.
-            .onAppear {
-                if let selectedGroupID = model.selectedGroupID {
-                    scrollView.scrollTo(selectedGroupID, anchor: .leading)
-                }
-            }
-        }
-    }
-    
-    private func chip(_ title: String, groupID: String?) -> some View {
-        let isSelected = model.selectedGroupID == groupID
-        return Button { model.selectedGroupID = groupID } label: {
-            Text(title)
-                .font(.select.bodySecondaryEmphasis)
-                .foregroundStyle(isSelected ? .select.textOnAccent : .select.textPrimary)
-                .padding(.horizontal, Spacing.s16)
-                .frame(minHeight: 40)
-                .background(isSelected ? Color.select.accent : Color.select.bgSecondary, in: Capsule(style: .circular))
-                .contentShape(Capsule(style: .circular))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    private var chips: [SelectChips<String?>.Chip] {
+        [.init(value: nil, title: SL10n.screenSelectGroupRequestsAll)] + model.groups.map { .init(value: $0.id, title: $0.summary.name) }
     }
     
     @ViewBuilder
     private var requests: some View {
         let items = model.items
         if items.isEmpty {
-            SelectEmptyState(icon: .userPlus, title: SL10n.screenSelectGroupManagementRequestsEmpty, titleFont: .select.bodyEmphasis)
+            SelectEmptyState(icon: .userPlus, title: SL10n.screenSelectGroupManagementRequestsEmpty, message: SL10n.screenSelectGroupRequestsEmptyMessage)
                 .selectCenteredInScreen()
         } else {
             LazyVStack(spacing: Spacing.s12) {
                 ForEach(items) { item in
-                    SelectGroupRequestCard(item: item, mediaProvider: mediaProvider) {
-                        decliningItem = item
-                    } onAccept: {
-                        Task { await model.accept(item) }
-                    }
+                    SelectJoinRequestCard(request: item.request,
+                                          subtitle: item.group.summary.name,
+                                          mediaProvider: mediaProvider,
+                                          onOpenProfile: onOpenProfile.map { open in { open(item.request.id) } },
+                                          onDecline: { decliningItem = item },
+                                          onAccept: { Task { await model.accept(item) } })
                 }
             }
         }
@@ -107,55 +75,71 @@ struct SelectGroupRequestsScreen: View {
 }
 
 /// A request: who asks, to which group and when, what they wrote, the answer.
-private struct SelectGroupRequestCard: View {
-    let item: SelectGroupRequestsModel.Item
+struct SelectJoinRequestCard: View {
+    let request: SelectGroupManagementModel.Request
+    let subtitle: String
     let mediaProvider: MediaProviderProtocol?
+    let onOpenProfile: (() -> Void)?
     let onDecline: () -> Void
     let onAccept: () -> Void
     
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
-        // The time goes under the group at the accessibility sizes.
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
         VStack(alignment: .leading, spacing: Spacing.s12) {
-            HStack(spacing: Spacing.s12) {
-                SelectRemoteImage(url: item.request.proxy.avatarURL, name: item.request.name, mediaProvider: mediaProvider, width: 48, height: 48)
-                layout {
-                    VStack(alignment: .leading, spacing: Spacing.s2) {
-                        Text(item.request.name)
-                            .font(.select.bodyEmphasis)
-                            .foregroundStyle(.select.textPrimary)
-                        Text(item.group.summary.name)
-                            .font(.select.bodySecondary)
-                            .foregroundStyle(.select.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if let timestamp = item.request.proxy.formattedTimestamp {
-                        Text(timestamp)
-                            .font(.select.caption)
-                            .foregroundStyle(.select.textSecondary)
-                    }
+            if let onOpenProfile {
+                Button(action: onOpenProfile) {
+                    person
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint(SL10n.a11ySelectOpenProfile(request.name))
+            } else {
+                person
+                    .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
-            if let reason = item.request.quotedReason {
-                Text(reason)
-                    .font(.select.bodySecondary)
+            if let message = request.message {
+                Text(message)
+                    .font(.select.body)
                     .foregroundStyle(.select.textPrimary)
             }
             SelectButtonRow {
                 Button(SL10n.actionSelectDecline, action: onDecline)
-                    .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
-                    .accessibilityLabel(SL10n.a11ySelectDecline(item.request.name))
+                    .buttonStyle(.select(.dangerSecondary, size: .compact, fillsWidth: true))
+                    .accessibilityLabel(SL10n.a11ySelectDecline(request.name))
                 Button(SL10n.actionSelectAccept, action: onAccept)
                     .buttonStyle(.select(size: .compact, fillsWidth: true))
-                    .accessibilityLabel(SL10n.a11ySelectAccept(item.request.name))
+                    .accessibilityLabel(SL10n.a11ySelectAccept(request.name))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s16)
         .selectCard()
+    }
+    
+    private var person: some View {
+        // The time goes under the group at the accessibility sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.s12))
+        return HStack(spacing: Spacing.s12) {
+            SelectRemoteImage(url: request.proxy.avatarURL, name: request.name, mediaProvider: mediaProvider, width: 44, height: 44)
+            layout {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(request.name)
+                        .font(.select.bodyEmphasis)
+                        .foregroundStyle(.select.textPrimary)
+                    Text(subtitle)
+                        .font(.select.caption)
+                        .foregroundStyle(.select.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let timestamp = request.proxy.formattedTimestamp {
+                    Text(timestamp)
+                        .font(.select.caption)
+                        .foregroundStyle(.select.textSecondary)
+                }
+            }
+        }
     }
 }
 

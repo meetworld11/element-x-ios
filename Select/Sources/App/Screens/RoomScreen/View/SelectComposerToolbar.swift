@@ -18,28 +18,23 @@ struct SelectComposerToolbar: View {
     @Binding var isAttaching: Bool
     /// The bot isn't offered as a mention.
     var ownUserID = ""
-    /// An open group says so above the composer.
-    var isOpenGroup = false
     /// The roles in the group by user ID, for the mentions.
     var role: (String) -> SelectRoleBadge.Role? = { _ in nil }
     @FocusState private var composerFocused: Bool
     @State private var isAboveHomeIndicator = true
+    /// The voice message is sent as soon as the recording stops.
+    @State private var isSendingRecording = false
     
     private let impactFeedbackGenerator = UIImpactFeedbackGenerator()
     
     var body: some View {
-        VStack(spacing: 0) {
-            if isOpenGroup {
-                SelectOpenGroupNotice()
-            }
-            if let headerContent {
-                SelectComposerHeader(content: headerContent, onCancel: cancelReplyOrEdit)
-            }
-            content
-                .padding(.horizontal, Spacing.s12)
-                .padding(.top, headerContent?.kind == .reply ? Spacing.s4 : Spacing.s8)
-                .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s8)
+        HStack(alignment: .bottom, spacing: Spacing.s8) {
+            leadingButton
+            field
         }
+        .padding(.horizontal, Spacing.s12)
+        .padding(.top, Spacing.s8)
+        .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s8)
         .selectComposerBar()
         .selectReadHomeIndicator($isAboveHomeIndicator)
         .overlay(alignment: .top) {
@@ -49,7 +44,14 @@ struct SelectComposerToolbar: View {
         }
         .disabled(!context.viewState.canSend)
         .alert(item: $context.alertInfo)
-        .onChange(of: context.viewState.composerMode) { isAttaching = false }
+        .onChange(of: context.viewState.composerMode) { _, mode in
+            isAttaching = false
+            guard isSendingRecording else { return }
+            isSendingRecording = false
+            if case .previewVoiceMessage = mode {
+                context.send(viewAction: .sendMessage)
+            }
+        }
         .onChange(of: composerFocused) { _, isFocused in
             if isFocused {
                 isAttaching = false
@@ -57,25 +59,28 @@ struct SelectComposerToolbar: View {
         }
     }
     
-    private var content: some View {
+    private var field: some View {
         let isVoiceMessage = context.viewState.isVoiceMessageModeActivated
-        return ZStack(alignment: .bottom) {
-            // Stays under the voice message, as upstream does: without the field the keyboard would close.
-            HStack(alignment: .bottom, spacing: Spacing.s8) {
-                attachButton
-                messageComposer
-                if !isVoiceMessage {
-                    trailingButton
-                }
+        return VStack(spacing: 0) {
+            if let headerContent {
+                SelectComposerHeader(content: headerContent, onCancel: cancelReplyOrEdit)
             }
-            .opacity(isVoiceMessage ? 0 : 1)
-            .allowsHitTesting(!isVoiceMessage)
-            .accessibilityHidden(true, isEnabled: isVoiceMessage)
-            
-            if isVoiceMessage {
-                voiceMessageContent
+            HStack(alignment: .bottom, spacing: Spacing.s4) {
+                ZStack {
+                    // Stays under the voice message, as upstream does: without the field the keyboard would close.
+                    messageComposer
+                        .opacity(isVoiceMessage ? 0 : 1)
+                        .allowsHitTesting(!isVoiceMessage)
+                        .accessibilityHidden(true, isEnabled: isVoiceMessage)
+                    if isVoiceMessage {
+                        voiceMessage
+                    }
+                }
+                trailingButton
+                    .padding(Spacing.s4)
             }
         }
+        .selectGlass(in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
     }
     
     /// What opens over the composer.
@@ -87,11 +92,12 @@ struct SelectComposerToolbar: View {
                 context.send(viewAction: .attach(type))
             }
             .padding(.horizontal, Spacing.s12)
-            .padding(.bottom, Spacing.s8)
+            .frame(maxWidth: .infinity, alignment: .leading)
         } else if !suggestions.isEmpty {
             SelectMentionSuggestions(items: suggestions, mediaProvider: context.mediaProvider, role: role) { suggestion in
                 context.send(viewAction: .selectedSuggestion(suggestion))
             }
+            .padding(.horizontal, Spacing.s12)
         }
     }
     
@@ -124,21 +130,36 @@ struct SelectComposerToolbar: View {
                               Attachment(type: .camera, title: SL10n.screenSelectComposerCamera, accessibilityLabel: SL10n.screenSelectComposerCamera, icon: .camera),
                               Attachment(type: .file, title: SL10n.screenSelectComposerFile, accessibilityLabel: SL10n.screenSelectComposerFile, icon: .fileText)]
     
-    private var attachButton: some View {
-        Button {
-            isAttaching.toggle()
-            composerFocused = false
-        } label: {
-            SelectIconView(.paperclip, size: 24)
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .foregroundStyle(isAttaching ? .select.accent : .select.textSecondary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+    /// Opens the attachments; for a voice message, deletes it.
+    @ViewBuilder
+    private var leadingButton: some View {
+        if context.viewState.isVoiceMessageModeActivated {
+            circleButton(.x) {
+                context.send(viewAction: .voiceMessage(.deleteRecording))
+            }
+            .disabled(context.viewState.isUploading)
+            .accessibilityLabel(SL10n.actionSelectCancelRecording)
+        } else {
+            circleButton(isAttaching ? .x : .plus) {
+                isAttaching.toggle()
+                composerFocused = false
+            }
+            .accessibilityLabel(SL10n.a11yAttach)
+            .accessibilityAddTraits(isAttaching ? .isSelected : [])
+            .accessibilityIdentifier(SelectA11yIdentifiers.composerAttach)
+        }
+    }
+    
+    private func circleButton(_ icon: SelectIcon, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            SelectIconView(icon, size: 22)
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .foregroundStyle(.select.textPrimary)
+                .frame(width: 46, height: 46)
+                .contentShape(Circle())
+                .selectGlass(in: Circle(), isInteractive: true)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(SL10n.a11yAttach)
-        .accessibilityAddTraits(isAttaching ? .isSelected : [])
-        .accessibilityIdentifier(SelectA11yIdentifiers.composerAttach)
     }
     
     // MARK: Text
@@ -155,13 +176,12 @@ struct SelectComposerToolbar: View {
         .tint(.select.accent)
         .focused($composerFocused)
         .accessibilityIdentifier(SelectA11yIdentifiers.composerField)
-        .padding(.horizontal, Spacing.s16)
+        .padding(.leading, Spacing.s16)
         .padding(.vertical, Spacing.s8)
-        .frame(minHeight: 40)
-        .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
-        // The field is shorter than its background.
+        .frame(minHeight: 46)
+        .contentShape(Rectangle())
+        // The text is shorter than the field.
         .onTapGesture { composerFocused = true }
-        .padding(.vertical, Spacing.s2)
         .onDisappear { context.send(viewAction: .composerDisappeared) }
         .onChange(of: context.composerFocused) { _, newValue in
             if composerFocused != newValue {
@@ -194,13 +214,18 @@ struct SelectComposerToolbar: View {
     private var trailingButton: some View {
         if context.viewState.isUploading {
             ProgressView()
-                .frame(width: 44, height: 44)
+                .frame(width: 38, height: 38)
         } else if context.viewState.showSendButton {
-            SelectComposerButton(kind: sendButtonKind, action: sendMessage)
+            SelectComposerButton(kind: context.viewState.composerMode.isEdit ? .saveEdit : .send, action: sendMessage)
                 .disabled(context.viewState.sendButtonDisabled)
                 .accessibilityIdentifier(SelectA11yIdentifiers.composerSend)
         } else if context.viewState.isVoiceMessageModeActivated {
-            stopRecordingButton
+            SelectComposerButton(kind: .send) {
+                isSendingRecording = true
+                stopRecording()
+            }
+            .disabled(isSendingRecording)
+            .accessibilityIdentifier(SelectA11yIdentifiers.composerSend)
         } else {
             SelectComposerButton(kind: .record) {
                 impactFeedbackGenerator.impactOccurred()
@@ -209,57 +234,29 @@ struct SelectComposerToolbar: View {
         }
     }
     
-    private var sendButtonKind: SelectComposerButton.Kind {
-        switch context.viewState.composerMode {
-        case .edit: .saveEdit
-        case .reply: .sendReply
-        default: .send
-        }
-    }
-    
+    /// To listen to the message before sending it.
     private var stopRecordingButton: some View {
-        Button {
-            impactFeedbackGenerator.impactOccurred()
-            context.send(viewAction: .voiceMessage(.stopRecording))
-        } label: {
+        Button(action: stopRecording) {
             Image(systemName: "stop.fill")
                 .font(.select.body)
-                // The circle keeps its size, as in `SelectComposerButton`.
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .foregroundStyle(.select.textOnBadge)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(.select.badgeAdmin, in: Circle())
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .foregroundStyle(.select.danger)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle().inset(by: -Spacing.s10))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(SL10n.a11ySelectStopRecording)
-    }
-    
-    /// The recording stops first and is sent after listening to it, as upstream does; there are no swipes to cancel or lock it.
-    private var voiceMessageContent: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: Spacing.s8) {
-                voiceMessage
-                trailingButton
-            }
-            Button {
-                context.send(viewAction: .voiceMessage(.deleteRecording))
-            } label: {
-                Text(SL10n.actionSelectCancelRecording)
-                    .font(.select.caption)
-                    .foregroundStyle(.select.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(context.viewState.isUploading)
-        }
     }
     
     @ViewBuilder
     private var voiceMessage: some View {
         switch context.viewState.composerMode {
         case .recordVoiceMessage(let state):
-            SelectVoiceRecordingRow(recorderState: state)
+            HStack(spacing: Spacing.s8) {
+                stopRecordingButton
+                SelectVoiceRecordingRow(recorderState: state)
+            }
+            .padding(.leading, Spacing.s14)
         case .previewVoiceMessage(let state, let waveform, let isUploading):
             VoiceMessagePreviewComposer(playerState: state, waveform: waveform) {
                 context.send(viewAction: .voiceMessage(.startPlayback))
@@ -271,11 +268,15 @@ struct SelectComposerToolbar: View {
                 context.send(viewAction: .voiceMessage(.scrubPlayback(scrubbing: isScrubbing)))
             }
             .fixedSize(horizontal: false, vertical: true) // The waveform takes all the height it's offered.
-            .background(.select.bgInput, in: Capsule(style: .circular))
             .disabled(isUploading)
         default:
             EmptyView()
         }
+    }
+    
+    private func stopRecording() {
+        impactFeedbackGenerator.impactOccurred()
+        context.send(viewAction: .voiceMessage(.stopRecording))
     }
     
     private func sendMessage() {

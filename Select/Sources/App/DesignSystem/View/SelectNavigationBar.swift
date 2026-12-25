@@ -12,7 +12,8 @@ import SwiftUI
 /// with the avatar, subtitle and video call button (1:560, 1:689).
 struct SelectNavigationBar: View {
     enum Style {
-        case title(String, action: Action?)
+        /// With `menu` the button opens it instead of `action.perform`.
+        case title(String, action: Action?, menu: [Action] = [])
         case back(String, onBack: () -> Void)
         case chat(Chat)
     }
@@ -20,6 +21,7 @@ struct SelectNavigationBar: View {
     struct Action {
         let icon: SelectIcon
         let label: String
+        var accessibilityIdentifier = ""
         let perform: () -> Void
     }
     
@@ -38,9 +40,9 @@ struct SelectNavigationBar: View {
     
     var body: some View {
         switch style {
-        case .title(let title, let action):
+        case .title(let title, let action, let menu):
             HStack(spacing: 0) {
-                let button = action.map { iconButton($0.icon, size: 28, label: $0.label, action: $0.perform) }
+                let button = action.map { glassButton($0, menu: menu) }
                 // As wide as the action, so the title stays in the middle of the screen.
                 button?.hidden()
                 Text(title)
@@ -113,6 +115,33 @@ struct SelectNavigationBar: View {
                 .fill(.select.borderDivider)
                 .frame(height: 1)
         }
+    }
+    
+    private func glassButton(_ action: Action, menu: [Action]) -> some View {
+        let label = SelectIconView(action.icon)
+            .foregroundStyle(.select.accent)
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+            .selectGlass(in: Circle(), isInteractive: true)
+            // As tall as the bar, whatever the text size.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        return Group {
+            if menu.isEmpty {
+                Button(action: action.perform) { label }
+            } else {
+                Menu {
+                    ForEach(menu, id: \.label) { item in
+                        Button(action: item.perform) {
+                            Label { Text(item.label) } icon: { Image(uiImage: item.icon.uiImage(size: 22) ?? UIImage()) }
+                        }
+                        .accessibilityIdentifier(item.accessibilityIdentifier)
+                    }
+                } label: { label }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(action.label)
+        .accessibilityIdentifier(action.accessibilityIdentifier)
     }
     
     private func iconButton(_ icon: SelectIcon, size: CGFloat = 24, label: String, action: @escaping () -> Void) -> some View {

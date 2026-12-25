@@ -39,11 +39,11 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
                 Text(SL10n.screenSelectTimelineDeleted).italic().foregroundStyle(item.isOutgoing ? .select.bubbleOwnSecondary : .select.textSecondary)
             }
         case .image(let item):
-            return message(item, viewState, style: .media) { SelectMediaContent(media: SelectMedia(item), isOutgoing: item.isOutgoing) }
+            return media(SelectMedia(item), of: item, viewState)
         case .video(let item):
-            return message(item, viewState, style: .media) { SelectMediaContent(media: SelectMedia(item), isOutgoing: item.isOutgoing) }
+            return media(SelectMedia(item), of: item, viewState)
         case .gallery(let item):
-            return message(item, viewState, style: SelectGalleryLayout.isGrid(item.content.items) ? .media : .bubble) { SelectGalleryContent(item: item) }
+            return message(item, viewState, style: galleryStyle(item)) { SelectGalleryContent(item: item) }
         case .file(let item):
             return message(item, viewState) { SelectFileContent(file: SelectFile(item), isOutgoing: item.isOutgoing) }
         case .audio(let item):
@@ -57,7 +57,7 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
              .sticker(let item as EventBasedTimelineItemProtocol):
             return message(item, viewState, style: .unsupported) { SelectTimelineFallbackContent(isOutgoing: item.isOutgoing) }
         case .separator(let item):
-            return AnyView(SelectTimelineStart(itemID: item.id) {
+            return AnyView(SelectTimelineStart(itemID: item.id, runtime: runtime) {
                 SelectTimelineDateChip(text: item.timestamp.formattedDateSeparator())
             })
         case .readMarker:
@@ -72,9 +72,22 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
             return AnyView(SelectTimelineSystemRow(text: SelectSystemEvents.text(of: item)))
         case .callInvite:
             return AnyView(SelectTimelineSystemRow(text: SL10n.screenSelectTimelineUnsupported))
-        case .paginationIndicator, .timelineStart:
+        case .timelineStart(let item):
+            return AnyView(SelectTimelineStart(itemID: item.id, runtime: runtime) { original })
+        case .paginationIndicator:
             return original
         }
+    }
+    
+    @MainActor private func media(_ media: SelectMedia, of item: EventBasedTimelineItemProtocol, _ viewState: RoomTimelineItemViewState) -> AnyView {
+        message(item, viewState, style: media.caption == nil ? .media : .captionedMedia) {
+            SelectMediaContent(media: media, isOutgoing: item.isOutgoing)
+        }
+    }
+    
+    @MainActor private func galleryStyle(_ item: GalleryRoomTimelineItem) -> SelectTimelineMessageStyle {
+        guard SelectGalleryLayout.isGrid(item.content.items) else { return .bubble }
+        return SelectMessageText.caption(item.content.caption, formatted: item.content.formattedCaption) == nil ? .media : .captionedMedia
     }
     
     @MainActor private func message(_ item: EventBasedTimelineItemProtocol,

@@ -26,9 +26,12 @@ struct SelectMediaUploadPreviewScreen: View {
     var body: some View {
         pages
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.select.bgScreen)
+            .background(Color.select.overlayImage)
             .safeAreaInset(edge: .top, spacing: 0) { header }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+            // As in Photos: pictures look better on black in both themes.
+            .environment(\.colorScheme, .dark)
+            .preferredColorScheme(.dark)
             .disabled(context.viewState.shouldDisableInteraction)
             .interactiveDismissDisabled()
             .alert(item: $context.alertInfo)
@@ -36,19 +39,27 @@ struct SelectMediaUploadPreviewScreen: View {
     }
     
     private var header: some View {
-        Button(action: cancel) {
-            Text(SL10n.actionSelectCancel)
-                .font(.select.bodyEmphasis)
-                .foregroundStyle(.select.accent)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+        ZStack {
+            if model.files.count > 1 {
+                Text(SL10n.screenSelectUploadPosition(model.selectedID + 1, model.files.count))
+                    .font(.select.bodyEmphasis)
+                    .foregroundStyle(.select.textOnImage)
+                    .accessibilityHidden(true) // The thumbnails say it.
+            }
+            Button(action: cancel) {
+                SelectIconView(.x, size: 22)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .foregroundStyle(.select.textOnImage)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                    .selectGlass(in: Circle(), isInteractive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(SL10n.actionSelectCancel)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.s20)
-        .padding(.bottom, Spacing.s12)
-        .background(Color.select.bgCard.ignoresSafeArea(edges: .top))
-        .overlay(alignment: .bottom) { SelectDivider() }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s8)
     }
     
     // MARK: Files
@@ -168,15 +179,17 @@ struct SelectMediaUploadPreviewScreen: View {
             if model.files.count > 1 {
                 strip
             }
-            HStack(alignment: .bottom, spacing: Spacing.s8) {
+            HStack(alignment: .bottom, spacing: Spacing.s4) {
                 SelectUploadCaptionField(context: context, onSend: send, onCancel: cancel)
-                SelectComposerButton(kind: .sendFiles, action: send)
+                SelectComposerButton(kind: .send, action: send)
+                    .padding(Spacing.s4)
             }
+            .selectGlass(in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
             .padding(.horizontal, Spacing.s12)
         }
         .padding(.top, Spacing.s8)
         .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s8)
-        .selectComposerBar()
+        .selectComposerBar(background: .select.overlayImage)
         .selectReadHomeIndicator($isAboveHomeIndicator)
     }
     
@@ -207,11 +220,11 @@ private struct SelectUploadCaptionField: View {
                                  keyHandler: handleKeyPress) { _ in }
             .tint(.select.accent)
             .focused($isCaptionFocused)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s10)
-            .frame(minHeight: 44)
-            .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            // The field is shorter than its background.
+            .padding(.leading, Spacing.s16)
+            .padding(.vertical, Spacing.s8)
+            .frame(minHeight: 46)
+            .contentShape(Rectangle())
+            // The text is shorter than the field.
             .onTapGesture { isCaptionFocused = true }
     }
     

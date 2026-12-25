@@ -30,14 +30,10 @@ struct SelectWritePrivatelyButton: View {
                     .multilineTextAlignment(.leading)
             }
             .foregroundStyle(.select.accent)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s4)
-            .frame(minHeight: 44)
-            .background(.select.bubbleIncoming, in: Capsule(style: .circular))
-            .overlay {
-                Capsule(style: .circular)
-                    .strokeBorder(.select.borderDivider, lineWidth: 1)
-            }
+            .padding(.horizontal, Spacing.s12)
+            .frame(minHeight: 32)
+            // Taller to the touch than it looks.
+            .contentShape(Rectangle().inset(by: -Spacing.s6))
         }
         .buttonStyle(.plain)
         .disabled(isLoading)

@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// Replaces the upstream `ModerationAndSafetySettingsScreen` (Figma «Приватность» 1:1655): who can message me and the
+/// Replaces the upstream `ModerationAndSafetySettingsScreen`: who can message me and the
 /// blocked people. The contact sync and «Кто может найти меня» aren't in v1.
 struct SelectPrivacyScreen: View {
     let context: ModerationAndSafetySettingsScreenViewModel.Context
@@ -26,16 +26,16 @@ struct SelectPrivacyScreen: View {
                 option(.contacts, title: SL10n.screenSelectDmPolicyContacts)
             }
             .selectCard()
-            // Not in Figma: says what «Только контакты» sends before it's chosen.
+            // Says what «Только контакты» sends before it's chosen.
             Text(SL10n.screenSelectDmPolicyFootnote)
-                .font(.select.captionMedium)
+                .font(.select.caption)
                 .foregroundStyle(.select.textSecondary)
-                .padding(.horizontal, Spacing.s4)
+                .padding(.horizontal, Spacing.s16)
             
             if let blockedUsers {
                 if !blockedUsers.userIDs.isEmpty {
                     SelectSectionHeader(title: SL10n.screenSelectSettingsBlocked)
-                    SelectCardRows(data: blockedUsers.userIDs, id: \.self) { userID in
+                    SelectCardRows(data: blockedUsers.userIDs, id: \.self, dividerInset: Spacing.s16 + SelectBlockedUserRow.avatarSize + Spacing.s12) { userID in
                         SelectBlockedUserRow(userID: userID, blockedUsers: blockedUsers, mediaProvider: mediaProvider)
                     }
                 }
@@ -71,6 +71,8 @@ private struct SelectBlockedUserRow: View {
     // Read here, not in the screen: a scroll view's content doesn't follow a change of the screen's environment.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
+    static let avatarSize: CGFloat = 40
+    
     let userID: String
     let blockedUsers: SelectBlockedUsersModel
     let mediaProvider: MediaProviderProtocol?
@@ -84,23 +86,17 @@ private struct SelectBlockedUserRow: View {
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
         layout {
             HStack(spacing: Spacing.s12) {
-                SelectRemoteImage(url: blockedUsers.avatarURL(of: userID), name: name, mediaProvider: mediaProvider, width: 44, height: 44)
+                SelectRemoteImage(url: blockedUsers.avatarURL(of: userID), name: name, mediaProvider: mediaProvider, width: Self.avatarSize, height: Self.avatarSize)
                 Text(name)
                     .font(.select.body)
                     .foregroundStyle(.select.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Button { Task { await blockedUsers.unblock(userID) } } label: {
-                Text(SL10n.actionSelectUnblock)
-                    .font(.select.bodySecondaryEmphasis)
-                    .foregroundStyle(.select.accent)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
-            .disabled(blockedUsers.unblockingUserID != nil)
-            .accessibilityLabel(SL10n.a11ySelectUnblock(name))
+            Button(SL10n.actionSelectUnblock) { Task { await blockedUsers.unblock(userID) } }
+                .buttonStyle(.select(.secondary, size: .capsule))
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+                .disabled(blockedUsers.unblockingUserID != nil)
+                .accessibilityLabel(SL10n.a11ySelectUnblock(name))
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s12)

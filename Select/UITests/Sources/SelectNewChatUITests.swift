@@ -19,7 +19,7 @@ final class SelectNewChatUITests: XCTestCase {
         XCTAssertTrue(app.buttons[SelectA11yIdentifiers.newChatWrite("@elena:select.test")].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 2)
         
-        // «Написать» creates the chat and opens it.
+        // A tap on the person creates the chat and opens it.
         app.buttons[SelectA11yIdentifiers.newChatWrite("@elena:select.test")].tap()
         XCTAssertTrue(app.buttons[SelectA11yIdentifiers.roomHeader].waitForExistence(timeout: 10))
         app.terminate()
@@ -27,7 +27,7 @@ final class SelectNewChatUITests: XCTestCase {
         // Access refused: the way to Settings.
         app = SelectApplication.launch(.newChatContacts, environment: ["SELECT_UI_TESTS_CONTACTS": "denied"])
         openNewChat(app)
-        XCTAssertTrue(app.buttons["Открыть настройки"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Открыть"].waitForExistence(timeout: 10))
         XCTAssertFalse(allow.exists)
     }
     

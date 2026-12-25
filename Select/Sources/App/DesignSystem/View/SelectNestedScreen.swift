@@ -6,18 +6,10 @@
 
 import SwiftUI
 
-/// A screen opened from a tab's root (Figma «Пользователи и роли» 1:1311, «Мои запросы» 2004:208): a plain
-/// `bg/screen` bar with the title, cards on `bg/secondary`.
+/// A screen opened from a tab's root (Figma «Пользователи и роли» 1:1311, «Мои запросы» 2004:208): the title
+/// in the bar, cards on `bg/grouped`.
 struct SelectNestedScreen<Content: View>: View {
-    enum Style {
-        /// Cards on `bg/secondary`.
-        case cards
-        /// A list on `bg/screen` (Figma «Журнал действий» 1:1514).
-        case plain
-    }
-    
     let title: String
-    var style = Style.cards
     /// The gap between the blocks: 12 pt in «Пользователи и роли» and «Жалобы» (Figma 1:1311, 1:1395).
     var spacing: CGFloat = Spacing.s16
     @ViewBuilder let content: Content
@@ -32,7 +24,7 @@ struct SelectNestedScreen<Content: View>: View {
             .padding(.bottom, Spacing.s24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(style == .cards ? Color.select.bgSecondary : Color.select.bgScreen)
+        .background(Color.select.bgGrouped)
         .selectPlainNavigationBar()
         .selectNavigationTitle(title)
     }
@@ -50,27 +42,10 @@ struct SelectScreenTitle: View {
     }
 }
 
-/// Content next to the back button, without the glass the system puts under toolbar items.
-struct SelectLeadingToolbarItem<Content: View>: ToolbarContent {
-    @ViewBuilder let content: Content
-    
-    var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .topBarLeading) { content }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { content }
-        }
-    }
-}
-
 extension View {
-    /// The bar of a screen whose content isn't on `bg/screen`: the `bg/screen` colour with a divider below.
+    /// The system bar with a small title: the content scrolls under its glass buttons.
     func selectPlainNavigationBar() -> some View {
         navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-            .overlay(alignment: .top) { SelectDivider() }
     }
     
     /// The title in the middle of the navigation bar, in the colour and size of the design: the system one is black.
@@ -90,13 +65,13 @@ extension View {
             }
     }
     
-    /// Buttons pinned below the content: `bg/screen` with a divider on top (Figma «Создание группы» 1:1132).
+    /// Buttons pinned below the content, which fades out under them into `background`.
     ///
     /// Hide it with `isPresented`, not by dropping the modifier: the content would start over, scrolled to the top.
     /// With two or more buttons hide it at the accessibility text sizes, where it would take half the screen, and put them
     /// at the end of the content, as `SelectJoinRoomScreen` does.
-    func selectBottomBar(isPresented: Bool = true, topPadding: CGFloat = Spacing.s12, @ViewBuilder _ buttons: () -> some View) -> some View {
-        modifier(SelectBottomBarModifier(isPresented: isPresented, topPadding: topPadding, buttons: buttons()))
+    func selectBottomBar(isPresented: Bool = true, topPadding: CGFloat = Spacing.s12, background: Color = .select.bgGrouped, @ViewBuilder _ buttons: () -> some View) -> some View {
+        modifier(SelectBottomBarModifier(isPresented: isPresented, topPadding: topPadding, background: background, buttons: buttons()))
     }
     
     /// Tells whether the view ends right above the home indicator, which is enough space below the buttons (Figma «Вход» 1:2).
@@ -117,6 +92,7 @@ private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {
     
     let isPresented: Bool
     let topPadding: CGFloat
+    let background: Color
     let buttons: Buttons
     
     func body(content: Content) -> some View {
@@ -128,8 +104,13 @@ private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {
                         .padding(.top, topPadding)
                         .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s12)
                         .frame(maxWidth: .infinity)
-                        .background(Color.select.bgScreen.ignoresSafeArea(edges: .bottom))
-                        .overlay(alignment: .top) { SelectDivider() }
+                        .background {
+                            LinearGradient(stops: [.init(color: background.opacity(0), location: 0), .init(color: background, location: 0.25)],
+                                           startPoint: .top,
+                                           endPoint: .bottom)
+                                .ignoresSafeArea(edges: .bottom)
+                                .allowsHitTesting(false)
+                        }
                 }
             }
             .selectReadHomeIndicator($isAboveHomeIndicator)
@@ -176,13 +157,13 @@ struct SelectNestedScreen_Previews: PreviewProvider, TestablePreview {
         .previewDisplayName("Cards")
         
         NavigationStack {
-            SelectNestedScreen(title: "Журнал", style: .plain) {
-                SelectSectionHeader(title: "Сегодня", style: .title, leadingPadding: 0)
+            SelectNestedScreen(title: "Журнал") {
+                SelectSectionHeader(title: "Сегодня")
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { SelectHeaderButton(title: "Готово") { } }
             }
         }
-        .previewDisplayName("Plain")
+        .previewDisplayName("Button")
     }
 }

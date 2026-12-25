@@ -12,7 +12,7 @@ struct SelectWarningBanner: View {
         /// Under the chat header, from edge to edge: a new device of the other person (1:689).
         case bar
         /// A text in the flow of a screen (1:110).
-        case card
+        case card(icon: SelectIcon = .warning)
         /// A card with a title and its icon in a circle (1:2802).
         case callout(title: String, icon: SelectIcon)
     }
@@ -81,8 +81,12 @@ struct SelectWarningBanner: View {
                     .foregroundStyle(.select.textPrimary)
                 label(text, font: .select.bodySecondary, color: .select.textPrimary)
             }
-        case .card:
-            label(text, font: .select.bodySecondary, color: .select.textPrimary)
+        case .card(let icon):
+            HStack(spacing: Spacing.s10) {
+                SelectIconView(icon, size: 20, relativeTo: .subheadline)
+                    .foregroundStyle(.select.textPrimary)
+                label(text, font: .select.bodySecondary, color: .select.textPrimary)
+            }
         case .callout(let title, let icon):
             HStack(alignment: .top, spacing: Spacing.s12) {
                 SelectWarningIcon(icon: icon)
@@ -125,7 +129,7 @@ struct SelectWarningBanner_Previews: PreviewProvider, TestablePreview {
         VStack(spacing: Spacing.s16) {
             SelectWarningBanner(text: "У собеседника новое устройство", action: .init(title: "Проверить") { })
             Group {
-                SelectWarningBanner(text: "Никто из Select не попросит ключ. Не отправляйте его в переписку.", style: .card)
+                SelectWarningBanner(text: "Никто из Select не попросит ключ. Не отправляйте его в переписку.", style: .card())
                 SelectWarningBanner(text: "Включите доступ в Настройках iPhone: Select → Контакты",
                                     style: .callout(title: "Нет доступа к контактам", icon: .lockSimple))
             }

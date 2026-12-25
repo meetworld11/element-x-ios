@@ -15,8 +15,7 @@ final class SelectProfileUITests: XCTestCase {
         message.press(forDuration: 1.2)
         app.buttons["Пожаловаться"].tap()
         
-        // With the name: the complaint is about the message of someone the chat knows.
-        let title = app.staticTexts["Пожаловаться: Анна Смирнова"]
+        let title = app.staticTexts["Жалоба"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         app.buttons["Спам"].tap()
         try await app.assertScreenshot(step: 1)
@@ -38,7 +37,7 @@ final class SelectProfileUITests: XCTestCase {
         let phone = app.staticTexts[SelectA11yIdentifiers.profilePhone]
         XCTAssertTrue(phone.waitForExistence(timeout: 10))
         XCTAssertEqual(phone.label, "+7 916 555-01-27")
-        XCTAssertTrue(app.staticTexts["Пользователь ограничил сообщения"].exists)
+        XCTAssertTrue(app.staticTexts["Ольга Соколова принимает сообщения не от всех"].exists)
         XCTAssertFalse(app.buttons["Написать"].isEnabled)
         try await app.assertScreenshot(step: 1)
         
@@ -47,7 +46,7 @@ final class SelectProfileUITests: XCTestCase {
         app.buttons["Отмена"].tap()
         
         app.buttons["Заблокировать"].tap()
-        let confirm = app.buttons[SelectA11yIdentifiers.profileBlockConfirm]
+        let confirm = app.buttons[SelectA11yIdentifiers.profileBlockConfirm].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertTrue(app.buttons["Разблокировать"].waitForExistence(timeout: 10), "The person is blocked")
@@ -97,7 +96,7 @@ final class SelectProfileUITests: XCTestCase {
     
     /// The sheet asks first; its button keeps the upstream identifier.
     private func confirmSignOut(_ app: XCUIApplication) {
-        let signOut = app.buttons["secure_backup_logout_confirmation-logout"]
+        let signOut = app.buttons["secure_backup_logout_confirmation-logout"].firstMatch
         XCTAssertTrue(signOut.waitForExistence(timeout: 10))
         // Tapped during the sheet's animation, it misses.
         XCTAssertTrue(signOut.wait(for: \.isHittable, toEqual: true, timeout: 5))

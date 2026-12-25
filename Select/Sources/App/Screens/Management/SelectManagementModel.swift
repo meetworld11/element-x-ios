@@ -7,8 +7,7 @@
 import Foundation
 import Observation
 
-/// The superuser's «Управление» (Figma «Главная управления», «Пользователи и роли», «Жалобы», «Настройки
-/// платформы»): users and their roles, complaints, the audit log, cities and platform limits.
+/// The superuser's «Управление»: users and their roles, complaints, the audit log, cities and platform limits.
 @Observable
 final class SelectManagementModel {
     /// What loads by itself, each with its own failure.
@@ -130,9 +129,10 @@ final class SelectManagementModel {
         return entry.action.hasPrefix("city.") ? cityName(targetID) ?? targetID : nil
     }
     
-    /// What an audit entry says: «Роль «Админ» выдана: Ольга Соколова».
-    func text(of entry: SelectAuditEntry) -> String {
-        target(of: entry).map { SL10n.screenSelectAuditWithTarget(entry.title, $0) } ?? entry.title
+    /// The person an audit entry is about, or who did it when it isn't about a person.
+    func personID(of entry: SelectAuditEntry) -> String {
+        guard let targetID = entry.targetID, targetID.hasPrefix("@"), target(of: entry) != nil else { return entry.actorID }
+        return targetID
     }
     
     /// The group a complaint comes from; `nil` for a direct chat, a profile, and until the details and the groups load.
@@ -140,14 +140,27 @@ final class SelectManagementModel {
         complaintDetails[complaint.complaintID]?.roomID.flatMap { groups[$0] }
     }
     
-    /// Who complains about whom, and in which group.
+    /// Who complains, and in which group: «Жалоба от: Марина Белова · Ужины в центре».
     func text(of complaint: SelectComplaintSummary) -> String {
         let author = name(of: complaint.authorID)
-        let target = name(of: complaint.targetUserID)
         guard let group = group(of: complaint) else {
-            return SL10n.screenSelectManagementComplaintFrom(author, target)
+            return SL10n.screenSelectManagementComplaintFrom(author)
         }
-        return SL10n.screenSelectManagementComplaintFromGroup(author, target, group.name)
+        return SL10n.screenSelectManagementComplaintFromGroup(author, group.name)
+    }
+    
+    /// The audit log by day, in the backend's order: the latest first.
+    var auditDays: [SelectAuditDay] {
+        var days: [SelectAuditDay] = []
+        for entry in auditEntries {
+            let date = Calendar.current.startOfDay(for: entry.at)
+            if days.last?.id == date {
+                days[days.count - 1].entries.append(entry)
+            } else {
+                days.append(SelectAuditDay(id: date, title: SelectManagementDate(entry.at, now: now()).day, entries: [entry]))
+            }
+        }
+        return days
     }
     
     // MARK: Loading
@@ -333,11 +346,6 @@ final class SelectManagementModel {
         }
     }
     
-    @discardableResult
-    func setVisible(_ visible: Bool, of city: SelectAdminCity) async -> Bool {
-        await updateCity(city, name: nil, visible: visible)
-    }
-    
     /// Renames a city, shows it in the catalogue or hides it; `nil` leaves the name.
     @discardableResult
     func updateCity(_ city: SelectAdminCity, name: String?, visible: Bool) async -> Bool {
@@ -440,6 +448,15 @@ final class SelectManagementModel {
     }
 }
 
+/// The audit entries of one day.
+struct SelectAuditDay: Identifiable {
+    /// The start of the day.
+    let id: Date
+    /// «Сегодня», «14 дек.».
+    let title: String
+    var entries: [SelectAuditEntry]
+}
+
 extension SelectComplaintSummary {
     /// The reason in words; one this version doesn't know shows as the backend's code.
     var reasonTitle: String {
@@ -484,6 +501,8 @@ struct SelectManagementDate {
     /// «12:41».
     let time: String
     let isToday: Bool
+    /// «сегодня», «14 дек.»: the day inside a sentence.
+    private let inlineDay: String
     
     init(_ date: Date, now: Date) {
         time = date.formatted(date: .omitted, time: .shortened)
@@ -495,11 +514,18 @@ struct SelectManagementDate {
         } else {
             date.formatted(.dateTime.day().month(.abbreviated))
         }
+        // Names of months keep their case.
+        inlineDay = [SL10n.commonSelectToday, SL10n.commonSelectYesterday].contains(day) ? day.localizedLowercase : day
     }
     
     /// «Сегодня, 12:41».
     var full: String {
         SL10n.commonSelectDateTime(day, time)
+    }
+    
+    /// «сегодня, 12:41» after other words.
+    var inline: String {
+        SL10n.commonSelectDateTime(inlineDay, time)
     }
     
     /// «12:41» today, «Вчера, 21:37» before.

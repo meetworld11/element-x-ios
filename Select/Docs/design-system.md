@@ -11,16 +11,16 @@
 
 | Figma | Узел | Swift | Превью |
 |---|---|---|---|
-| Avatar | `2010:9` | `SelectAvatar`: размеры `.reply` 32, `.header` 40, `.list` 44, `.userList` 48, `.chatList` 56, `.settings` 64, `.profile` 112 | `SelectAvatar_Previews` |
-| Counter | `2010:10` | `SelectCounter`; у заголовка раздела — `isLarge: true` (1:1135), ноль — серый | `SelectCounter_Previews` |
-| Role badge | `2010:20` | `SelectRoleBadge`; в профиле — `isNeutral: true`, в карточке пользователя — ещё `isLarge: true` | `SelectRoleBadge_Previews` |
+| Avatar | `2010:9` | `SelectAvatar`: размеры `.reply` 32, `.header` 40, `.list` 44, `.userList` 48, `.chatList` 56, `.settings` 64, `.profile` 112; человек — круг, группа — `isGroup: true`; цвет инициалов — `SelectTint.of(имя)` | `SelectAvatar_Previews` |
+| Counter | `2010:10` | `SelectCounter`; ноль — серый | `SelectCounter_Previews` |
+| Role badge | `2010:20` | `SelectRoleBadge` | `SelectRoleBadge_Previews` |
 | Button | `2011:42` | `SelectButtonStyle` (`.buttonStyle(.select(…))`; на всю ширину — `fillsWidth: true`; размеры `.regular` 52, `.medium` 48, `.compact` 44, `.capsule` 36; без фона — `.text`, `.dangerText`, 600 вместо 500 — `isEmphasized`; другой боковой отступ — `horizontalPadding`; неактивная — серая; ряд кнопок — `SelectButtonRow`) | `SelectButtonStyle_Previews` |
 | Toggle | `2010:25` | `.toggleStyle(.selectSwitch)` | `SelectToggleStyle_Previews` |
-| Radio | `2010:29` | `SelectRadioMark` | `SelectToggleStyle_Previews` |
-| Checkbox | `2010:34` | `SelectCheckmark`, `.toggleStyle(.selectCheckbox)` | `SelectToggleStyle_Previews` |
-| Text field | `2011:53` | `SelectTextField`, `.selectInputField(size:isFocused:hasError:)`; размеры `.large` 56, `.regular` 52 с рамкой, `.compact` 44 | `SelectTextField_Previews` |
+| Radio | `2010:29` | `SelectRadioMark`: галочка у выбранного, у остальных пусто | `SelectToggleStyle_Previews` |
+| Checkbox | `2010:34` | не используется: согласия — системные переключатели, выбор — `SelectRadioMark` | — |
+| Text field | `2011:53` | `.selectInputField(isFocused:hasError:)`, высота 56 — номер телефона; в формах — `SelectFormField` | `SelectTextField_Previews` |
 | Search field | `2011:54` | `SelectSearchField`: крестик очистки; высота 40, другая — `minHeight` | `SelectSearchField_Previews` |
-| List row | `2012:41` | `SelectListRow`: высота 52, другая — `minHeight` (48, 56); несколько вариантов — `.checkbox` | `SelectListRow_Previews` |
+| List row | `2012:41` | `SelectListRow`: иконка на цветной плитке (`tint`), вторая строка — `subtitle`; высота 52, другая — `minHeight` | `SelectListRow_Previews` |
 | Section header | `2012:42` | `SelectSectionHeader` (`.caption`, `.captionEmphasis`, `.title`) | `SelectSectionHeader_Previews` |
 | Warning banner | `2012:44` | `SelectWarningBanner`: `.bar` под шапкой чата (1:689), `.card` в тексте экрана (1:110), `.callout(title:icon:)` (1:2802) | `SelectWarningBanner_Previews` |
 | Encryption notice | `2012:51` | `SelectEncryptionNotice` | `SelectEncryptionNotice_Previews` |
@@ -30,18 +30,18 @@
 | — (строка карточки с иконкой, 1:2461, 1:2495) | — | `SelectIconNote`: на крупном шрифте текст под иконкой | `SelectIconNote_Previews` |
 | — (найденное в имени чата, 1:4643) | — | `SelectHighlightedText`: плашка под совпадением | `SelectHighlightedText_Previews` |
 | Write privately | `2014:40` | `SelectWritePrivatelyButton` | `SelectWritePrivatelyButton_Previews` |
-| Composer | `2014:68` | `SelectComposer`; по частям — `SelectComposerButton(kind:)`, `SelectComposerNotice`, `.selectComposerBar()` | `SelectComposer_Previews` |
+| Composer | `2014:68` | `SelectComposerToolbar` (экран чата) из `SelectComposerButton(kind:)`, `SelectComposerNotice` (с кнопкой — `actionTitle`), `.selectComposerBar()` | `SelectComposer_Previews` |
 | Chat row | `2015:44` | `SelectChatRow` (`groupType`, `isRead`, `showsDivider`) | `SelectChatRow_Previews` |
 | Group card | `1:932` (кадр «Каталог групп»), `2015:85` | `SelectGroupCard` | `SelectGroupCard_Previews` |
 | Empty state | `2016:109` | `SelectEmptyState`: круг 80 или 112 (`size`), «ничего не найдено» — `tone: .neutral`; по центру экрана — `.selectCenteredInScreen(heightShare:)` | `SelectEmptyState_Previews` |
-| Navigation bar | `2016:31` | `SelectNavigationBar` (`.title`, `.back`, `.chat`) | `SelectNavigationBar_Previews` |
+| Navigation bar | `2016:31` | `SelectNavigationBar` (`.title` — с меню `menu`, `.back`, `.chat`) | `SelectNavigationBar_Previews` |
 | Tab bar | `2016:88` | `SelectTabBar`; в приложении — системный таб-бар: иконки — `SelectHomeTabsHook`, цвета — `SelectTheme` | `SelectTabBar_Previews` |
 | Toast | `2016:89` | `SelectToast` | `SelectToast_Previews` |
 | Alert | `2016:93` | `SelectAlert` | `SelectAlert_Previews` |
-| Bottom sheet | `2016:101` | `SelectBottomSheet`, показ — `.selectSheet(isPresented:)`, `.selectSheet(item:)`: высота по содержимому, другая — `height`; системный `.sheet` — только на весь экран, неполную высоту iOS 26+ рисует с зазорами; предупреждение — `icon`, по центру — `isCentered` | `SelectBottomSheet_Previews` |
+| Bottom sheet | `2016:101` | `SelectBottomSheet`, показ — `.selectSheet(isPresented:)`, `.selectSheet(item:)`: высота по содержимому, другая — `height`; системный `.sheet` — только на весь экран, неполную высоту iOS 26+ рисует с зазорами; предупреждение — `icon`, по центру — `isCentered`; форма с «Отмена» и действием в шапке — `isForm`, `cancel`, `confirm` (`SelectSheetBar`) | `SelectBottomSheet_Previews` |
 | — (карточка секции, 1:1252, 1:1161) | — | `.selectCard()`, строки с разделителем — `SelectCardRows`, линия — `SelectDivider` | `SelectCard_Previews` |
 | — (переключатель разделов, 1:1148, 1:1116) | — | `SelectSegmentedControl`: плашка 40, в «Создании группы» 36 (`segmentHeight`) | `SelectSegmentedControl_Previews` |
-| — (вложенный экран, 1:1311, 2004:208) | — | `SelectNestedScreen` (`.cards`, `.plain`), `.selectNavigationTitle()`, `SelectScreenTitle` (имя группы или человека), `.selectPlainNavigationBar()`, `.selectBottomBar { }`, `SelectHeaderButton` (начертание — `font`) | `SelectNestedScreen_Previews` |
+| — (вложенный экран, 1:1311, 2004:208) | — | `SelectNestedScreen`, `.selectNavigationTitle()`, `SelectScreenTitle` (имя группы или человека), `.selectPlainNavigationBar()`, `.selectBottomBar { }`, `SelectHeaderButton` (начертание — `font`) | `SelectNestedScreen_Previews` |
 | — (обложка группы, фото человека) | — | `SelectRemoteImage`: картинка по `mxc://`, без неё — инициалы | `SelectRemoteImage_Previews` |
 | — (многострочное поле, 1:907, 1:4331) | — | `SelectTextArea`; с текстом 15 pt — `isCompact` | `SelectTextArea_Previews` |
 | — (действия профиля, 1:843) | — | `SelectActionTile` | `SelectActionTile_Previews` |
@@ -49,13 +49,27 @@
 | — (экраны с крупным заголовком 1:2314, 2041:58) | — | `SelectTitledLayout` (`topPadding`, `contentSpacing`, `horizontalPadding`), карточка выбора — `SelectOptionCard` | `SelectTitledLayout_Previews`, `SelectOptionCard_Previews` |
 | — (код из WhatsApp 1:36, 2041:84) | — | `SelectCodeField` | `SelectCodeField_Previews` |
 | — (иконка на подложке 1:2240, 1:2314) | — | `SelectIconBackdrop`: круг или скруглённый квадрат вдвое больше иконки, растёт со шрифтом | `SelectIconBackdrop_Previews` |
+| — (плитка иконки, цвета аватаров) | — | `SelectIconTile`, `SelectTint` | `SelectTint_Previews` |
+| — (фильтры) | — | `SelectChips`; города — `SelectCityChips` | `SelectChips_Previews`, `SelectCityChips_Previews` |
+| — (строка формы) | — | `SelectFormField`: название слева, значение справа, ошибка под ними | `SelectFormField_Previews` |
+| — (обложка группы до верхнего края) | — | `SelectGroupHero` | `SelectGroupHero_Previews` |
+| — (стекло, вопрос «да/нет») | — | `.selectGlass(in:)` (в снимках — сплошная заливка), `.selectConfirmation(…)` — системный алерт | — |
+
+## Редизайн 25.12.2026
+
+Утверждён пользователем, важнее кадров Figma и таблицы отличий ниже:
+- экраны с карточками — на `bg/grouped`, карточки без рамок, разделитель от текста;
+- кнопки — капсулы; вторичная — оттенок `accent`, отказ — `.dangerSecondary`; неактивная основная — `accent` 40 %;
+- люди — круглые аватары, группы — скруглённый квадрат, инициалы цветные;
+- свой пузырь — `accent` с белым текстом; фото без рамки, время на снимке;
+- одна зелёная кнопка отправки внутри поля; ответ и правка — в поле; баннеры чата — одинаковые стеклянные полосы;
+- вопросы «да/нет» — системные алерты, формы в шторках — «Отмена» и действие в шапке;
+- системные строки ленты — без рода и про «группу» (`SelectSystemEventText`).
 
 ## Отличия от Figma
 
 | Компонент | В Figma | В коде | Почему |
 |---|---|---|---|
-| Avatar | фото | фото или инициалы на `bg/secondary` | инициалы — запасной вид без фото, в Figma не нарисован |
-| Role badge | высота 23,5 (строка 19,5 и отступ 2) | отступ `Spacing.s4` | строка SF Pro ниже, чем Inter: общая высота та же |
 | Button, Loading | SVG-спиннер 18 pt | системный `ProgressView` цвета текста | индикатор загрузки, а не рисунок |
 | Button | ширина по тексту | ширина по тексту; на всю ширину — `.frame(maxWidth: .infinity)` у подписи | как в Figma, растягивает экран |
 | Toggle | 51 × 31 pt, выключенный трек `border/divider` | системный переключатель iOS 27 (другие размеры и трек) | нативный контрол, включённый — `accent` |
@@ -64,19 +78,16 @@
 | Encryption notice | в открытой группе «без шифрования» | текст передаёт экран | открытые группы тоже E2EE (решение 2026-12-13) |
 | Message bubble | содержимое — текст | содержимое — любой View | на нём строится запасной пузырь для ненарисованных типов (AC-C3, P4.3) |
 | Message bubble | ширина чужого пузыря в группе 267 или 271 | предел 271; в личном чате 289, свой в группе — 311 | кадры расходятся между собой; короткое сообщение — уже, по тексту |
-| Composer | поле в одну строку | поле растёт до 5 строк | длинные сообщения |
-| Group card | в компоненте обложка 64 и кнопка 52 под текстом; в кадре каталога — обложка 88 × 104 и кнопка 44 справа внизу | как в кадре каталога; Rejected — красная подпись на `bg/secondary`, не кнопка | экраны важнее компонента, он отстал |
 | Button | у части кнопок 48 pt радиус 20 (1:2625, 1:2775, 1:3528); 50 pt в 1:3232, 1:3636; неактивная в 2041:150 — `accent` 40 % | 48 pt — радиус 24; 50 pt нет, ближайшая — 52; неактивная — `bg/secondary` и `text/secondary` | одно значение на размер, по большинству кадров; по умолчанию |
-| Avatar в ленте | фото | без фото — инициалы на `bg/card`, меньше 32 pt — одна буква | `bg/secondary` совпадает с цветом ленты |
 | Message bubble: время | в строке с длительностью голосового, в остальных — под текстом (1:6625) | `timePlacement`; с размера xxLarge — всегда отдельной строкой | на крупном шрифте не помещается |
-| Message bubble: неотправленное (1:6316) | «Повторить» | капсула «Не отправлено · Подробнее» | upstream повторяет отправку только через своё окно |
+| Message bubble: неотправленное (1:6316) | «Повторить» | строка «Не отправлено · Подробнее» | upstream повторяет отправку только через своё окно |
 | Message bubble: эмодзи (1:6983) | около 48 pt | 34 pt, `titleLarge` | крупнее текстового стиля нет |
 | Свайп в списке чатов (1:191, 1:3034, 1:4341, 1:5060) | как в iOS: отдельные скруглённые кнопки, «Без звука» — `text/secondary` с белым текстом | системные `.swipeActions` | решение 2026-12-24: форму, промежутки и белый текст задаёт система, макет обновлён под неё |
 | Search field, тёмная тема | фон #17251F (1:332) | `bg/input` #1E2B25 | у поля ввода один цвет; в светлой теме совпадает |
 | Tab bar, Composer | — | не растут на крупном шрифте | как системная панель вкладок и круглые кнопки фиксированного размера |
 | Text field | фокус в кадрах не нарисован; рамка ячеек кода #D1D9D4 | фокус — `accent` 1.5 pt, как в компоненте; рамка — `border/divider` | цвета #D1D9D4 нет среди токенов |
 | Empty state | заголовок 22, 26, 20 и 17 pt; круг `accent` 10 % или `bg/secondary` | 22 bold, для одного заголовка — 17 (`titleFont`); `bg/secondary` только у «ничего не найдено» | одно значение по большинству, 20 и 26 вне текстовых стилей |
-| Bottom sheet | ручка 6 или 4 pt, отступ сверху 8 или 12; радиус 20, 24, 28, 32; заголовок 17–22 pt | ручка 6, отступ 8, радиус 24; заголовок 22 bold, другой — `titleFont` | кадры расходятся, взято одно значение |
+| Bottom sheet | ручка 6 или 4 pt, отступ сверху 8 или 12; радиус 20, 24, 28, 32; заголовок 17–22 pt | ручка 6, отступ 8, радиус 34; заголовок 22 bold, другой — `titleFont` | кадры расходятся, взято одно значение |
 | Title/Screen, Shadow/Small | 28 pt bold и тень 0/1/2–3 в кадрах без стиля | токены `titleScreen`, `SelectShadow.small` | встречаются на многих экранах, стиля в Figma нет |
 | Group card | строка «Открытая · 402 участника» | готовая строка от экрана | склонение числа участников делает экран |
 | Navigation bar, Title | статус-бар входит в высоту шапки | без статус-бара | его место даёт safe area экрана |

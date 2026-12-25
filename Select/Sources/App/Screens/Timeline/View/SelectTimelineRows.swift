@@ -11,16 +11,16 @@ struct SelectTimelineEvents: View {
     @EnvironmentObject private var context: TimelineViewModel.Context
     @State private var isExpanded = false
     let id: TimelineItemIdentifier
-    let texts: [String]
+    let bodies: [String]
     
     init(_ item: StateRoomTimelineItem) {
         id = item.id
-        texts = [SelectModerationReason.localizedCodes(in: item.body)]
+        bodies = [item.body]
     }
     
     init(_ group: CollapsibleTimelineItem) {
         id = group.id
-        texts = group.items.compactMap { ($0 as? StateRoomTimelineItem).map { SelectModerationReason.localizedCodes(in: $0.body) } }
+        bodies = group.items.compactMap { ($0 as? StateRoomTimelineItem)?.body }
     }
     
     var body: some View {
@@ -40,14 +40,14 @@ struct SelectTimelineEvents: View {
     }
     
     private var presentation: SelectSystemEvents.Presentation {
-        SelectSystemEvents.presentation(count: texts.count,
+        SelectSystemEvents.presentation(count: bodies.count,
                                         isDM: context.viewState.isDM,
                                         isAtStart: SelectSystemEvents.isAtStart(id, in: context.viewState.timelineState.itemViewStates))
     }
     
     private var rows: some View {
-        ForEach(Array(texts.enumerated()), id: \.offset) { _, text in
-            SelectTimelineSystemRow(text: text)
+        ForEach(Array(bodies.enumerated()), id: \.offset) { _, body in
+            SelectTimelineSystemRow(text: SelectSystemEventText.localized(body, isDM: context.viewState.isDM))
         }
     }
     
@@ -56,12 +56,12 @@ struct SelectTimelineEvents: View {
             withElementAnimation { isExpanded.toggle() }
         } label: {
             HStack(spacing: Spacing.s4) {
-                Text(isExpanded ? SL10n.screenSelectTimelineHideEvents : SL10n.screenSelectTimelineShowEvents(texts.count))
+                Text(isExpanded ? SL10n.screenSelectTimelineHideEvents : SL10n.screenSelectTimelineShowEvents(bodies.count))
                     .font(.select.captionEmphasis)
                 SelectIconView(.caretDown, size: 16, relativeTo: .footnote)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
             }
-            .foregroundStyle(.select.textSecondary)
+            .foregroundStyle(.select.accent)
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -75,7 +75,7 @@ struct SelectTimelineSystemRow: View {
     let text: String
     var icon: SelectIcon?
     var iconColor = Color.select.textSecondary
-    var topPadding = Spacing.s12
+    var topPadding = Spacing.s8
     
     var body: some View {
         HStack(spacing: Spacing.s6) {
@@ -106,7 +106,7 @@ struct SelectTimelineUndecryptableRow: View {
                                 icon: reason == .waitingForKey ? .clock : .warningCircle,
                                 iconColor: reason == .waitingForKey ? .select.textSecondary : .select.danger,
                                 // Set apart from the events before it.
-                                topPadding: SelectSystemEvents.isAfterEvents(item.id, in: context.viewState.timelineState.itemViewStates) ? Spacing.s32 : Spacing.s12)
+                                topPadding: SelectSystemEvents.isAfterEvents(item.id, in: context.viewState.timelineState.itemViewStates) ? Spacing.s24 : Spacing.s8)
     }
 }
 
@@ -132,9 +132,6 @@ struct SelectTimelineDateChip: View {
             .font(.select.caption)
             .foregroundStyle(.select.textSecondary)
             .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
-            .padding(.horizontal, Spacing.s12)
-            .padding(.vertical, Spacing.s6)
-            .background(Color.select.bgCard.opacity(0.8), in: Capsule(style: .circular))
             .frame(maxWidth: .infinity)
             .padding(.horizontal, Spacing.s16)
             .padding(.top, Spacing.s16)
@@ -159,7 +156,7 @@ struct SelectTimelineReadMarker: View {
     }
     
     private var line: some View {
-        Color.select.borderDivider
+        Color.select.accent.opacity(0.3)
             .frame(minWidth: 16, maxWidth: .infinity)
             .frame(height: 1)
     }

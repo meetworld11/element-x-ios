@@ -6,8 +6,8 @@
 
 import SwiftUI
 
-/// Picks the city the lists show (Figma «Выбор города» 1:456): all cities, the user's own ones, then every city
-/// by letter with the index on the right. The star adds a city to «Мои города» or takes it out.
+/// Picks the city the lists show: all cities, the user's own ones, then every city by letter with the index on the
+/// right. The star adds a city to «Мои города» or takes it out.
 struct SelectCityPickerSheet: View {
     /// Of «Мои города» too: one opens from the other.
     static let height = SelectSheetHeight.fraction(0.83)
@@ -21,22 +21,37 @@ struct SelectCityPickerSheet: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            header
+            SelectCitySheetHeader(title: SL10n.screenSelectCityTitle) {
+                Button { dismiss() } label: {
+                    SelectIconView(.x, size: 22)
+                        .foregroundStyle(.select.accent)
+                        .contentShape(Rectangle().inset(by: -Spacing.s12))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(SL10n.actionSelectDone)
+            }
+            SelectSearchField(prompt: SL10n.screenSelectCitySearch, text: $query, fill: .select.bgCard)
+                .padding(.horizontal, Spacing.s16)
+                .padding(.bottom, Spacing.s8)
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: 0) {
+                    LazyVStack(spacing: Spacing.s16) {
                         if query.isEmpty {
                             allCitiesRow
                             myCities
                         }
                         ForEach(sections) { section in
-                            SelectCityListHeader(title: section.letter)
-                                .id(section.letter)
-                            ForEach(section.cities, id: \.id, content: row)
+                            VStack(spacing: Spacing.s8) {
+                                SelectSectionHeader(title: section.letter)
+                                card(section.cities)
+                            }
+                            .id(section.letter)
                         }
                     }
-                    .padding(.trailing, Spacing.s32)
-                    .padding(.bottom, Spacing.s16)
+                    .padding(.leading, Spacing.s16)
+                    // The index takes the space on the right.
+                    .padding(.trailing, query.isEmpty ? Spacing.s24 : Spacing.s16)
+                    .padding(.vertical, Spacing.s8)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .overlay(alignment: .trailing) {
@@ -46,8 +61,8 @@ struct SelectCityPickerSheet: View {
                 }
             }
         }
-        .background(Color.select.bgScreen)
-        .selectSheet(isPresented: $isEditingMyCities, height: Self.height, background: .select.bgScreen) {
+        .background(Color.select.bgGrouped)
+        .selectSheet(isPresented: $isEditingMyCities, height: Self.height, background: .select.bgGrouped) {
             SelectMyCitiesSheet(model: model) { isEditingMyCities = false }
         }
         .task { await model.load() }
@@ -57,77 +72,57 @@ struct SelectCityPickerSheet: View {
         model.sections(matching: query)
     }
     
-    private var header: some View {
-        VStack(spacing: Spacing.s8) {
-            SelectCitySheetHandle()
-            HStack(spacing: Spacing.s12) {
-                Text(SL10n.screenSelectCityTitle)
-                    .font(.select.titleSection)
-                    .foregroundStyle(.select.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
-                SelectHeaderButton(title: SL10n.actionSelectDone) { dismiss() }
-            }
-            .frame(minHeight: 44)
-            .padding(.horizontal, Spacing.s4)
-            .padding(.top, Spacing.s4)
-            SelectSearchField(prompt: SL10n.screenSelectCitySearch, text: $query)
-        }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.bottom, Spacing.s8)
-    }
-    
     private var allCitiesRow: some View {
         Button {
             model.select(nil)
             dismiss()
         } label: {
             SelectCityRowLabel(name: SL10n.screenSelectCityAll,
-                               detail: model.totalGroupCount.formatted(),
-                               isEmphasized: true,
+                               detail: SL10n.screenSelectCityGroups(model.totalGroupCount),
                                isSelected: model.selectedCityID == nil)
-                .padding(.leading, Spacing.s20)
-                .cityRowDivider()
+                .padding(.horizontal, Spacing.s16)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .selectCard()
     }
     
     @ViewBuilder
     private var myCities: some View {
         if !model.myCities.isEmpty {
-            SelectCityListHeader(title: SL10n.screenSelectCityMine) {
-                Button { isEditingMyCities = true } label: {
-                    Text(SL10n.actionSelectEdit)
-                        .font(.select.caption)
-                        .foregroundStyle(.select.accent)
-                        // A tap area of 44 pt in a low header: mostly up, below is the first city.
-                        .padding(.top, Spacing.s24)
-                        .padding(.bottom, Spacing.s4)
-                        .contentShape(Rectangle())
+            VStack(spacing: Spacing.s8) {
+                HStack(spacing: Spacing.s8) {
+                    SelectSectionHeader(title: SL10n.screenSelectCityMine)
+                    SelectHeaderButton(title: SL10n.actionSelectEdit, font: .select.bodySecondaryEmphasis) { isEditingMyCities = true }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, Spacing.s16)
                 }
-                .buttonStyle(.plain)
-                .padding(.top, -Spacing.s24)
-                .padding(.bottom, -Spacing.s4)
+                card(model.myCities)
             }
-            ForEach(model.myCities, id: \.mineID, content: row)
         }
+    }
+    
+    private func card(_ cities: [SelectCity]) -> some View {
+        SelectCardRows(data: cities, id: \.id, row: row)
     }
     
     private func row(_ city: SelectCity) -> some View {
         HStack(spacing: Spacing.s12) {
-            SelectCityStar(isMine: model.isMine(city.id), name: city.name) {
-                model.toggleMine(city.id)
-            }
             Button {
                 model.select(city.id)
                 dismiss()
             } label: {
-                SelectCityRowLabel(name: city.name, detail: SL10n.screenSelectCityGroups(city.groupCount), isSelected: model.selectedCityID == city.id)
+                SelectCityRowLabel(name: city.name,
+                                   detail: city.groupCount.formatted(),
+                                   detailLabel: SL10n.screenSelectCityGroups(city.groupCount),
+                                   isSelected: model.selectedCityID == city.id)
             }
             .buttonStyle(.plain)
+            SelectCityStar(isMine: model.isMine(city.id), name: city.name) {
+                model.toggleMine(city.id)
+            }
         }
-        .padding(.leading, Spacing.s20)
-        .cityRowDivider()
+        .padding(.horizontal, Spacing.s16)
     }
     
     private static let indexLetterHeight: CGFloat = 22
@@ -161,18 +156,33 @@ struct SelectCityPickerSheet: View {
     }
 }
 
-/// The handle of the city sheets, as in `SelectBottomSheet`.
-private struct SelectCitySheetHandle: View {
+/// The same handle and centred title over both city sheets, with the button that closes the sheet.
+private struct SelectCitySheetHeader<CloseButton: View>: View {
+    let title: String
+    @ViewBuilder let closeButton: CloseButton
+    
     var body: some View {
-        Capsule(style: .circular)
-            .fill(.select.borderDivider)
-            .frame(width: 40, height: 6)
-            .padding(.top, Spacing.s8)
-            .accessibilityHidden(true)
+        VStack(spacing: Spacing.s16) {
+            Capsule(style: .circular)
+                .fill(.select.borderDivider)
+                .frame(width: 40, height: 6)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.select.bodyEmphasis)
+                .foregroundStyle(.select.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, minHeight: 28)
+                .overlay(alignment: .trailing) { closeButton }
+                // As the system's bars: the title and the button share one line.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.top, Spacing.s8)
+        .padding(.bottom, Spacing.s16)
     }
 }
 
-/// Orders the user's cities and takes them out (Figma «Чаты: мои города, редактирование» 1:4963).
+/// Orders the user's cities and takes them out, as the system's editing mode.
 struct SelectMyCitiesSheet: View {
     @Environment(\.dismiss) private var dismiss
     let model: SelectCitiesModel
@@ -181,61 +191,39 @@ struct SelectMyCitiesSheet: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            SelectCitySheetHandle()
-            header
-            List {
-                ForEach(model.myCities, id: \.id, content: row)
-                    .onMove { source, destination in
-                        model.moveMyCities(from: source, to: destination)
-                    }
-                addRow
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            // Shows the handles; a row leaves the list by its own button, as in Figma.
-            .environment(\.editMode, .constant(.active))
-        }
-        .background(Color.select.bgScreen)
-    }
-    
-    private var header: some View {
-        Text(SL10n.screenSelectCityMine)
-            .font(.select.bodyEmphasis)
-            .foregroundStyle(.select.textPrimary)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .overlay(alignment: .trailing) {
+            SelectCitySheetHeader(title: SL10n.screenSelectCityMine) {
                 SelectHeaderButton(title: SL10n.actionSelectDone, font: .select.bodyEmphasis) { dismiss() }
             }
-            // As the system's bars: the title and the button share one line.
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .padding(.horizontal, Spacing.s24)
-            .padding(.top, Spacing.s12)
-            .padding(.bottom, Spacing.s8)
+            List {
+                Section {
+                    ForEach(model.myCities, id: \.id, content: row)
+                        .onMove { source, destination in
+                            model.moveMyCities(from: source, to: destination)
+                        }
+                }
+                Section {
+                    addRow
+                }
+            }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(Spacing.s16)
+            .contentMargins(.top, 0, for: .scrollContent)
+            .contentMargins(.horizontal, Spacing.s16, for: .scrollContent)
+            .scrollContentBackground(.hidden)
+            // Shows the handles; a row leaves the list by its own button, at one tap.
+            .environment(\.editMode, .constant(.active))
+        }
+        .background(Color.select.bgGrouped)
     }
     
     private func row(_ city: SelectCity) -> some View {
-        HStack(spacing: Spacing.s12) {
-            Image(systemName: "star.fill")
-                .foregroundStyle(.select.badgeAdmin)
-                .frame(width: 44)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(city.name)
-                    .font(.select.bodyEmphasis)
-                    .foregroundStyle(.select.textPrimary)
-                Text(city.groupCount == 0 ? SL10n.screenSelectCityNoGroups : SL10n.screenSelectCityGroups(city.groupCount))
-                    .font(.select.caption)
-                    .foregroundStyle(.select.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+        HStack(spacing: Spacing.s2) {
             Button {
                 model.toggleMine(city.id)
             } label: {
                 SelectIconView(.minus, size: 14)
                     .foregroundStyle(.select.textOnAccent)
-                    .frame(width: 21, height: 21)
+                    .frame(width: 24, height: 24)
                     .background(.select.danger, in: Circle())
                     .dynamicTypeSize(.large)
                     .frame(width: 44, height: 44)
@@ -243,53 +231,32 @@ struct SelectMyCitiesSheet: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(SL10n.a11ySelectCityRemoveMine(city.name))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(city.name)
+                    .font(.select.body)
+                    .foregroundStyle(.select.textPrimary)
+                Text(city.groupCount == 0 ? SL10n.screenSelectCityNoGroups : SL10n.screenSelectCityGroups(city.groupCount))
+                    .font(.select.caption)
+                    .foregroundStyle(.select.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
-        .frame(minHeight: 64)
-        .cityListRow()
+        .frame(minHeight: 56)
+        // The tap area of the minus is wider than its circle.
+        .cityListRow(leading: Spacing.s6)
     }
     
     private var addRow: some View {
         Button(action: onAddCity) {
-            HStack(spacing: Spacing.s12) {
-                SelectIconView(.plusCircle)
-                    .frame(width: 44)
-                Text(SL10n.actionSelectAddCity)
-                    .font(.select.bodyMedium)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .foregroundStyle(.select.accent)
-            .frame(minHeight: 56)
-            .contentShape(Rectangle())
+            Text(SL10n.actionSelectAddCity)
+                .font(.select.bodyEmphasis)
+                .foregroundStyle(.select.accent)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .cityListRow(showsDivider: false)
-        .moveDisabled(true)
-    }
-}
-
-/// A caption over a group of cities.
-private struct SelectCityListHeader<Accessory: View>: View {
-    let title: String
-    @ViewBuilder var accessory: Accessory
-    
-    var body: some View {
-        HStack(spacing: Spacing.s8) {
-            Text(title)
-                .font(.select.captionMedium)
-                .foregroundStyle(.select.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            accessory
-        }
-        .padding(.leading, Spacing.s20)
-        .padding(.top, Spacing.s16)
-        .padding(.bottom, Spacing.s4)
-    }
-}
-
-private extension SelectCityListHeader where Accessory == EmptyView {
-    init(title: String) {
-        self.init(title: title) { EmptyView() }
+        .cityListRow(leading: Spacing.s16)
     }
 }
 
@@ -297,7 +264,8 @@ private struct SelectCityRowLabel: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let name: String
     let detail: String
-    var isEmphasized = false
+    /// What VoiceOver says for a bare number.
+    var detailLabel: String?
     let isSelected: Bool
     
     var body: some View {
@@ -307,19 +275,19 @@ private struct SelectCityRowLabel: View {
         HStack(spacing: Spacing.s8) {
             layout {
                 Text(name)
-                    .font(isEmphasized ? .select.bodyMedium : .select.body)
+                    .font(.select.body)
                     .foregroundStyle(.select.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(detail)
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
+                    .accessibilityLabel(detailLabel ?? detail)
             }
             if isSelected {
                 SelectIconView(.check, size: 20)
                     .foregroundStyle(.select.accent)
             }
         }
-        .padding(.trailing, Spacing.s20)
         .padding(.vertical, isStacked ? Spacing.s4 : 0)
         .frame(minHeight: 52)
         .contentShape(Rectangle())
@@ -344,27 +312,11 @@ private struct SelectCityStar: View {
     }
 }
 
-private extension SelectCity {
-    /// Apart from the same city's row in its letter section: the lazy stack drops rows with a repeated ID.
-    var mineID: String {
-        "mine-\(id)"
-    }
-}
-
 private extension View {
-    func cityRowDivider() -> some View {
-        overlay(alignment: .bottom) { SelectDivider() }
-    }
-    
-    /// The divider is in the background: it goes from edge to edge, under the reorder handle too.
-    func cityListRow(showsDivider: Bool = true) -> some View {
-        listRowInsets(EdgeInsets(top: 0, leading: Spacing.s16, bottom: 0, trailing: Spacing.s32))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.select.bgScreen.overlay(alignment: .bottom) {
-                if showsDivider {
-                    SelectDivider()
-                }
-            })
+    func cityListRow(leading: CGFloat) -> some View {
+        listRowInsets(EdgeInsets(top: 0, leading: leading, bottom: 0, trailing: Spacing.s16))
+            .listRowBackground(Color.select.bgCard)
+            .listRowSeparatorTint(.select.borderDivider)
     }
 }
 

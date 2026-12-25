@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// The account is blocked (Figma «Аккаунт заблокирован», 1:2240), shown at sign-in.
+/// The account is blocked, shown at sign-in.
 ///
 /// The backend answers `ACCOUNT_BLOCKED` without the date and reason, so the details card of the design isn't shown.
 struct SelectAccountBlockedScreen: View {
@@ -22,14 +22,8 @@ struct SelectAccountBlockedScreen: View {
                            termsURL: termsURL) {
             EmptyView()
         } buttons: {
-            Link(destination: supportURL) {
-                Label {
-                    Text(SL10n.actionSelectContactSupport)
-                } icon: {
-                    SelectIconView(.chatCircleText, size: 20)
-                }
-            }
-            .buttonStyle(.select(size: .medium, fillsWidth: true))
+            Link(SL10n.actionSelectContactSupport, destination: supportURL)
+                .buttonStyle(.select(size: .medium, fillsWidth: true))
             
             Button(SL10n.actionSelectSignOut, action: onSignOut)
                 .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))

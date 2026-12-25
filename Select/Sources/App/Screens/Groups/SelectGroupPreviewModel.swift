@@ -7,7 +7,7 @@
 import Foundation
 import Observation
 
-/// A group before joining (Figma «Группа до вступления»): its details and the user's status from the backend
+/// A group before joining: its details and the user's status from the backend
 /// (`GET /groups/{id}`). Joining and asking go through the upstream join screen's view model.
 @Observable
 final class SelectGroupPreviewModel {
@@ -84,10 +84,15 @@ final class SelectGroupPreviewModel {
         SelectGroupRejoin.isWaiting(until: group?.rejoinAllowedAt, now: now())
     }
     
-    /// «Отклонён · повторно после …» while blocked.
+    /// The admin's reason or «Запрос отклонён»; `nil` for someone removed without a reason.
+    var refusalTitle: String? {
+        reason ?? (myStatus == .rejected ? SL10n.screenSelectGroupRequestRejected : nil)
+    }
+    
+    /// «Повторить можно после …» while blocked.
     var rejoinText: String? {
         guard isWaitingToRejoin, let rejoinAllowedAt = group?.rejoinAllowedAt else { return nil }
-        return SelectGroupRejoin.blockedText(until: rejoinAllowedAt, status: myStatus)
+        return SelectGroupRejoin.retryText(after: rejoinAllowedAt)
     }
     
     func load() async {

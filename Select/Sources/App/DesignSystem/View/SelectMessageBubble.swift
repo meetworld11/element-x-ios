@@ -22,7 +22,7 @@ struct SelectMessageBubble<Content: View>: View {
     let time: String
     var isEdited = false
     var status: SelectMessageStatus?
-    /// Photos and videos: they come closer to the edges (Figma 1:6555).
+    /// Photos and videos reach the edges of the bubble; the content pads its texts itself.
     var isMedia = false
     var timePlacement = SelectMessageTimePlacement.below
     /// When the content already tells the time and the status to VoiceOver.
@@ -31,27 +31,40 @@ struct SelectMessageBubble<Content: View>: View {
     
     var body: some View {
         // With a larger text there is no room for both in a line.
-        let placement = dynamicTypeSize > .xLarge ? .below : timePlacement
+        let placement = dynamicTypeSize > .xLarge && timePlacement != .onMedia ? .below : timePlacement
         let layout = placement == .beside ? AnyLayout(HStackLayout(alignment: .bottom, spacing: Spacing.s8)) : AnyLayout(VStackLayout(alignment: .leading, spacing: isMedia ? Spacing.s6 : Spacing.s4))
         layout {
             content
                 .font(.select.body)
-                .foregroundStyle(.select.textPrimary)
+                .foregroundStyle(direction == .outgoing ? .select.bubbleOwnText : .select.textPrimary)
                 // The links.
                 .tint(direction == .outgoing ? Color.select.bubbleOwnAccent : Color.select.accent)
-            if placement != .over {
+            if placement == .below || placement == .beside {
                 // Takes the place of the visible one below, so a short message is at least as wide.
                 meta
                     .hidden()
+                    .padding(.horizontal, isMedia ? Spacing.s14 : 0)
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            meta
-                .accessibilityHidden(true, isEnabled: isTimeAccessibilityHidden)
+            Group {
+                if placement == .onMedia {
+                    meta
+                        .padding(.horizontal, Spacing.s8)
+                        .padding(.vertical, Spacing.s2)
+                        .background(Color.select.overlayImage.opacity(0.5), in: Capsule(style: .circular))
+                        .padding(Spacing.s8)
+                } else {
+                    meta
+                        .padding(.horizontal, isMedia ? Spacing.s14 : 0)
+                }
+            }
+            .accessibilityHidden(true, isEnabled: isTimeAccessibilityHidden)
         }
-        .padding(.horizontal, isMedia ? Spacing.s6 : Spacing.s14)
-        .padding(.top, isMedia ? Spacing.s6 : Spacing.s10)
-        .padding(.bottom, Spacing.s10)
+        .padding(.horizontal, isMedia ? 0 : Spacing.s14)
+        .padding(.top, isMedia ? 0 : Spacing.s8)
+        .padding(.bottom, placement == .onMedia ? 0 : Spacing.s8)
+        .clipShape(isMedia ? AnyShape(shape) : AnyShape(Rectangle()))
         .background {
             if direction == .incoming {
                 shape.fill(.select.bubbleIncoming)
@@ -72,7 +85,9 @@ struct SelectMessageBubble<Content: View>: View {
     }
     
     private var metaColor: Color {
-        if status == .failed {
+        if timePlacement == .onMedia {
+            .select.textOnImage
+        } else if status == .failed {
             direction == .outgoing ? .select.bubbleOwnDanger : .select.danger
         } else {
             direction == .outgoing ? .select.bubbleOwnSecondary : .select.textSecondary
@@ -85,7 +100,7 @@ struct SelectMessageBubble<Content: View>: View {
     }
     
     private var meta: some View {
-        HStack(spacing: Spacing.s8) {
+        HStack(spacing: Spacing.s4) {
             Text(Self.timeText(time, isEdited: isEdited))
                 .font(.select.time)
                 .foregroundStyle(metaColor)
@@ -96,7 +111,7 @@ struct SelectMessageBubble<Content: View>: View {
                     .foregroundStyle(metaColor)
             case .read:
                 SelectIconView(.checksBold, size: 16, relativeTo: .caption, accessibilityLabel: SelectMessageStatus.read.accessibilityLabel)
-                    .foregroundStyle(.select.accent)
+                    .foregroundStyle(metaColor)
             case .failed:
                 // «Не отправлено» under the bubble says it.
                 SelectIconView(.warningCircleFill, size: 16, relativeTo: .caption)
@@ -105,7 +120,6 @@ struct SelectMessageBubble<Content: View>: View {
                 EmptyView()
             }
         }
-        .padding(.horizontal, isMedia ? Spacing.s8 : 0)
     }
 }
 
@@ -116,6 +130,8 @@ enum SelectMessageTimePlacement {
     case beside
     /// In the last line of the content, which leaves the place for it (Figma 1:6625, the voice message).
     case over
+    /// On the photo.
+    case onMedia
 }
 
 /// The mark after the time of an outgoing message (Figma 1:6316).

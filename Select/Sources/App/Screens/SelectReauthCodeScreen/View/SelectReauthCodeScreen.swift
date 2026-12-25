@@ -6,89 +6,30 @@
 
 import SwiftUI
 
-/// A WhatsApp code confirming the signed-in user (Figma «Сброс ключей: код из WhatsApp» 2041:84,
-/// «Удаление аккаунта: код из WhatsApp» 2041:117).
+/// A WhatsApp code confirming the signed-in user before a dangerous action.
 struct SelectReauthCodeScreen: View {
     @Bindable var context: SelectReauthCodeScreenViewModel.Context
-    @FocusState private var isCodeFocused: Bool
-    @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     var body: some View {
-        SelectTitledLayout(title: context.viewState.title,
-                           message: context.viewState.message,
-                           horizontalPadding: Spacing.s24,
-                           topPadding: 0,
-                           contentSpacing: Spacing.s24) {
-            // At accessibility sizes an error under the button and the boxes wouldn't be seen, so the code comes first.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Spacing.s24) {
-                    codeEntry
-                    resend
-                    openWhatsAppButton
-                }
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.s32) {
-                    openWhatsAppButton
-                        .padding(.bottom, Spacing.s8)
-                    codeEntry
-                    resend
-                }
-            }
-        } buttons: {
-            EmptyView()
+        SelectCodeEntry(title: context.viewState.title,
+                        message: message,
+                        code: $context.code,
+                        errorMessage: context.viewState.error?.message,
+                        isVerifying: context.viewState.isVerifying,
+                        resendCountdown: context.viewState.resendCountdown > 0 ? context.viewState.resendCountdownString : nil,
+                        fieldIdentifier: SelectA11yIdentifiers.reauthCodeField,
+                        errorIdentifier: SelectA11yIdentifiers.reauthError) {
+            context.send(viewAction: .resend)
         }
-        .selectAnnouncesError(context.viewState.error?.message)
+        .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
         .alert(item: $context.alertInfo)
         .task { context.send(viewAction: .appeared) }
-        .onAppear { isCodeFocused = true }
-        .onChange(of: context.viewState.isVerifying) { _, isVerifying in
-            if !isVerifying {
-                isCodeFocused = true
-            }
-        }
     }
     
-    private var openWhatsAppButton: some View {
-        Button {
-            openURL("whatsapp://")
-        } label: {
-            Label { Text(SL10n.actionSelectOpenWhatsapp) } icon: { SelectIconView(.whatsappLogo, size: 20).foregroundStyle(.select.accent) }
-        }
-        .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
-    }
-    
-    private var codeEntry: some View {
-        VStack(alignment: .leading, spacing: Spacing.s16) {
-            SelectCodeField(code: $context.code,
-                            hasError: context.viewState.error != nil,
-                            isFocused: $isCodeFocused,
-                            accessibilityLabel: SL10n.screenSelectOtpCodeA11y,
-                            accessibilityIdentifier: SelectA11yIdentifiers.reauthCodeField)
-                .disabled(context.viewState.isVerifying)
-                .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
-            // The room for two lines is always there, so the countdown doesn't jump when an error appears.
-            VStack(spacing: 0) {
-                if let error = context.viewState.error {
-                    Text(error.message)
-                        .font(.select.bodySecondaryMedium)
-                        .foregroundStyle(.select.danger)
-                        .accessibilityIdentifier(SelectA11yIdentifiers.reauthError)
-                }
-            }
-            .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 0 : 40, alignment: .top)
-        }
-    }
-    
-    @ViewBuilder
-    private var resend: some View {
-        if context.viewState.resendCountdown > 0 {
-            Text(SL10n.screenSelectOtpResendIn(context.viewState.resendCountdownString))
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.textSecondary)
-        } else {
-            SelectResendCodeButton { context.send(viewAction: .resend) }
-        }
+    private var message: AttributedString {
+        var warning = AttributedString(context.viewState.warning)
+        warning.foregroundColor = .select.danger
+        return AttributedString(context.viewState.message + " ") + warning
     }
 }
 

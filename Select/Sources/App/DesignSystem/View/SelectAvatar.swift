@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// A user avatar or group cover (Figma `Avatar`, 2010:9): a rounded square with the photo or the initials.
+/// A user avatar or group cover (Figma `Avatar`, 2010:9) with the photo or the initials: a circle for a person, a rounded square for a group.
 struct SelectAvatar: View {
     /// The Figma sizes, named after where each one is used.
     enum Size: CGFloat, CaseIterable {
@@ -29,10 +29,11 @@ struct SelectAvatar: View {
     let name: String
     var image: Image?
     let size: Size
+    var isGroup = false
     
     var body: some View {
         ZStack {
-            Color.select.bgSecondary
+            SelectTint.of(name).subtle
             
             if let image {
                 image
@@ -41,15 +42,19 @@ struct SelectAvatar: View {
             } else {
                 Text(Self.initials(of: name))
                     .font(initialsFont)
-                    .foregroundStyle(.select.textSecondary)
+                    .foregroundStyle(SelectTint.of(name).text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .padding(Spacing.s4)
             }
         }
         .frame(width: size.rawValue, height: size.rawValue)
-        .clipShape(RoundedRectangle(cornerRadius: size == .chatList ? Radius.avatar : Radius.avatarSmall, style: .continuous))
+        .clipShape(Self.shape(side: size.rawValue, isGroup: isGroup))
         .accessibilityHidden(true)
+    }
+    
+    static func shape(side: CGFloat, isGroup: Bool) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: isGroup ? side * 0.3 : side / 2, style: isGroup ? .continuous : .circular)
     }
     
     /// The first letters of the first two words: «Анна Петрова» → «АП». Someone without a name has the start of their user ID:

@@ -17,9 +17,10 @@ struct SelectSegmentedControl<Value: Hashable>: View {
     let segments: [Segment]
     @Binding var selection: Value
     /// 36 pt in Figma «Создание группы» 1:1079.
-    var segmentHeight: CGFloat = 40
+    var segmentHeight: CGFloat = 36
     
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         // The titles don't fit side by side at the accessibility sizes.
@@ -50,7 +51,7 @@ struct SelectSegmentedControl<Value: Hashable>: View {
                 .background {
                     if isSelected {
                         RoundedRectangle(cornerRadius: Radius.segmentThumb, style: .continuous)
-                            .fill(.select.bgCard)
+                            .fill(colorScheme == .dark ? .select.tintGrey : .select.bgCard)
                             .selectShadow(SelectShadow.small)
                     }
                 }

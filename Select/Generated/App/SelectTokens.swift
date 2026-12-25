@@ -25,6 +25,8 @@ struct SelectColors {
     let bgCard = Color("Select/bgCard")
     /// Фон вторичный (`bg/secondary`).
     let bgSecondary = Color("Select/bgSecondary")
+    /// Фон экранов с карточками (`bg/grouped`).
+    let bgGrouped = Color("Select/bgGrouped")
     /// Поле ввода (`bg/input`).
     let bgInput = Color("Select/bgInput")
     /// Предупреждение (`bg/warning`).
@@ -51,7 +53,7 @@ struct SelectColors {
     let textOnAccent = Color("Select/textOnAccent")
     /// Текст на жёлтой метке «Админ» и счётчике (`text/on-badge`).
     let textOnBadge = Color("Select/textOnBadge")
-    /// Свой пузырь: акцент 15 % поверх ленты (`bubble/own`).
+    /// Свой пузырь (`bubble/own`).
     let bubbleOwn = Color("Select/bubbleOwn")
     /// Время в своём пузыре (`bubble/own-secondary`).
     ///
@@ -69,10 +71,68 @@ struct SelectColors {
     let bubbleIncoming = Color("Select/bubbleIncoming")
     /// Разделитель (`border/divider`).
     let borderDivider = Color("Select/borderDivider")
-    /// Метка «Админ», счётчик (`badge/admin`).
+    /// Жёлтая метка, звезда избранного (`badge/admin`).
     let badgeAdmin = Color("Select/badgeAdmin")
     /// Метка модератора (`badge/moderator`).
     let badgeModerator = Color("Select/badgeModerator")
+    /// Подложка метки «Админ» (`badge/admin-subtle`).
+    let badgeAdminSubtle = Color("Select/badgeAdminSubtle")
+    /// Текст метки «Админ» (`badge/admin-text`).
+    let badgeAdminText = Color("Select/badgeAdminText")
+    /// Текст в своём пузыре (`bubble/own-text`).
+    let bubbleOwnText = Color("Select/bubbleOwnText")
+    /// Текст и иконки поверх фото и цветной плитки (`text/on-image`).
+    let textOnImage = Color("Select/textOnImage")
+    /// Затемнение на фото, фон просмотра (`overlay/image`).
+    let overlayImage = Color("Select/overlayImage")
+    /// Плитка иконки (`tint/orange`).
+    let tintOrange = Color("Select/tintOrange")
+    /// Подложка инициалов (`tint/orange-subtle`).
+    let tintOrangeSubtle = Color("Select/tintOrangeSubtle")
+    /// Инициалы (`tint/orange-text`).
+    let tintOrangeText = Color("Select/tintOrangeText")
+    /// Плитка иконки (`tint/blue`).
+    let tintBlue = Color("Select/tintBlue")
+    /// Подложка инициалов (`tint/blue-subtle`).
+    let tintBlueSubtle = Color("Select/tintBlueSubtle")
+    /// Инициалы (`tint/blue-text`).
+    let tintBlueText = Color("Select/tintBlueText")
+    /// Плитка иконки (`tint/purple`).
+    let tintPurple = Color("Select/tintPurple")
+    /// Подложка инициалов (`tint/purple-subtle`).
+    let tintPurpleSubtle = Color("Select/tintPurpleSubtle")
+    /// Инициалы (`tint/purple-text`).
+    let tintPurpleText = Color("Select/tintPurpleText")
+    /// Плитка иконки (`tint/green`).
+    let tintGreen = Color("Select/tintGreen")
+    /// Подложка инициалов (`tint/green-subtle`).
+    let tintGreenSubtle = Color("Select/tintGreenSubtle")
+    /// Инициалы (`tint/green-text`).
+    let tintGreenText = Color("Select/tintGreenText")
+    /// Плитка иконки (`tint/pink`).
+    let tintPink = Color("Select/tintPink")
+    /// Подложка инициалов (`tint/pink-subtle`).
+    let tintPinkSubtle = Color("Select/tintPinkSubtle")
+    /// Инициалы (`tint/pink-text`).
+    let tintPinkText = Color("Select/tintPinkText")
+    /// Плитка иконки (`tint/teal`).
+    let tintTeal = Color("Select/tintTeal")
+    /// Подложка инициалов (`tint/teal-subtle`).
+    let tintTealSubtle = Color("Select/tintTealSubtle")
+    /// Инициалы (`tint/teal-text`).
+    let tintTealText = Color("Select/tintTealText")
+    /// Плитка иконки (`tint/olive`).
+    let tintOlive = Color("Select/tintOlive")
+    /// Подложка инициалов (`tint/olive-subtle`).
+    let tintOliveSubtle = Color("Select/tintOliveSubtle")
+    /// Инициалы (`tint/olive-text`).
+    let tintOliveText = Color("Select/tintOliveText")
+    /// Плитка иконки (`tint/grey`).
+    let tintGrey = Color("Select/tintGrey")
+    /// Подложка инициалов (`tint/grey-subtle`).
+    let tintGreySubtle = Color("Select/tintGreySubtle")
+    /// Инициалы (`tint/grey-text`).
+    let tintGreyText = Color("Select/tintGreyText")
 }
 
 extension Font {
@@ -163,7 +223,7 @@ enum Radius {
     /// `radius/bubble-tail`.
     static let bubbleTail: CGFloat = 14
     /// `radius/sheet`.
-    static let sheet: CGFloat = 24
+    static let sheet: CGFloat = 34
     /// `radius/segment-track`.
     static let segmentTrack: CGFloat = 20
     /// `radius/segment-thumb`.

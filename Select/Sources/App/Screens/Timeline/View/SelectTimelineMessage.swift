@@ -29,7 +29,7 @@ struct SelectTimelineMessage<Content: View>: View {
                 avatar
             }
             
-            VStack(alignment: item.isOutgoing ? .trailing : .leading, spacing: Spacing.s8) {
+            VStack(alignment: item.isOutgoing ? .trailing : .leading, spacing: Spacing.s4) {
                 VStack(alignment: .leading, spacing: Spacing.s4) {
                     if showsSenderName {
                         SelectMessageSender(name: senderName, role: senderRole)
@@ -56,13 +56,12 @@ struct SelectTimelineMessage<Content: View>: View {
                 
                 if SelectWritePrivately.isOffered(for: item, isDM: isDM, groupStyle: groupStyle) {
                     SelectWritePrivatelyButton(isLoading: isOpeningDirectChat, action: writePrivately)
-                        .padding(.leading, Spacing.s4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: item.isOutgoing ? .trailing : .leading)
         }
         .padding(.horizontal, Spacing.s16)
-        .padding(.top, isDM ? Spacing.s10 : Spacing.s12)
+        .padding(.top, isDM ? Spacing.s6 : Spacing.s8)
         .background {
             if isFocussed {
                 // As much over the message as under it, into the space before the next one.
@@ -143,12 +142,13 @@ struct SelectTimelineMessage<Content: View>: View {
                             time: item.timestamp.formattedTime(),
                             isEdited: item.properties.isEdited,
                             status: status,
-                            isMedia: style == .media,
+                            isMedia: style == .media || style == .captionedMedia,
                             timePlacement: timePlacement,
                             isTimeAccessibilityHidden: isReadAsOne) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 if let replyDetails = item.properties.replyDetails {
                     quote(replyDetails)
+                        .padding([.top, .horizontal], style == .media || style == .captionedMedia ? Spacing.s8 : 0)
                 }
                 content()
             }
@@ -170,7 +170,8 @@ struct SelectTimelineMessage<Content: View>: View {
         switch style {
         case .voice: .over
         case .unsupported: .beside
-        case .bubble, .media, .emoji: .below
+        case .media: .onMedia
+        case .bubble, .captionedMedia, .emoji: .below
         }
     }
     
@@ -221,7 +222,7 @@ struct SelectTimelineMessage<Content: View>: View {
     }
     
     private func quote(_ replyDetails: TimelineItemReplyDetails) -> some View {
-        SelectReplyQuote(preview: SelectReplyPreview(replyDetails, in: context.viewState)) {
+        SelectReplyQuote(preview: SelectReplyPreview(replyDetails, in: context.viewState), isOutgoing: item.isOutgoing) {
             guard context.viewState.timelineKind != .pinned else { return }
             context.send(viewAction: .focusOnEventID(replyDetails.eventID))
         }
@@ -310,7 +311,7 @@ struct SelectTimelineMessage<Content: View>: View {
                 context.send(viewAction: .tappedOnSenderDetails(sender: item.sender))
             } label: {
                 SelectRemoteImage(url: item.sender.avatarURL, name: senderName, mediaProvider: context.mediaProvider,
-                                  width: Self.avatarSide, height: Self.avatarSide, placeholderColor: .select.bgCard)
+                                  width: Self.avatarSide, height: Self.avatarSide)
                     // 44 pt to the touch without taking room from the bubble.
                     .contentShape(Rectangle().inset(by: -Spacing.s6))
             }
@@ -380,8 +381,10 @@ struct SelectTimelineMessage<Content: View>: View {
 
 enum SelectTimelineMessageStyle {
     case bubble
-    /// Photos and videos: they come closer to the edges of the bubble.
+    /// Photos and videos fill the bubble, the time is on them.
     case media
+    /// The same with a text below, and the time after it.
+    case captionedMedia
     /// A message of emoji alone, without a bubble.
     case emoji
     /// The time is in the line of its length.
@@ -396,21 +399,15 @@ struct SelectNotSentButton: View {
     
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.s8) {
-                SelectIconView(.warningCircle, size: 18, relativeTo: .subheadline)
+            HStack(spacing: Spacing.s6) {
+                SelectIconView(.warningCircle, size: 16, relativeTo: .footnote)
                 Text(SL10n.screenSelectTimelineNotSent)
-                    .font(.select.bodySecondaryEmphasis)
+                    .font(.select.captionEmphasis)
                     .multilineTextAlignment(.leading)
             }
             .foregroundStyle(.select.danger)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s4)
-            .frame(minHeight: 44)
-            .background(.select.bubbleIncoming, in: Capsule(style: .circular))
-            .overlay {
-                Capsule(style: .circular)
-                    .strokeBorder(.select.danger, lineWidth: 1)
-            }
+            .padding(.trailing, Spacing.s4)
+            .contentShape(Rectangle().inset(by: -Spacing.s12))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(SelectA11yIdentifiers.messageNotSent)
@@ -438,7 +435,7 @@ struct SelectMessageReaders: View {
                     ForEach(readers.prefix(Self.maxPhotoCount)) { reader in
                         SelectRemoteImage(url: members[reader.userID]?.avatarURL,
                                           name: members[reader.userID]?.displayName ?? reader.userID,
-                                          mediaProvider: mediaProvider, width: 24, height: 24, placeholderColor: .select.bgCard)
+                                          mediaProvider: mediaProvider, width: 24, height: 24)
                             .overlay {
                                 Circle()
                                     .strokeBorder(.select.bgTimeline, lineWidth: 1)

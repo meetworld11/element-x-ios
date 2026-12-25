@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// The people of a group for its members, opened from «Информация о группе» (Figma 1:3232): everyone but the bot (AC-C18).
+/// The people of a group for its members, opened from the group's details: everyone but the bot (AC-C18).
 struct SelectGroupMembersScreen: View {
     let model: SelectGroupManagementModel
     let mediaProvider: MediaProviderProtocol?
@@ -16,13 +16,11 @@ struct SelectGroupMembersScreen: View {
     
     var body: some View {
         SelectNestedScreen(title: SL10n.screenSelectGroupManagementMembers) {
-            SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearch, text: $query)
-            SelectCardRows(data: model.members.filter(matching: query), id: \.id, isLazy: true) { member in
+            SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearch, text: $query, fill: .select.bgCard)
+            SelectCardRows(data: model.members.filter(matching: query), id: \.id, isLazy: true, dividerInset: Spacing.s16 + 44 + Spacing.s12) { member in
                 Button { onOpen(member) } label: {
-                    SelectGroupMemberRow(member: member, subtitle: member.roleTitle, mediaProvider: mediaProvider) {
-                        SelectGroupMemberChevron()
-                    }
-                    .contentShape(Rectangle())
+                    MemberRow(member: member, mediaProvider: mediaProvider)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -31,15 +29,36 @@ struct SelectGroupMembersScreen: View {
     }
 }
 
-/// The arrow at the end of a row; at the accessibility sizes it would take a line of its own.
-private struct SelectGroupMemberChevron: View {
+/// A person with the role on the right; everyone else is just a member. At the accessibility sizes the role goes under the name.
+private struct MemberRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let member: SelectGroupManagementModel.Member
+    let mediaProvider: MediaProviderProtocol?
     
     var body: some View {
-        if !dynamicTypeSize.isAccessibilitySize {
-            SelectIconView(.caretRight, size: 16)
-                .foregroundStyle(.select.textSecondary)
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s4)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        HStack(spacing: Spacing.s12) {
+            SelectRemoteImage(url: member.avatarURL, name: member.name, mediaProvider: mediaProvider, width: 44, height: 44)
+            layout {
+                Text(member.name)
+                    .font(.select.body)
+                    .foregroundStyle(.select.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if member.isAdmin {
+                    SelectRoleBadge(role: .admin)
+                } else if member.isModerator {
+                    SelectRoleBadge(role: .moderator)
+                }
+            }
+            if !isStacked {
+                SelectIconView(.caretRight, size: 16)
+                    .foregroundStyle(.select.textSecondary)
+            }
         }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s8)
     }
 }
 

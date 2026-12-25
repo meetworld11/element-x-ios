@@ -9,10 +9,9 @@ import SwiftUI
 /// The upstream join screen in the Select way.
 ///
 /// - A direct chat from a stranger, or a group the bot let the user into, opens straight away (§3.2):
-///   «Открываем чат…» while the invite is accepted, no «Принять / Отклонить»; the group shows «Вступаем…» in its card.
-/// - A Select group shows its backend details and the user's status (Figma «Группа до вступления»): «Вступить»,
-///   «Отправить запрос» with a message to the admin, the pending request, or the rejection with when asking
-///   again is possible (AC-C18).
+///   «Открываем чат…» while the invite is accepted, no «Принять / Отклонить»; the group shows «Вступаем…» on its button.
+/// - A Select group shows its backend details and the user's status: «Вступить», «Отправить запрос» with a message to
+///   the admin, the pending request, or the rejection with when asking again is possible (AC-C18).
 /// - Anything else keeps the upstream screen.
 struct SelectJoinRoomScreen: View {
     @ObservedObject var context: JoinRoomScreenViewModel.Context
@@ -23,6 +22,7 @@ struct SelectJoinRoomScreen: View {
     @State private var hasLookedUpGroup = false
     /// The chat's name outlives its inviter: upstream drops the inviter as soon as the user is in.
     @State private var lastName: String?
+    @State private var lastAvatarURL: URL?
     /// The last mode other than `.loading`.
     @State private var settledMode: JoinRoomScreenMode?
     
@@ -31,13 +31,20 @@ struct SelectJoinRoomScreen: View {
             if let group = model.group, mode != .loading, !model.isAutomatic || !model.hasFailed {
                 SelectGroupPreview(context: context, model: group, runtime: runtime, isJoining: model.isAutomatic)
             } else if mode == .loading || model.isAutomatic || isLookingUpGroup {
-                joining
+                if model.hasFailed {
+                    failure
+                } else {
+                    opening
+                }
             } else {
                 original
             }
         }
         .onChange(of: Self.name(in: context.viewState), initial: true) { _, name in
             lastName = name ?? lastName
+        }
+        .onChange(of: avatarURL, initial: true) { _, avatarURL in
+            lastAvatarURL = avatarURL ?? lastAvatarURL
         }
         .task(id: AutomaticJoinID(mode: mode, isAutomatic: model.isAutomatic, retryCount: model.retryCount)) {
             await model.joinAutomatically()
@@ -60,23 +67,46 @@ struct SelectJoinRoomScreen: View {
         let retryCount: Int
     }
     
-    private var joining: some View {
-        SelectStatusLayout(icon: .chatCircleText,
-                           title: title,
-                           message: message) {
-            if !model.hasFailed {
+    /// Whose chat opens; only the progress until that is known.
+    private var opening: some View {
+        VStack(spacing: Spacing.s8) {
+            if let name {
+                SelectRemoteImage(url: lastAvatarURL, name: name, mediaProvider: context.mediaProvider, width: 112, height: 112, isGroup: !isDirectChat)
+                    .padding(.bottom, Spacing.s8)
+                Text(name)
+                    .font(.select.titleSheet)
+                    .foregroundStyle(.select.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            HStack(spacing: Spacing.s8) {
                 ProgressView()
-                    .accessibilityLabel(SL10n.screenSelectJoinOpening)
+                    .controlSize(.small)
+                Text(SL10n.screenSelectJoinOpening)
+                    .font(.select.body)
+                    .foregroundStyle(.select.textSecondary)
             }
+            .accessibilityElement(children: .combine)
+        }
+        .padding(.horizontal, Spacing.s20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.select.bgScreen)
+        .alert(item: $context.alertInfo)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+    
+    private var failure: some View {
+        SelectStatusLayout(icon: .chatCircleText,
+                           title: name ?? SL10n.screenSelectJoinFailed,
+                           message: name == nil ? "" : SL10n.screenSelectJoinFailed) {
+            EmptyView()
         } buttons: {
-            if model.hasFailed {
-                Button(SL10n.actionSelectRetry) { model.retry() }
-                    .buttonStyle(.select(fillsWidth: true))
-                Button(SL10n.actionSelectDecline) {
-                    context.send(viewAction: .declineInvite)
-                }
-                .buttonStyle(.select(.secondary, fillsWidth: true))
+            Button(SL10n.actionSelectRetry) { model.retry() }
+                .buttonStyle(.select(fillsWidth: true))
+            Button(SL10n.actionSelectDecline) {
+                context.send(viewAction: .declineInvite)
             }
+            .buttonStyle(.select(.secondary, fillsWidth: true))
         }
         .alert(item: $context.alertInfo)
         .navigationBarTitleDisplayMode(.inline)
@@ -94,19 +124,14 @@ struct SelectJoinRoomScreen: View {
         return isFromInviter ? viewState.title : details.name
     }
     
-    private var title: String {
-        name ?? (model.hasFailed ? SL10n.screenSelectJoinFailed : SL10n.screenSelectJoinOpening)
+    /// Hidden with the invites' avatars, as upstream does.
+    private var avatarURL: URL? {
+        guard !context.viewState.shouldHideAvatars, let details = context.viewState.roomDetails else { return nil }
+        return isDirectChat ? details.inviter?.avatarURL : details.avatar?.selectURL
     }
     
-    /// Empty when the title says it all. A group that joins by itself says so in its card.
-    private var message: String {
-        if name == nil {
-            ""
-        } else if model.hasFailed {
-            SL10n.screenSelectJoinFailed
-        } else {
-            model.group == nil ? SL10n.screenSelectJoinOpening : ""
-        }
+    private var isDirectChat: Bool {
+        context.viewState.roomDetails?.isDirect == true
     }
     
     private var mode: JoinRoomScreenMode {
@@ -157,8 +182,8 @@ struct SelectJoinRoomScreen: View {
     }
 }
 
-/// A Select group before joining (Figma «Группа до вступления» 1:3183, 2041:150, «Группа: вступаем…» 2041:199): the cover, the details, then the
-/// status and the actions below the line.
+/// A Select group before joining: the cover up to the edge of the screen, the description and the admin, then the status
+/// and the actions at the bottom.
 private struct SelectGroupPreview: View {
     @ObservedObject var context: JoinRoomScreenViewModel.Context
     let model: SelectGroupPreviewModel
@@ -169,56 +194,66 @@ private struct SelectGroupPreview: View {
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s16) {
-                SelectRemoteImage(url: model.cover, name: model.name, mediaProvider: runtime.sessionContext?.mediaProvider,
-                                  width: nil, height: 200, cornerRadius: Radius.card)
-                VStack(alignment: .leading, spacing: Spacing.s4) {
-                    SelectScreenTitle(title: model.name)
-                    if let cityName = runtime.cityNames[model.cityID] {
-                        Text(cityName)
-                            .font(.select.bodySecondary)
-                            .foregroundStyle(.select.textSecondary)
+            VStack(spacing: Spacing.s16) {
+                SelectGroupHero(name: model.name, details: details, coverURL: model.cover, mediaProvider: runtime.sessionContext?.mediaProvider)
+                VStack(spacing: Spacing.s12) {
+                    // Pinned, the status and the actions would take half the screen at accessibility sizes.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        status
                     }
-                }
-                .padding(.top, Spacing.s4)
-                // Pinned, the status and the actions would take half the screen at accessibility sizes.
-                if dynamicTypeSize.isAccessibilitySize {
-                    status
-                }
-                if let description = model.description {
-                    Text(description)
-                        .font(.select.body)
-                        .foregroundStyle(.select.textPrimary)
-                }
-                VStack(alignment: .leading, spacing: Spacing.s12) {
+                    if let description = model.description {
+                        Text(description)
+                            .font(.select.body)
+                            .foregroundStyle(.select.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Spacing.s16)
+                            .padding(.vertical, Spacing.s14)
+                            .selectCard()
+                    }
                     if let adminName = model.adminName {
-                        HStack(spacing: Spacing.s12) {
-                            // A circle: the radius is half the size.
-                            SelectRemoteImage(url: model.adminAvatarURL, name: adminName, mediaProvider: runtime.sessionContext?.mediaProvider, width: 32, height: 32)
-                            Text(SL10n.screenSelectGroupAdmin(adminName))
-                                .font(.select.bodySecondary)
-                                .foregroundStyle(.select.textPrimary)
-                        }
+                        admin(adminName)
                     }
-                    Text(SL10n.screenSelectGroupMembers(model.memberCount))
-                        .font(.select.bodySecondary)
-                        .foregroundStyle(.select.textSecondary)
+                    if dynamicTypeSize.isAccessibilitySize {
+                        actions
+                    }
                 }
-                if dynamicTypeSize.isAccessibilitySize {
-                    actions
-                }
+                .padding(.horizontal, Spacing.s16)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.s16)
-            .padding(.bottom, Spacing.s8)
+            .padding(.bottom, Spacing.s16)
         }
-        .background(Color.select.bgScreen)
+        .ignoresSafeArea(edges: .top)
+        .background(Color.select.bgGrouped)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .selectBottomBar(isPresented: !dynamicTypeSize.isAccessibilitySize, topPadding: Spacing.s16) {
             status
             actions
         }
         .alert(item: $context.alertInfo)
         .navigationBarTitleDisplayMode(.inline)
+    }
+    
+    /// «Москва · 128 участников».
+    private var details: String {
+        [runtime.cityNames[model.cityID], SL10n.screenSelectGroupMembers(model.memberCount)].compactMap(\.self).joined(separator: " · ")
+    }
+    
+    private func admin(_ name: String) -> some View {
+        HStack(spacing: Spacing.s12) {
+            SelectRemoteImage(url: model.adminAvatarURL, name: name, mediaProvider: runtime.sessionContext?.mediaProvider, width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name)
+                    .font(.select.body)
+                    .foregroundStyle(.select.textPrimary)
+                Text(SL10n.screenSelectGroupAdmin)
+                    .font(.select.caption)
+                    .foregroundStyle(.select.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, Spacing.s16)
+        .padding(.vertical, Spacing.s8)
+        .selectCard()
+        .accessibilityElement(children: .combine)
     }
     
     /// A refusal from the backend comes first, see `rejoinText`: upstream may stay at `.knocked` after it.
@@ -231,63 +266,65 @@ private struct SelectGroupPreview: View {
         if isJoining {
             // An open group had no request.
             if model.kind == .closed {
-                banner(SL10n.screenSelectGroupRequestApproved)
+                banner(SL10n.screenSelectGroupRequestApproved, icon: .checkCircle)
             }
         } else if let rejoinText = model.rejoinText {
-            banner([rejoinText, model.reason.map(SL10n.screenSelectGroupReason)].compactMap(\.self).joined(separator: "\n"))
+            banner(rejoinText, title: model.refusalTitle, icon: .prohibit)
         } else if isWaiting {
-            banner(SL10n.screenSelectGroupRequestWaiting)
+            banner(SL10n.screenSelectGroupRequestWaiting, icon: .clock)
         }
     }
     
+    /// Nothing while asking again isn't possible: the status says when it will be.
     @ViewBuilder
     private var actions: some View {
         if isJoining {
             Button(SL10n.screenSelectGroupJoining) { }
-                .buttonStyle(.select(size: .medium, fillsWidth: true))
+                .buttonStyle(.select(isLoading: true, fillsWidth: true))
                 .disabled(true)
         } else if model.rejoinText != nil {
-            Button(model.kind == .open ? SL10n.actionSelectJoin : SL10n.actionSelectSendRequest) { }
-                .buttonStyle(.select(size: .medium, fillsWidth: true))
-                .disabled(true)
-            if model.kind == .closed {
-                messageField
-                    .disabled(true)
-            }
+            EmptyView()
         } else if isWaiting {
             Button(SL10n.actionSelectWithdrawRequest) {
                 context.send(viewAction: .cancelKnock)
             }
-            .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
+            .buttonStyle(.select(.dangerSecondary, fillsWidth: true))
         } else if model.kind == .open || context.viewState.mode.isInvite {
             Button(SL10n.actionSelectJoin) { send(.join) }
-                .buttonStyle(.select(size: .medium, fillsWidth: true))
+                .buttonStyle(.select(fillsWidth: true))
                 .accessibilityIdentifier(SelectA11yIdentifiers.groupJoin)
         } else {
-            Button(SL10n.actionSelectSendRequest) { send(.knock) }
-                .buttonStyle(.select(size: .medium, fillsWidth: true))
-                .accessibilityIdentifier(SelectA11yIdentifiers.groupRequest)
             messageField
+            Button(SL10n.actionSelectSendRequest) { send(.knock) }
+                .buttonStyle(.select(fillsWidth: true))
+                .accessibilityIdentifier(SelectA11yIdentifiers.groupRequest)
         }
     }
     
     private var messageField: some View {
-        SelectTextArea(placeholder: SL10n.screenSelectGroupRequestMessage, text: $context.knockMessage, lineLimit: 1...3)
+        SelectTextArea(placeholder: SL10n.screenSelectGroupRequestMessage, text: $context.knockMessage, lineLimit: 1...3, fill: .select.bgCard)
     }
     
-    /// The state of the user's request, with the clock of waiting.
-    private func banner(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
-            SelectIconView(.clock, size: 20, relativeTo: .subheadline)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.s4 }
-            Text(text)
-                .font(.select.bodySecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// The state of the user's request; `title` is why it was refused.
+    private func banner(_ text: String, title: String? = nil, icon: SelectIcon) -> some View {
+        HStack(spacing: Spacing.s10) {
+            SelectIconView(icon, size: 20, relativeTo: .subheadline)
+                .foregroundStyle(.select.textPrimary)
+            VStack(alignment: .leading, spacing: 0) {
+                if let title {
+                    Text(title)
+                        .font(.select.bodySecondaryEmphasis)
+                        .foregroundStyle(.select.danger)
+                }
+                Text(text)
+                    .font(.select.bodySecondary)
+                    .foregroundStyle(.select.textPrimary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .foregroundStyle(.select.textPrimary)
         .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s14)
-        .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
+        .padding(.vertical, Spacing.s12)
+        .background(.select.bgCard, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
     
@@ -306,7 +343,7 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
     static let invitedGroup = JoinRoomScreenPreviewWrapper(mode: .invited(isDM: false))
     static let runtime = SelectRuntime()
     static let admin = UserProfile(userID: "@ekaterina:select.test", displayName: "Екатерина Соколова", avatarURL: .mockMXCUserAvatar)
-    /// 13:30 in any time zone: asking again is possible from 14:30, as in Figma.
+    /// 13:30 in any time zone: asking again is possible from 14:30.
     static let now = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_800_014_400)).addingTimeInterval(13.5 * 3600)
     static let groupRuntime: SelectRuntime = {
         let runtime = SelectRuntime()

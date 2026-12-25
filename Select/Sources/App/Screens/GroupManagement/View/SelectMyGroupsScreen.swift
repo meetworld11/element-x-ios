@@ -6,8 +6,7 @@
 
 import SwiftUI
 
-/// The admin's groups (Figma «Список моих групп» 1:1013, 1:3428, `GET /me/groups`): a card opens the group's management,
-/// its count of join requests — the requests.
+/// The admin's groups (`GET /me/groups`): a row opens the group's management, the line above them the join requests of all.
 struct SelectMyGroupsScreen: View {
     let apiClient: SelectAPIClientProtocol
     var mediaProvider: MediaProviderProtocol?
@@ -16,7 +15,7 @@ struct SelectMyGroupsScreen: View {
     /// The groups before they load, for previews.
     var initialGroups: [SelectGroupSummary]?
     let onOpen: (SelectGroupSummary) -> Void
-    let onOpenRequests: (SelectGroupSummary) -> Void
+    let onOpenRequests: () -> Void
     let onCreateGroup: () -> Void
     
     /// Set from the start only in previews.
@@ -26,9 +25,14 @@ struct SelectMyGroupsScreen: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            SelectNavigationBar(style: .title(SL10n.screenSelectTabMyGroups, action: nil))
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabMyGroups,
+                                              action: .init(icon: .plus,
+                                                            label: SL10n.actionSelectCreateGroup,
+                                                            // An empty list has it on the button below the text.
+                                                            accessibilityIdentifier: groups?.isEmpty == true ? "" : SelectA11yIdentifiers.createGroup,
+                                                            perform: onCreateGroup)))
             ScrollView {
-                VStack(spacing: Spacing.s12) {
+                VStack(spacing: Spacing.s16) {
                     content
                 }
                 .padding(.horizontal, Spacing.s16)
@@ -36,21 +40,7 @@ struct SelectMyGroupsScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(Color.select.bgScreen)
-        .safeAreaInset(edge: .bottom) {
-            Button(action: onCreateGroup) {
-                HStack(spacing: Spacing.s8) {
-                    SelectIconView(.plus, size: 20)
-                    Text(SL10n.actionSelectCreateGroup)
-                }
-            }
-            .buttonStyle(.select(fillsWidth: true))
-            .padding(.horizontal, Spacing.s16)
-            .padding(.top, Spacing.s12)
-            .padding(.bottom, Spacing.s16)
-            .background(Color.select.bgScreen)
-            .accessibilityIdentifier(SelectA11yIdentifiers.createGroup)
-        }
+        .background(Color.select.bgGrouped)
         // Only for the back button of the next screen: the title on the screen is the bar above.
         .navigationTitle(SL10n.screenSelectTabMyGroups)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
@@ -66,64 +56,61 @@ struct SelectMyGroupsScreen: View {
         if let groups {
             if hasFailed {
                 // The groups below are from the last successful load.
-                SelectWarningBanner(text: SL10n.screenSelectGroupsErrorRefresh, style: .card)
+                SelectWarningBanner(text: SL10n.screenSelectGroupsErrorRefresh, style: .card(),
+                                    action: .init(title: SL10n.actionSelectRetry) { Task { await load(isRefreshing: true) } })
             }
             if groups.isEmpty {
-                // Near the title: the button below is the main thing here.
-                SelectEmptyState(icon: .usersThree, message: SL10n.screenSelectMyGroupsEmptyMessage, size: .large)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, Spacing.s32 + Spacing.s20)
+                empty
             } else {
-                SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearchGroups, text: $query)
-                    .padding(.bottom, Spacing.s4)
-                ForEach(filtered(groups), id: \.groupID, content: card)
+                SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearchGroups, text: $query, fill: .select.bgCard)
+                requestsRow
+                SelectCardRows(data: filtered(groups), id: \.groupID, isLazy: true, dividerInset: Spacing.s16 + 52 + Spacing.s12) { group in
+                    SelectMyGroupRow(group: group,
+                                     cityName: cities.cityName(group.cityID),
+                                     requestCount: requests.requestCount(of: group.groupID),
+                                     mediaProvider: mediaProvider) { onOpen(group) }
+                }
             }
         } else if hasFailed {
-            SelectEmptyState(icon: .warningCircle, title: SL10n.screenSelectGroupsErrorTitle, message: SL10n.screenSelectGroupsErrorMessage)
-                .selectCenteredInScreen()
+            SelectManagementLoadError { await load() }
         } else {
             ProgressView()
                 .padding(.top, Spacing.s32)
         }
     }
     
-    private var groups: [SelectGroupSummary]? {
-        loadedGroups ?? initialGroups
-    }
-    
-    private func card(_ group: SelectGroupSummary) -> some View {
-        let requestCount = requests.requestCount(of: group.groupID)
-        return HStack(alignment: .top, spacing: Spacing.s12) {
-            SelectRemoteImage(url: group.cover, name: group.name, mediaProvider: mediaProvider, width: 56, height: 56)
-            VStack(alignment: .leading, spacing: Spacing.s8) {
-                Button { onOpen(group) } label: {
-                    VStack(alignment: .leading, spacing: Spacing.s4) {
-                        Text(group.name)
-                            .font(.select.bodyEmphasis)
-                            .foregroundStyle(.select.textPrimary)
-                        Text([cities.cityName(group.cityID), SL10n.screenSelectGroupMembers(group.memberCount)].compactMap(\.self).joined(separator: " · "))
-                            .font(.select.bodySecondary)
-                            .foregroundStyle(.select.textSecondary)
-                    }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if requestCount > 0 {
-                    Button { onOpenRequests(group) } label: {
-                        Text(SL10n.screenSelectMyGroupsRequests(requestCount))
-                            .font(.select.bodySecondaryEmphasis)
-                            .foregroundStyle(.select.accent)
-                            .multilineTextAlignment(.leading)
-                            .contentShape(Rectangle().inset(by: -Spacing.s12))
-                    }
+    private var empty: some View {
+        VStack(spacing: Spacing.s24) {
+            SelectEmptyState(icon: .usersThree, title: SL10n.screenSelectMyGroupsEmptyTitle, message: SL10n.screenSelectMyGroupsEmptyMessage,
+                             size: .large, verticalPadding: 0)
+            Button(action: onCreateGroup) {
+                HStack(spacing: Spacing.s8) {
+                    SelectIconView(.plus, size: 20)
+                    Text(SL10n.actionSelectCreateGroup)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.select(size: .medium))
+            .accessibilityIdentifier(SelectA11yIdentifiers.createGroup)
         }
-        .padding(Spacing.s12)
-        .selectCard()
-        .contentShape(Rectangle())
-        .onTapGesture { onOpen(group) }
+        .selectCenteredInScreen()
+    }
+    
+    /// The requests of every group; only closed groups have any.
+    @ViewBuilder
+    private var requestsRow: some View {
+        if !requests.groups.isEmpty {
+            SelectListRow(title: SL10n.screenSelectGroupManagementRequests,
+                          icon: .userPlus,
+                          tint: .purple,
+                          accessory: requests.requestCount > 0 ? .detail(requests.requestCount.formatted()) : .chevron) {
+                onOpenRequests()
+            }
+            .selectCard()
+        }
+    }
+    
+    private var groups: [SelectGroupSummary]? {
+        loadedGroups ?? initialGroups
     }
     
     private func filtered(_ groups: [SelectGroupSummary]) -> [SelectGroupSummary] {
@@ -146,6 +133,49 @@ struct SelectMyGroupsScreen: View {
     }
 }
 
+/// A group with the number of its join requests.
+private struct SelectMyGroupRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    let group: SelectGroupSummary
+    let cityName: String?
+    let requestCount: Int
+    let mediaProvider: MediaProviderProtocol?
+    let action: () -> Void
+    
+    var body: some View {
+        // The counter goes under the name at the accessibility sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
+        Button(action: action) {
+            HStack(spacing: Spacing.s12) {
+                SelectRemoteImage(url: group.cover, name: group.name, mediaProvider: mediaProvider, width: 52, height: 52, isGroup: true)
+                layout {
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                        Text(group.name)
+                            .font(.select.bodyEmphasis)
+                            .foregroundStyle(.select.textPrimary)
+                        Text([cityName, SL10n.screenSelectGroupMembers(group.memberCount)].compactMap(\.self).joined(separator: " · "))
+                            .font(.select.caption)
+                            .foregroundStyle(.select.textSecondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if requestCount > 0 {
+                        SelectCounter(count: requestCount)
+                            .accessibilityLabel(SL10n.screenSelectMyGroupsRequests(requestCount))
+                    }
+                }
+                SelectIconView(.caretRight, size: 16)
+                    .foregroundStyle(.select.textSecondary)
+            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 // MARK: - Previews
 
 struct SelectMyGroupsScreen_Previews: PreviewProvider, TestablePreview {
@@ -165,7 +195,7 @@ struct SelectMyGroupsScreen_Previews: PreviewProvider, TestablePreview {
             SelectMyGroupsScreen(apiClient: apiClient, mediaProvider: MediaProviderMock(.init()),
                                  requests: SelectGroupRequestsScreen_Previews.model(dinners: SelectGroupRequestsScreen_Previews.dinnerRequests, walks: []),
                                  cities: SelectGroupFixtures.citiesModel(apiClient: apiClient),
-                                 initialGroups: groups, onOpen: { _ in }, onOpenRequests: { _ in }, onCreateGroup: { }, hasFailed: hasFailed)
+                                 initialGroups: groups, onOpen: { _ in }, onOpenRequests: { }, onCreateGroup: { }, hasFailed: hasFailed)
         }
     }
 }

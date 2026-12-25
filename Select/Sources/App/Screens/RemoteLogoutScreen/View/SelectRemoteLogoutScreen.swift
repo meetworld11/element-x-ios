@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// Replaces the upstream `RemoteLogoutScreen` (Figma «Сеанс завершён», 2041:2).
+/// Replaces the upstream `RemoteLogoutScreen`.
 ///
 /// The SDK can't tell a blocked account from a revoked token, so the text and the colour are neutral; a blocked account
 /// sees «Аккаунт заблокирован» at the next sign-in.
@@ -21,14 +21,8 @@ struct SelectRemoteLogoutScreen: View {
                            termsURL: termsURL) {
             EmptyView()
         } buttons: {
-            Button {
+            Button(SL10n.actionSelectSignInAgain) {
                 context.send(viewAction: .done)
-            } label: {
-                Label {
-                    Text(SL10n.actionSelectSignInAgain)
-                } icon: {
-                    SelectIconView(.chatCircleText, size: 20)
-                }
             }
             .buttonStyle(.select(size: .medium, fillsWidth: true))
             .accessibilityIdentifier(SelectA11yIdentifiers.signedOutSignIn)

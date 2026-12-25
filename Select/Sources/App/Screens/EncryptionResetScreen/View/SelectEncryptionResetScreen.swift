@@ -7,14 +7,20 @@
 import SwiftUI
 
 /// Replaces the upstream `EncryptionResetScreen`: what the reset of the keys keeps and what it loses, before the
-/// WhatsApp code (Figma «Сброс ключей: код из WhatsApp», 2041:84).
-///
-/// Not in Figma: it looks like the screens around it. Upstream's confirmation alert stays.
+/// WhatsApp code. Upstream's confirmation alert stays.
 struct SelectEncryptionResetScreen: View {
     @Bindable var context: EncryptionResetScreenViewModel.Context
     
     private var mode: EncryptionResetScreenMode {
         context.viewState.mode
+    }
+    
+    /// Without encrypted chats there's nothing to lose.
+    private var losesMessages: Bool {
+        switch mode {
+        case .hasConfirmationOptions, .noOptionsWithEncryptedRooms: true
+        case .noOptionsWithoutEncryptedRooms: false
+        }
     }
     
     var body: some View {
@@ -25,20 +31,20 @@ struct SelectEncryptionResetScreen: View {
                 switch mode {
                 case .hasConfirmationOptions:
                     consequences
-                    SelectDivider()
-                    row(.deviceMobile, SL10n.screenSelectResetDevices)
+                    divider
+                    SelectIconNote(icon: .deviceMobile, text: SL10n.screenSelectResetDevices, tint: .grey)
                 case .noOptionsWithEncryptedRooms:
                     consequences
                 case .noOptionsWithoutEncryptedRooms:
-                    row(.checkCircle, SL10n.screenSelectResetNoChats, isKept: true)
+                    SelectIconNote(icon: .checkCircle, text: SL10n.screenSelectResetNoChats, tint: .green)
                 }
             }
-            .selectCard()
+            .selectCard(fill: .select.bgGrouped)
         } buttons: {
             Button(SL10n.actionSelectContinueReset) {
                 context.send(viewAction: .reset)
             }
-            .buttonStyle(.select(mode.isResetTheOnlyOption ? .primary : .danger, size: .medium, fillsWidth: true))
+            .buttonStyle(.select(losesMessages ? .danger : .primary, size: .medium, fillsWidth: true))
             .accessibilityIdentifier(A11yIdentifiers.encryptionResetScreen.continueReset)
             
             if mode.isResetTheOnlyOption {
@@ -65,17 +71,20 @@ struct SelectEncryptionResetScreen: View {
         .alert(item: $context.alertInfo)
     }
     
+    /// The colour tells what stays and what is lost.
     @ViewBuilder
     private var consequences: some View {
-        row(.checkCircle, SL10n.screenSelectResetKept, isKept: true)
-        SelectDivider()
-        row(.eyeSlash, SL10n.screenSelectResetLost)
-        SelectDivider()
-        row(.usersThree, SL10n.screenSelectResetContacts)
+        SelectIconNote(icon: .checkCircle, text: SL10n.screenSelectResetKept, tint: .green)
+        divider
+        SelectIconNote(icon: .eyeSlash, text: SL10n.screenSelectResetLost, tint: .pink)
+        divider
+        SelectIconNote(icon: .usersThree, text: SL10n.screenSelectResetContacts, tint: .blue)
     }
     
-    private func row(_ icon: SelectIcon, _ title: String, isKept: Bool = false) -> some View {
-        SelectIconNote(icon: icon, text: title, color: isKept ? .select.accent : .select.textSecondary, fill: .select.bgSecondary, font: .select.body)
+    private var divider: some View {
+        SelectDivider()
+            // Up to the text after the icon.
+            .padding(.leading, Spacing.s16 + Spacing.s32 + Spacing.s10)
     }
 }
 

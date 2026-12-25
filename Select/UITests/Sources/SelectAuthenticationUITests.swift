@@ -124,7 +124,7 @@ final class SelectAuthenticationUITests: XCTestCase {
         let keyField = app.textFields[SelectA11yIdentifiers.recoveryKeyField]
         XCTAssertTrue(keyField.waitForExistence(timeout: 10))
         // On the first box, far from the field itself.
-        keyField.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -120)).tap()
+        keyField.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -90)).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         keyField.typeText("EsTMnjecuHYAvtFhrzWF6ofoz3kC4XeHZ4bDsbe3swPALgxh")
         try await app.assertScreenshot(step: 2)
@@ -166,9 +166,9 @@ final class SelectAuthenticationUITests: XCTestCase {
         XCTAssertTrue(yearWheel.waitForExistence(timeout: 10))
         yearWheel.adjust(toPickerWheelValue: "1999")
         app.buttons[SelectA11yIdentifiers.profileBirthDateDone].tap()
-        // On the check mark: the terms label has a link.
-        app.switches[SelectA11yIdentifiers.profileTerms].coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
-        app.switches[SelectA11yIdentifiers.profilePersonalData].coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+        // The switches themselves: the terms label has a link.
+        app.switches[SelectA11yIdentifiers.profileTerms].tap()
+        app.switches[SelectA11yIdentifiers.profilePersonalData].tap()
         XCTAssertTrue(app.buttons[SelectA11yIdentifiers.profileContinue].isEnabled)
         app.buttons[SelectA11yIdentifiers.profileContinue].tap()
         

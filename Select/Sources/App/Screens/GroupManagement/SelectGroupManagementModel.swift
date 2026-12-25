@@ -8,7 +8,7 @@ import Combine
 import Foundation
 import Observation
 
-/// Why an admin declines a join request (Figma «Управление группой: отклонить с причиной» 1:4220).
+/// Why an admin declines a join request.
 enum SelectDeclineReason: CaseIterable {
     case city
     case profile
@@ -28,7 +28,7 @@ enum SelectDeclineReason: CaseIterable {
     }
 }
 
-/// Running a group as its admin (Figma «Управление группой», «Модераторы группы», «Настройки группы»): join
+/// Running a group as its admin: join
 /// requests, members, moderators and the group's details. Matrix does the work: knocks, kicks, power levels.
 @Observable
 final class SelectGroupManagementModel {
@@ -69,11 +69,10 @@ final class SelectGroupManagementModel {
             proxy.displayName ?? proxy.userID
         }
         
-        /// «…». around what the person wrote, `nil` without a message.
-        var quotedReason: String? {
-            let reason = (proxy.reason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !reason.isEmpty else { return nil }
-            return "«\(reason.hasSuffix(".") ? String(reason.dropLast()) : reason)»."
+        /// What the person wrote, `nil` without a message.
+        var message: String? {
+            let message = (proxy.reason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return message.isEmpty ? nil : message
         }
     }
     

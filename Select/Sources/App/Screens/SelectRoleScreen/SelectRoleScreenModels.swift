@@ -49,4 +49,13 @@ extension SelectSelfAssignedRole {
         case .admin: .shieldCheck
         }
     }
+    
+    /// The colour of the icon's tile.
+    var tint: SelectTint {
+        switch self {
+        case .model: .pink
+        case .manager: .blue
+        case .admin: .green
+        }
+    }
 }

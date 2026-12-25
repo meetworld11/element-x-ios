@@ -12,10 +12,6 @@ struct SelectActionTile: View {
         case regular
         /// The main action, on the accent.
         case prominent
-        /// Blocking.
-        case danger
-        /// Undoing a block.
-        case accent
     }
     
     let title: String
@@ -34,7 +30,7 @@ struct SelectActionTile: View {
             }
             .padding(.horizontal, Spacing.s4)
             .padding(.vertical, Spacing.s8)
-            .frame(maxWidth: .infinity, minHeight: 64)
+            .frame(maxWidth: .infinity, minHeight: 62)
         }
         .buttonStyle(SelectActionTileStyle(kind: kind))
     }
@@ -53,7 +49,7 @@ private struct SelectActionTileStyle: ButtonStyle {
     
     /// Of a disabled prominent tile only the background is dimmed (Figma 2041:248), the others are dimmed whole (1:3720).
     private var background: Color {
-        kind == .prominent ? .select.accent.opacity(isEnabled ? 1 : 0.4) : .select.bgSecondary
+        kind == .prominent ? .select.accent.opacity(isEnabled ? 1 : 0.4) : .select.bgCard
     }
     
     private func opacity(isPressed: Bool) -> Double {
@@ -67,10 +63,8 @@ private struct SelectActionTileStyle: ButtonStyle {
     private var foreground: Color {
         switch kind {
         case _ where !isEnabled && kind != .prominent: .select.textSecondary
-        case .regular: .select.textPrimary
+        case .regular: .select.accent
         case .prominent: .select.textOnAccent
-        case .danger: .select.danger
-        case .accent: .select.accent
         }
     }
 }
@@ -83,17 +77,15 @@ struct SelectActionTile_Previews: PreviewProvider, TestablePreview {
             SelectButtonRow {
                 SelectActionTile(title: "Написать", icon: .chatCircleTextFill, kind: .prominent) { }
                 SelectActionTile(title: "Пожаловаться", icon: .flag) { }
-                SelectActionTile(title: "Заблокировать", icon: .prohibit, kind: .danger) { }
             }
             SelectButtonRow {
                 SelectActionTile(title: "Написать", icon: .chatCircleTextFill, kind: .prominent) { }
                     .disabled(true)
                 SelectActionTile(title: "Пожаловаться", icon: .flag) { }
-                SelectActionTile(title: "Разблокировать", icon: .lockSimpleOpen, kind: .accent) { }
             }
         }
         .padding(Spacing.s16)
-        .background(Color.select.bgScreen)
+        .background(Color.select.bgGrouped)
         .previewLayout(.sizeThatFits)
     }
 }

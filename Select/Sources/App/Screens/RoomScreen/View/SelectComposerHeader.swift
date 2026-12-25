@@ -6,37 +6,24 @@
 
 import SwiftUI
 
-/// The message the user answers (Figma «Поле ввода: ответ» 1:5996) or edits («Поле ввода: редактирование» 1:6074), above the composer.
+/// The message the user answers (Figma «Поле ввода: ответ» 1:5996) or edits («Поле ввода: редактирование» 1:6074), at the top of the message field.
 struct SelectComposerHeader: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let content: SelectComposerHeaderContent
     let onCancel: () -> Void
     
     var body: some View {
-        HStack(spacing: content.kind == .reply ? Spacing.s12 : Spacing.s10) {
-            switch content.kind {
-            case .reply:
-                Capsule(style: .circular)
-                    .fill(.select.badgeAdmin)
-                    .frame(width: 4)
-                    .frame(minHeight: 45)
-            case .edit:
-                SelectIconView(.pencilSimpleFill, size: 20)
-                    .foregroundStyle(.select.accent)
-            }
+        HStack(spacing: Spacing.s8) {
+            SelectIconView(content.kind == .reply ? .arrowBendUpLeft : .pencilSimple, size: 20)
+                .foregroundStyle(.select.accent)
             
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: Spacing.s6) {
-                    if content.kind == .reply {
-                        SelectIconView(.arrowBendUpLeft, size: 16, relativeTo: .subheadline)
-                    }
-                    Text(content.title)
-                        .font(content.kind == .reply ? .select.bodySecondaryEmphasis : .select.captionEmphasis)
-                }
-                .foregroundStyle(.select.accent)
+                Text(content.title)
+                    .font(.select.captionEmphasis)
+                    .foregroundStyle(.select.accent)
                 if let text = content.text {
                     Text(text)
-                        .font(.select.bodySecondary)
+                        .font(.select.caption)
                         .foregroundStyle(.select.textSecondary)
                 }
             }
@@ -55,12 +42,11 @@ struct SelectComposerHeader: View {
         }
         // The bar is as tall as the text.
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, Spacing.s12)
-        .padding(.vertical, content.kind == .reply ? Spacing.s8 : Spacing.s10)
+        .padding(.leading, Spacing.s16)
+        .padding(.vertical, Spacing.s2)
         .overlay(alignment: .bottom) {
-            if content.kind == .edit {
-                SelectDivider()
-            }
+            SelectDivider()
+                .padding(.horizontal, Spacing.s16)
         }
     }
 }

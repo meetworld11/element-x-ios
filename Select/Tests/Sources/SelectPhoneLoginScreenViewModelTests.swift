@@ -36,6 +36,16 @@ struct SelectPhoneLoginScreenViewModelTests {
         #expect(context.viewState.error == nil)
     }
     
+    @Test("The empty field shows a complete number of every country")
+    mutating func numberExample() {
+        setupViewModel(.existingUser)
+        #expect(context.viewState.numberExample == "900 000-00-00")
+        for country in SelectCountry.all {
+            context.country = country
+            #expect(SelectPhoneNumber(country: country, nationalNumber: context.viewState.numberExample).isValid)
+        }
+    }
+    
     @Test("A number without WhatsApp stays on the screen with the error")
     mutating func notOnWhatsApp() async throws {
         setupViewModel(.notOnWhatsApp)

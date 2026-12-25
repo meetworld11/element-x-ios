@@ -7,7 +7,7 @@
 import Combine
 import SwiftUI
 
-/// The access to the address book, offered once after the registration (Figma «Контакты» 1:2495).
+/// The access to the address book, offered once after the registration.
 struct SelectContactsAccessScreen: View {
     let onAllow: () -> Void
     let onSkip: () -> Void
@@ -17,8 +17,9 @@ struct SelectContactsAccessScreen: View {
                            title: SL10n.screenSelectContactsAccessTitle,
                            message: SL10n.screenSelectContactsAccessMessage,
                            topPadding: Spacing.s32 + Spacing.s8) {
-            SelectIconNote(icon: .lockSimple, text: SL10n.screenSelectContactsAccessHashes, spacing: Spacing.s12)
-                .selectCard()
+            SelectListRow(title: SL10n.screenSelectContactsAccessHashes, icon: .lockSimple, subtitle: SL10n.screenSelectContactsAccessConsent)
+                .fixedSize(horizontal: false, vertical: true)
+                .selectCard(fill: .select.bgGrouped)
         } buttons: {
             Button(SL10n.actionSelectAllowAccess, action: onAllow)
                 .buttonStyle(.select(size: .medium, fillsWidth: true))

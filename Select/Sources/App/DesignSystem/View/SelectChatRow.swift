@@ -6,9 +6,10 @@
 
 import SwiftUI
 
-/// A chat list row (Figma `Chat row`, 2015:44; 1:191, pinned 1:5060, dark 1:332) with a 56 pt avatar.
+/// A chat list row with a 56 pt avatar and a line below, from the text to the edge of the screen.
 ///
-/// Unread rows show the time in the accent and a counter; pinned rows a pin; muted rows a crossed bell; groups their type.
+/// Unread rows show the time in the accent, the message in the main colour and a counter; pinned rows a pin; muted rows
+/// a crossed bell; groups their type.
 struct SelectChatRow<Avatar: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let name: String
@@ -21,31 +22,20 @@ struct SelectChatRow<Avatar: View>: View {
     var groupType: SelectChatGroupType?
     /// The last message is the user's own, and it's read.
     var isRead = false
-    /// The line under the row; the last one goes without it.
-    var showsDivider = true
-    /// The search query, marked in the name (1:4643).
+    /// The search query, marked in the name.
     var highlight: String?
-    /// Fills the 56 pt square it's offered.
+    /// 56 pt, in its own shape: a circle for a person, a rounded square for a group.
     @ViewBuilder var avatar: Avatar
     
     var body: some View {
         HStack(spacing: Spacing.s12) {
             avatar
-                .frame(width: SelectAvatar.Size.chatList.rawValue, height: SelectAvatar.Size.chatList.rawValue)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.avatar, style: .continuous))
-            
             texts
-                .padding(.vertical, Spacing.s4)
-                .overlay(alignment: .bottom) {
-                    if showsDivider {
-                        Rectangle()
-                            .fill(.select.borderDivider)
-                            .frame(height: 1)
-                    }
-                }
+                .padding(.vertical, Spacing.s14)
+                .padding(.trailing, Spacing.s16)
+                .overlay(alignment: .bottom) { SelectDivider() }
         }
-        .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s10)
+        .padding(.leading, Spacing.s16)
         .background(Color.select.bgScreen)
         .accessibilityElement(children: .combine)
     }
@@ -92,7 +82,7 @@ struct SelectChatRow<Avatar: View>: View {
             .foregroundStyle(.select.textPrimary)
     }
     
-    /// New messages of a muted chat don't stand out (1:4341).
+    /// New messages of a muted chat don't stand out.
     private var hasNews: Bool {
         unreadCount > 0 && !isMuted
     }
@@ -101,12 +91,11 @@ struct SelectChatRow<Avatar: View>: View {
         HStack(spacing: Spacing.s4) {
             if isPinned {
                 SelectIconView(.pushPinFill, size: 14, relativeTo: .footnote, accessibilityLabel: SL10n.a11yPinned)
-                    .foregroundStyle(.select.accent)
             }
             Text(time)
                 .font(hasNews ? .select.captionMedium : .select.caption)
-                .foregroundStyle(hasNews ? .select.accent : .select.textSecondary)
         }
+        .foregroundStyle(hasNews ? .select.accent : .select.textSecondary)
     }
     
     private var message: some View {
@@ -114,10 +103,8 @@ struct SelectChatRow<Avatar: View>: View {
             switch groupType {
             case .open:
                 SelectIconView(.globeHemisphereWest, size: 14, relativeTo: .subheadline, accessibilityLabel: SL10n.screenSelectGroupKindOpen)
-                    .foregroundStyle(.select.textSecondary)
             case .closed:
                 SelectIconView(.lockSimple, size: 14, relativeTo: .subheadline, accessibilityLabel: SL10n.screenSelectGroupKindClosedTitle)
-                    .foregroundStyle(.select.accent)
             case nil:
                 EmptyView()
             }
@@ -127,9 +114,9 @@ struct SelectChatRow<Avatar: View>: View {
             }
             Text(lastMessage)
                 .font(.select.bodySecondary)
-                .foregroundStyle(.select.textSecondary)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
         }
+        .foregroundStyle(hasNews ? .select.textPrimary : .select.textSecondary)
     }
     
     @ViewBuilder
@@ -155,10 +142,10 @@ enum SelectChatGroupType {
 extension SelectChatRow where Avatar == SelectAvatar {
     /// A row with the Select avatar: the image or the initials.
     init(name: String, avatar: Image? = nil, lastMessage: String, time: String, unreadCount: Int = 0, isPinned: Bool = false, isMuted: Bool = false,
-         groupType: SelectChatGroupType? = nil, isRead: Bool = false, showsDivider: Bool = true) {
+         groupType: SelectChatGroupType? = nil, isRead: Bool = false) {
         self.init(name: name, lastMessage: lastMessage, time: time, unreadCount: unreadCount, isPinned: isPinned, isMuted: isMuted,
-                  groupType: groupType, isRead: isRead, showsDivider: showsDivider) {
-            SelectAvatar(name: name, image: avatar, size: .chatList)
+                  groupType: groupType, isRead: isRead) {
+            SelectAvatar(name: name, image: avatar, size: .chatList, isGroup: groupType != nil)
         }
     }
 }
@@ -174,7 +161,7 @@ struct SelectChatRow_Previews: PreviewProvider, TestablePreview {
             SelectChatRow(name: "Ольга Соколова", lastMessage: "Спасибо за рекомендацию ресторана", time: "Пн", isMuted: true)
             SelectChatRow(name: "Москва — книжный клуб",
                           lastMessage: "Ольга: очень длинное последнее сообщение, которое не помещается в одну строку",
-                          time: "Вчера", unreadCount: 128, isPinned: true, isMuted: true, groupType: .closed, showsDivider: false)
+                          time: "Вчера", unreadCount: 128, isPinned: true, isMuted: true, groupType: .closed)
         }
         .background(Color.select.bgScreen)
         .previewLayout(.sizeThatFits)

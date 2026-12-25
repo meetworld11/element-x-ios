@@ -6,71 +6,37 @@
 
 import SwiftUI
 
-/// What can be attached, over the composer (Figma «Поле ввода: вложения» 1:6165).
+/// What can be attached: a menu over the «+» of the composer.
 struct SelectAttachmentPanel: View {
     let attachments: [SelectComposerToolbar.Attachment]
     let onSelect: (ComposerAttachmentType) -> Void
     
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s12) {
-            Text(SL10n.screenSelectComposerAttachment)
-                .font(.select.bodyEmphasis)
-                .foregroundStyle(.select.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            
-            SelectAttachmentTiles(attachments: attachments, onSelect: onSelect)
-        }
-        .padding(Spacing.s16)
-        .selectCard()
-        .selectShadow(SelectShadow.menu)
-    }
-}
-
-/// Reads the text size itself: the panel can keep the one it was created with.
-private struct SelectAttachmentTiles: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let attachments: [SelectComposerToolbar.Attachment]
-    let onSelect: (ComposerAttachmentType) -> Void
-    
-    var body: some View {
-        // Side by side the titles don't fit at accessibility sizes.
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Spacing.s8)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
-        layout {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(attachments, id: \.title) { attachment in
-                SelectAttachmentTile(attachment: attachment) {
+                Button {
                     onSelect(attachment.type)
-                }
-            }
-        }
-    }
-}
-
-private struct SelectAttachmentTile: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let attachment: SelectComposerToolbar.Attachment
-    let action: () -> Void
-    
-    var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: Spacing.s12)) : AnyLayout(VStackLayout(spacing: Spacing.s8))
-        Button(action: action) {
-            layout {
-                SelectIconView(attachment.icon, size: 24)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundStyle(.select.textOnAccent)
-                    .frame(width: 56, height: 56)
-                    .background(.select.accent, in: Circle())
-                Text(attachment.title)
-                    .font(.select.bodySecondaryMedium)
+                } label: {
+                    HStack(spacing: Spacing.s12) {
+                        SelectIconView(attachment.icon, size: 22)
+                        Text(attachment.title)
+                            .font(.select.body)
+                    }
                     .foregroundStyle(.select.textPrimary)
-                    .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
+                    .padding(.leading, Spacing.s16)
+                    .padding(.trailing, Spacing.s32)
+                    .frame(minWidth: 200, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(attachment.accessibilityLabel)
             }
-            .padding(dynamicTypeSize.isAccessibilitySize ? Spacing.s8 : Spacing.s16)
-            .frame(maxWidth: .infinity)
-            .background(Color.select.bgSecondary.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(attachment.accessibilityLabel)
+        .padding(.vertical, Spacing.s8)
+        .selectGlass(in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .selectShadow(SelectShadow.menu)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(SL10n.screenSelectComposerAttachment)
     }
 }
 

@@ -6,7 +6,7 @@
 
 import SwiftUI
 
-/// A complaint (Figma «Жалоба» 1:880): why, an optional comment, what goes to the moderators.
+/// A complaint: why, an optional comment, what goes to the moderators.
 struct SelectReportSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The sheet's own: the screen below makes a new one on each of its updates, e.g. for every new message.
@@ -29,9 +29,10 @@ private struct SelectReportForm: View {
     let onClose: () -> Void
     
     var body: some View {
-        SelectBottomSheet(title: model.target.name.map(SL10n.screenSelectReportTitleName) ?? SL10n.screenSelectReportTitle,
+        SelectBottomSheet(title: SL10n.screenSelectReportTitle,
                           message: model.target.name.map(SL10n.screenSelectReportMessageName) ?? SL10n.screenSelectReportMessage,
-                          titleFont: .select.titleSection) {
+                          isForm: true,
+                          cancel: onClose) {
             VStack(spacing: 0) {
                 ForEach(SelectReportModel.Reason.allCases, id: \.self) { reason in
                     SelectListRow(title: reason.title, accessory: .radio(isSelected: model.reason == reason), minHeight: 48) {
@@ -42,44 +43,26 @@ private struct SelectReportForm: View {
             .selectCard()
             
             VStack(spacing: Spacing.s8) {
-                SelectSectionHeader(title: SL10n.screenSelectReportCommentTitle)
-                SelectReportCommentField(text: $model.comment)
+                SelectTextArea(placeholder: SL10n.screenSelectReportComment, text: $model.comment, lineLimit: 3...5, fill: .select.bgCard)
+                Text(model.target.eventID == nil ? SL10n.screenSelectReportNoticeProfile : SL10n.screenSelectReportNoticeMessage)
+                    .font(.select.caption)
+                    .foregroundStyle(.select.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.s16)
             }
             
-            Text(model.target.eventID == nil ? SL10n.screenSelectReportNoticeProfile : SL10n.screenSelectReportNoticeMessage)
-                .font(.select.caption)
-                .foregroundStyle(.select.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            
-            VStack(spacing: 0) {
-                Button(SL10n.actionSelectSendReport) {
-                    Task {
-                        await model.send()
-                        if model.state == .sent {
-                            onClose()
-                        }
+            Button(SL10n.actionSelectSendReport) {
+                Task {
+                    await model.send()
+                    if model.state == .sent {
+                        onClose()
                     }
                 }
-                .buttonStyle(.select(.danger, isLoading: model.state == .sending, fillsWidth: true))
-                .disabled(model.reason == nil)
-                .accessibilityIdentifier(SelectA11yIdentifiers.reportSend)
-                Button(SL10n.actionSelectCancel, action: onClose)
-                    .buttonStyle(.select(.text, fillsWidth: true))
             }
+            .buttonStyle(.select(isLoading: model.state == .sending, fillsWidth: true))
+            .disabled(model.reason == nil)
+            .accessibilityIdentifier(SelectA11yIdentifiers.reportSend)
         }
-    }
-}
-
-private struct SelectReportCommentField: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Binding var text: String
-    
-    var body: some View {
-        // Room for the whole hint, which takes more lines at accessibility sizes.
-        SelectTextArea(placeholder: SL10n.screenSelectReportComment, text: $text, lineLimit: dynamicTypeSize.isAccessibilitySize ? 6...10 : 3...5)
-            // Three lines of SF Pro are lower than the field in Figma.
-            .frame(minHeight: 96, alignment: .top)
-            .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
     }
 }
 

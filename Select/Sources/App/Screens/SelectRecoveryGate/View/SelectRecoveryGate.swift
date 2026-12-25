@@ -69,51 +69,33 @@ private final class TabBarHider {
     }
 }
 
-/// The gate itself (Figma «Ключ восстановления: обязательная настройка» 2041:32, «… нужно подтвердить» 2041:58).
+/// The gate itself.
 struct SelectRecoveryGateView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
     let state: SelectRecoveryGateState
     let perform: (SelectRecoveryGateAction) -> Void
     
     var body: some View {
-        content
-            // The gate hides the navigation bar, but its title stays as low as in Figma, under the room for the bar.
-            .safeAreaPadding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : 52)
-    }
-    
-    @ViewBuilder
-    private var content: some View {
         switch state {
         case .hidden:
             EmptyView()
         case .setUp:
-            SelectTitledLayout(title: SL10n.screenSelectRecoveryGateSetUpTitle, message: SL10n.screenSelectRecoveryGateSetUpMessage) {
-                SelectOptionCard(icon: .key,
-                                 title: SL10n.screenSelectRecoveryGateCreateKey,
-                                 subtitle: SL10n.screenSelectRecoveryGateCreateKeySubtitle) {
-                    perform(.setUpRecovery)
-                }
-                .accessibilityIdentifier(SelectA11yIdentifiers.recoveryGateSetUp)
-            } buttons: {
+            SelectStatusLayout(icon: .key, title: SL10n.screenSelectRecoveryGateSetUpTitle, message: SL10n.screenSelectRecoveryGateSetUpMessage) {
                 EmptyView()
+            } buttons: {
+                Button(SL10n.screenSelectRecoveryGateCreateKey) { perform(.setUpRecovery) }
+                    .buttonStyle(.select(size: .medium, fillsWidth: true))
+                    .accessibilityIdentifier(SelectA11yIdentifiers.recoveryGateSetUp)
             }
         case .confirm:
-            SelectTitledLayout(title: SL10n.screenSelectRecoveryGateConfirmTitle, message: SL10n.screenSelectRecoveryGateConfirmMessage) {
-                VStack(spacing: Spacing.s12) {
-                    SelectOptionCard(icon: .key,
-                                     title: SL10n.screenSelectIdentityConfirmationRecoveryKey,
-                                     subtitle: SL10n.screenSelectRecoveryGateEnterKeySubtitle) {
-                        perform(.confirmRecoveryKey)
-                    }
-                    .accessibilityIdentifier(SelectA11yIdentifiers.recoveryGateConfirm)
-                    SelectOptionCard(icon: .whatsappLogo, title: SL10n.screenSelectRecoveryGateReset) {
-                        perform(.resetEncryption)
-                    }
-                    .accessibilityIdentifier(SelectA11yIdentifiers.recoveryGateReset)
-                }
-            } buttons: {
+            SelectStatusLayout(icon: .key, title: SL10n.screenSelectRecoveryGateConfirmTitle, message: SL10n.screenSelectRecoveryGateConfirmMessage) {
                 EmptyView()
+            } buttons: {
+                Button(SL10n.screenSelectRecoveryGateEnterKey) { perform(.confirmRecoveryKey) }
+                    .buttonStyle(.select(size: .medium, fillsWidth: true))
+                    .accessibilityIdentifier(SelectA11yIdentifiers.recoveryGateConfirm)
+                Button(SL10n.screenSelectRecoveryGateReset) { perform(.resetEncryption) }
+                    .buttonStyle(.select(.text, size: .medium, fillsWidth: true, isEmphasized: true))
+                    .accessibilityIdentifier(SelectA11yIdentifiers.recoveryGateReset)
             }
         }
     }

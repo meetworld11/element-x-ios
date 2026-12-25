@@ -6,75 +6,18 @@
 
 import SwiftUI
 
-/// The message composer (Figma `Composer`, 2014:68; 1:560, 1:5931): attach, the field, then record or send.
-///
-/// With a `disabledNotice` it only says why the user can't write here.
-struct SelectComposer: View {
-    let placeholder: String
-    @Binding var text: String
-    var disabledNotice: String?
-    var onAttach: () -> Void = { }
-    var onRecord: () -> Void = { }
-    var onSend: () -> Void = { }
-    
-    var body: some View {
-        if let disabledNotice {
-            SelectComposerNotice(text: disabledNotice)
-        } else {
-            editor
-        }
-    }
-    
-    private var editor: some View {
-        HStack(alignment: .bottom, spacing: Spacing.s8) {
-            Button(action: onAttach) {
-                SelectIconView(.paperclip)
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    .foregroundStyle(.select.textSecondary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(SL10n.a11yAttach)
-            
-            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(.select.textSecondary), axis: .vertical)
-                .lineLimit(1...5)
-                .font(.select.body)
-                .foregroundStyle(.select.textPrimary)
-                .tint(.select.accent)
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s8)
-                .frame(minHeight: 40)
-                .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .padding(.vertical, Spacing.s2)
-            
-            if text.isEmpty {
-                SelectComposerButton(kind: .record, action: onRecord)
-            } else {
-                SelectComposerButton(kind: .send, action: onSend)
-            }
-        }
-        .padding(.horizontal, Spacing.s12)
-        .padding(.vertical, Spacing.s8)
-        .selectComposerBar()
-    }
-}
-
-/// The round button at the end of the composer.
+/// The round button inside the message field: records, sends or saves an edit.
 struct SelectComposerButton: View {
     enum Kind: CaseIterable {
-        /// A voice message (1:560).
+        /// A voice message.
         case record
-        /// A new message (1:5931).
+        /// A message, an answer or picked files.
         case send
-        /// An answer (1:5996).
-        case sendReply
-        /// Picked files (1:6495).
-        case sendFiles
-        /// An edited message (1:6074).
+        /// An edited message.
         case saveEdit
     }
     
+    @Environment(\.isEnabled) private var isEnabled
     let kind: Kind
     let action: () -> Void
     
@@ -82,10 +25,12 @@ struct SelectComposerButton: View {
         Button(action: action) {
             SelectIconView(icon, size: 20)
                 // The circle keeps its size, so the icon can't outgrow it.
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .foregroundStyle(kind == .send ? .select.textOnBadge : .select.textOnAccent)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(kind == .send ? Color.select.badgeAdmin : Color.select.accent, in: Circle())
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .foregroundStyle(.select.textOnAccent)
+                .frame(width: 38, height: 38)
+                .background(Color.select.accent.opacity(isEnabled ? 1 : 0.4), in: Circle())
+                // 44 pt to the touch.
+                .contentShape(Rectangle().inset(by: -Spacing.s3))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(kind == .record ? SL10n.a11yRecordVoice : SL10n.a11ySend)
@@ -95,36 +40,51 @@ struct SelectComposerButton: View {
         switch kind {
         case .record: .microphoneFill
         case .send: .arrowUpBold
-        case .sendReply: .paperPlaneTiltFill
-        case .sendFiles: .paperPlaneRightFill
         case .saveEdit: .checkBold
         }
     }
 }
 
-/// Instead of the composer: why the user can't write here (1:626, 1:770).
+/// Instead of the composer: why the user can't write here, with what can be done about it.
 struct SelectComposerNotice: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isAboveHomeIndicator = true
     
     /// Markdown: the emphasised part is semibold.
     let text: String
+    var actionTitle: String?
+    var action: () -> Void = { }
     
     var body: some View {
-        HStack(spacing: Spacing.s12) {
-            SelectIconView(.lockSimple, size: 20, relativeTo: .subheadline)
-                .foregroundStyle(.select.badgeAdmin)
-            Text(styledText)
-                .font(.select.bodySecondary)
-                .foregroundStyle(.select.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Spacing.s10))
+        layout {
+            HStack(spacing: Spacing.s10) {
+                SelectIconView(.lockSimple, size: 20, relativeTo: .subheadline)
+                    .foregroundStyle(.select.textSecondary)
+                Text(styledText)
+                    .font(.select.bodySecondary)
+                    .foregroundStyle(.select.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let actionTitle {
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(.select.bodySecondaryEmphasis)
+                        .foregroundStyle(.select.accent)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, Spacing.s16)
-        .padding(.vertical, Spacing.s12)
-        .background(.select.bgInput, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .padding(.horizontal, Spacing.s16)
-        .padding(.top, Spacing.s12)
-        .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s12)
+        .padding(.vertical, actionTitle == nil || isStacked ? Spacing.s14 : Spacing.s4)
+        .selectGlass(in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
+        .accessibilityElement(children: actionTitle == nil ? .combine : .contain)
+        .padding(.horizontal, Spacing.s12)
+        .padding(.top, Spacing.s8)
+        .padding(.bottom, isAboveHomeIndicator ? 0 : Spacing.s8)
         .selectComposerBar()
         .selectReadHomeIndicator($isAboveHomeIndicator)
     }
@@ -141,14 +101,15 @@ struct SelectComposerNotice: View {
 }
 
 extension View {
-    /// The bar at the bottom of a chat: the card's background down to the edge of the screen and a line on top.
-    func selectComposerBar() -> some View {
-        background(Color.select.bgCard.ignoresSafeArea(edges: .bottom))
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(.select.borderDivider)
-                    .frame(height: 1)
-            }
+    /// The place of the composer at the bottom of a chat: the messages fade out under its glass.
+    func selectComposerBar(background: Color = .select.bgTimeline) -> some View {
+        self.background {
+            LinearGradient(stops: [.init(color: background.opacity(0), location: 0), .init(color: background, location: 0.3)],
+                           startPoint: .top,
+                           endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
     }
 }
 
@@ -157,14 +118,15 @@ extension View {
 struct SelectComposer_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         VStack(spacing: Spacing.s16) {
-            SelectComposer(placeholder: "Сообщение", text: .constant(""))
-            SelectComposer(placeholder: "Сообщение", text: .constant("Давай в 21:00, центр"))
-            SelectComposer(placeholder: "Сообщение", text: .constant(""), disabledNotice: "Писать в этой группе могут только админы")
+            SelectComposerNotice(text: "Писать в этой группе могут только админы")
             SelectComposerNotice(text: "**Нельзя написать:** пользователь принимает сообщения только от участников общих групп")
-            HStack(spacing: Spacing.s8) {
+            SelectComposerNotice(text: "Вы заблокировали этого человека", actionTitle: "Разблокировать")
+            HStack(spacing: Spacing.s16) {
                 ForEach(SelectComposerButton.Kind.allCases, id: \.self) { kind in
                     SelectComposerButton(kind: kind) { }
                 }
+                SelectComposerButton(kind: .send) { }
+                    .disabled(true)
             }
         }
         .padding(.vertical, Spacing.s16)

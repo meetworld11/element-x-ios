@@ -33,7 +33,7 @@ struct SelectGalleryContent: View {
             
             if let caption {
                 SelectMessageBody(text: caption)
-                    .padding(.horizontal, isGrid ? Spacing.s8 : 0)
+                    .padding(.horizontal, isGrid ? Spacing.s14 : 0)
             }
         }
     }
@@ -54,20 +54,18 @@ struct SelectGalleryContent: View {
     
     /// One button for the album: upstream's, on every photo, is wider than a tile.
     private var hiddenGrid: some View {
-        // Not `bgInput`: in the dark theme it's the colour of the incoming bubble.
-        tiles { _, _ in Color.select.bgTimeline }
+        tiles { _, _ in Color.select.tintGrey }
             .accessibilityHidden(true)
             .overlay {
-                Button(SL10n.actionSelectShow) { isRevealed = true }
-                    .buttonStyle(.select(size: .capsule))
+                SelectShowMediaButton { isRevealed = true }
             }
     }
     
     private func tiles(@ViewBuilder _ tile: @escaping (_ index: Int, _ overflowCount: Int) -> some View) -> some View {
         let layout = SelectGalleryLayout(itemCount: item.content.items.count)
-        return VStack(spacing: Spacing.s4) {
+        return VStack(spacing: Spacing.s3) {
             ForEach(layout.rows, id: \.lowerBound) { row in
-                HStack(spacing: Spacing.s4) {
+                HStack(spacing: Spacing.s3) {
                     ForEach(0..<layout.columnCount, id: \.self) { column in
                         let index = row.lowerBound + column
                         // An incomplete row keeps the columns.
@@ -78,7 +76,7 @@ struct SelectGalleryContent: View {
                                     tile(index, layout.overflowCount)
                                 }
                             }
-                            .clipShape(RoundedRectangle(cornerRadius: Radius.inputCompact, style: .continuous))
+                            .clipped()
                     }
                 }
             }

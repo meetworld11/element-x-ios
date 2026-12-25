@@ -72,6 +72,20 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectChips() async throws {
+        for index in SelectChips_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectChips_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectCityChips() async throws {
+        for index in SelectCityChips_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectCityChips_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectCityPickerSheet() async throws {
         for index in SelectCityPickerSheet_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectCityPickerSheet_Previews._allPreviews }, step: index)
@@ -142,9 +156,23 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectFormField() async throws {
+        for index in SelectFormField_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectFormField_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectGroupCard() async throws {
         for index in SelectGroupCard_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectGroupCard_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectGroupHero() async throws {
+        for index in SelectGroupHero_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectGroupHero_Previews._allPreviews }, step: index)
         }
     }
 
@@ -558,6 +586,13 @@ extension SelectPreviewTests {
     func selectTimelineStart() async throws {
         for index in SelectTimelineStart_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectTimelineStart_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectTint() async throws {
+        for index in SelectTint_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectTint_Previews._allPreviews }, step: index)
         }
     }
 

@@ -18,13 +18,15 @@ extension ButtonStyle where Self == SelectButtonStyle {
     }
 }
 
-/// The Select button (Figma `Button`, 2011:42): pressed at 80 % opacity, grey while disabled.
+/// The Select button (Figma `Button`, 2011:42): a capsule, pressed at 80 % opacity, pale while disabled.
 struct SelectButtonStyle: ButtonStyle {
     enum Kind: CaseIterable {
         /// The main action of a screen.
         case primary
         /// A secondary action.
         case secondary
+        /// Declining, next to the main action.
+        case dangerSecondary
         /// An irreversible action: blocking, removing a member.
         case danger
         /// An action without a background.
@@ -104,7 +106,7 @@ struct SelectButtonBody<Label: View>: View {
     }
     
     private var shape: AnyShape {
-        size == .capsule ? AnyShape(Capsule(style: .circular)) : AnyShape(RoundedRectangle(cornerRadius: size == .compact ? Radius.buttonCompact : Radius.button, style: .continuous))
+        AnyShape(Capsule(style: .circular))
     }
     
     private var minHeight: CGFloat {
@@ -139,21 +141,21 @@ struct SelectButtonBody<Label: View>: View {
     
     private var foreground: Color {
         switch kind {
-        case _ where !isEnabled: .select.textSecondary
         case .primary, .danger: .select.textOnAccent
-        case .secondary: .select.textPrimary
-        case .text: .select.accent
-        case .dangerText: .select.danger
+        case _ where !isEnabled: .select.textSecondary
+        case .secondary, .text: .select.accent
+        case .dangerSecondary, .dangerText: .select.danger
         }
     }
     
     private var background: Color {
         switch kind {
         case _ where !hasBackground: .clear
+        case .primary: .select.accent.opacity(isEnabled ? 1 : 0.4)
+        case .danger: .select.danger.opacity(isEnabled ? 1 : 0.4)
         case _ where !isEnabled: .select.bgSecondary
-        case .primary: .select.accent
-        case .danger: .select.danger
-        default: .select.bgSecondary
+        case .dangerSecondary: .select.danger.opacity(0.1)
+        default: .select.accentSubtle
         }
     }
 }

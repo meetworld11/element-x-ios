@@ -23,13 +23,6 @@ struct SelectMentionSuggestions: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(SL10n.screenSelectGroupManagementMembers)
-                .font(.select.caption)
-                .foregroundStyle(.select.textSecondary)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, Spacing.s16)
-                .padding(.top, Spacing.s12)
-                .padding(.bottom, Spacing.s4)
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(items) { item in
@@ -41,23 +34,12 @@ struct SelectMentionSuggestions: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: min(rowsHeight, maxRowsHeight))
         }
-        .padding(.bottom, Spacing.s8)
+        .padding(.vertical, Spacing.s4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { background }
-    }
-    
-    /// A card with a line on top only: the composer draws the one below.
-    private var background: some View {
-        let shape = UnevenRoundedRectangle(cornerRadii: .init(topLeading: Radius.sheet, topTrailing: Radius.sheet), style: .continuous)
-        return ZStack {
-            shape.fill(.select.borderDivider)
-            shape.fill(.select.bgCard)
-                .offset(y: 1)
-        }
-        .clipped()
-        .selectShadow(SelectShadow.small)
-        // No shadow below: it would darken the composer's line.
-        .mask { Rectangle().padding([.top, .horizontal], -Spacing.s16) }
+        .selectGlass(in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(SL10n.screenSelectGroupManagementMembers)
     }
     
     private func row(_ item: SuggestionItem) -> some View {
