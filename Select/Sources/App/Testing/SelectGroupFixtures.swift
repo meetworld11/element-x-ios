@@ -8,7 +8,6 @@ import Foundation
 
 /// The groups of the Select UI scenarios: a Moscow catalogue with every status, and the Matrix side of joining,
 /// asking and leaving.
-@MainActor
 enum SelectGroupFixtures {
     static let openGroup = summary("open", name: "Москва — книжный клуб", kind: .open, status: .none, description: "Обсуждаем книги и встречаемся раз в месяц")
     static let closedGroup = summary("closed", name: "Ужины в центре", kind: .closed, status: .none, description: "Ужины и встречи в центре Москвы")

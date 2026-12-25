@@ -32,6 +32,15 @@ final class SelectManagementUITests: XCTestCase {
         open("Жалобы", in: app)
         XCTAssertTrue(app.staticTexts["Пример текста сообщения"].waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 3)
+        // Blocks only after a confirmation.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Заблокировать:")).firstMatch.tap()
+        let question = app.staticTexts["Заблокировать пользователя?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        let cancel = app.buttons["Отмена"]
+        // Tapped during the sheet's animation, it misses.
+        XCTAssertTrue(cancel.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
         back(app)
         
         open("Журнал действий", in: app)

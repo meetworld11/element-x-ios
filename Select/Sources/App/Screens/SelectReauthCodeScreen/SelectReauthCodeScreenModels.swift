@@ -48,7 +48,7 @@ struct SelectReauthCodeScreenViewState: BindableState {
     }
     
     var resendCountdownString: String {
-        String(format: "%d:%02d", resendCountdown / 60, resendCountdown % 60)
+        Duration.seconds(resendCountdown).formatted(.time(pattern: .minuteSecond))
     }
 }
 
@@ -58,6 +58,8 @@ struct SelectReauthCodeScreenViewStateBindings {
 }
 
 enum SelectReauthCodeScreenViewAction {
+    /// The screen is shown: sends the first code.
+    case appeared
     case codeChanged
     case resend
 }

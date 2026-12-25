@@ -10,13 +10,21 @@ import MatrixRustSDKMocks
 import Testing
 
 /// The upstream JWT login added for Select (`AuthenticationService.login(customLogin:homeserver:)`) and the flow hook.
-struct SelectAuthenticationTests {
+final class SelectAuthenticationTests {
     private var client: ClientSDKMock!
     private var userSessionManager: UserSessionManagerMock!
     private var service: AuthenticationService!
     
+    init() {
+        SelectHooks.reset()
+    }
+    
+    isolated deinit {
+        SelectHooks.reset()
+    }
+    
     @Test("A JWT login creates the session on the Select homeserver")
-    mutating func jwtLogin() async {
+    func jwtLogin() async {
         setupService()
         
         let result = await service.login(customLogin: "jwt", homeserver: "select.test")
@@ -27,7 +35,7 @@ struct SelectAuthenticationTests {
     }
     
     @Test("A locked user is reported as a locked account, other errors as a failed login")
-    mutating func jwtLoginErrors() async {
+    func jwtLoginErrors() async {
         setupService()
         client.customLoginWithJwtJwtInitialDeviceNameDeviceIdThrowableError = ClientError.MatrixApi(kind: .userLocked, code: "M_USER_LOCKED", msg: "Locked", details: nil)
         #expect(await loginError() == .accountLocked)
@@ -59,7 +67,7 @@ struct SelectAuthenticationTests {
     
     // MARK: - Helpers
     
-    private mutating func setupService() {
+    private func setupService() {
         client = ClientSDKMock(.init(serverName: "select.test", homeserverURL: "https://matrix.select.test", userID: "@alice:select.test"))
         userSessionManager = UserSessionManagerMock(.init())
         service = makeService(client: client, userSessionManager: userSessionManager)

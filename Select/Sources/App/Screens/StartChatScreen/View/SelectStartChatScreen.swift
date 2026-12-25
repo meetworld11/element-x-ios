@@ -34,12 +34,12 @@ struct SelectStartChatScreen: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top == 0 } action: { isInSheet = $0 }
         .navigationTitle(SL10n.actionSelectNewChat)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
         // There's no chat with the person yet: upstream asks to confirm an invite here, «Написать» just opens the chat.
         .onChange(of: context.selectedUserToInvite?.user) { _, user in
@@ -184,21 +184,21 @@ struct SelectStartChatScreen: View {
     
     private var contactsList: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
-            if model.onSelect.isEmpty, model.notOnSelect.isEmpty {
+            if model.contactsOnSelect.isEmpty, model.contactsNotOnSelect.isEmpty {
                 Text(SL10n.screenSelectNewChatNoContacts)
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
                     .padding(.top, Spacing.s24)
             }
-            if !model.onSelect.isEmpty {
+            if !model.contactsOnSelect.isEmpty {
                 sectionHeader(SL10n.screenSelectNewChatOnSelect)
-                ForEach(model.onSelect) { person in
+                ForEach(model.contactsOnSelect) { person in
                     contactRow(person)
                 }
             }
-            if !model.notOnSelect.isEmpty {
+            if !model.contactsNotOnSelect.isEmpty {
                 sectionHeader(SL10n.screenSelectNewChatNotOnSelect)
-                ForEach(model.notOnSelect) { contact in
+                ForEach(model.contactsNotOnSelect) { contact in
                     inviteRow(contact)
                 }
             }
@@ -217,18 +217,19 @@ struct SelectStartChatScreen: View {
         PersonRow(name: person.name,
                   subtitle: model.contactNicks[person.userID].map { "@\($0)" },
                   minHeight: 48,
-                  showsDivider: person.id != model.onSelect.last?.id) {
+                  showsDivider: person.id != model.contactsOnSelect.last?.id) {
             SelectRemoteImage(url: model.avatarURL(of: person), name: person.name, mediaProvider: context.mediaProvider, width: 44, height: 44)
         } action: { fillsWidth in
             Button(SL10n.actionSelectWrite) { write(to: person) }
                 .buttonStyle(.select(size: .compact, fillsWidth: fillsWidth, horizontalPadding: Spacing.s16))
+                .accessibilityLabel(SL10n.a11ySelectWrite(person.name))
                 .accessibilityIdentifier(SelectA11yIdentifiers.newChatWrite(person.userID))
         }
         .task { await model.loadDetails(of: person) }
     }
     
     private func inviteRow(_ contact: SelectDeviceContact) -> some View {
-        PersonRow(name: contact.name, showsDivider: contact.id != model.notOnSelect.last?.id) {
+        PersonRow(name: contact.name, showsDivider: contact.id != model.contactsNotOnSelect.last?.id) {
             SelectAvatar(name: contact.name, size: .list)
         } action: { _ in
             ShareLink(item: SL10n.screenSelectNewChatInviteText) {
@@ -240,6 +241,7 @@ struct SelectStartChatScreen: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(SL10n.a11ySelectInvite(contact.name))
         }
     }
     
@@ -276,19 +278,21 @@ struct SelectStartChatScreen: View {
     
     /// Figma 1:2802.
     private func foundRow(_ person: SelectStartChatPerson) -> some View {
-        PersonRow(name: person.name,
-                  nameFont: .select.bodyEmphasis,
-                  subtitle: person.canMessage ? SL10n.screenSelectNewChatOnSelect : SL10n.screenSelectNewChatRestricted,
-                  minHeight: 58) {
+        let name = model.name(of: person)
+        return PersonRow(name: name,
+                         nameFont: .select.bodyEmphasis,
+                         subtitle: person.canMessage ? SL10n.screenSelectNewChatOnSelect : SL10n.screenSelectNewChatRestricted,
+                         minHeight: 58) {
             SelectRemoteImage(url: model.avatarURL(of: person),
                               // The initials leave out the «@» of a nick.
-                              name: person.name.hasPrefix("@") ? String(person.name.dropFirst()) : person.name,
+                              name: name.hasPrefix("@") ? String(name.dropFirst()) : name,
                               mediaProvider: context.mediaProvider,
                               width: 56, height: 56, cornerRadius: Radius.avatar)
         } action: { fillsWidth in
             if person.canMessage {
                 Button(SL10n.actionSelectWrite) { write(to: person) }
                     .buttonStyle(.select(.secondary, size: .capsule, fillsWidth: fillsWidth))
+                    .accessibilityLabel(SL10n.a11ySelectWrite(name))
                     .accessibilityIdentifier(SelectA11yIdentifiers.newChatWrite(person.userID))
             }
         }
@@ -297,7 +301,7 @@ struct SelectStartChatScreen: View {
     private func write(to person: SelectStartChatPerson) {
         guard !isOpeningChat else { return }
         isOpeningChat = true
-        context.send(viewAction: .selectUser(UserProfile(userID: person.userID, displayName: person.name)))
+        context.send(viewAction: .selectUser(UserProfile(userID: person.userID, displayName: model.name(of: person))))
     }
 }
 
@@ -462,7 +466,7 @@ struct SelectStartChatScreen_Previews: PreviewProvider, TestablePreview {
         let model = SelectStartChatModel(apiClient: apiClient, contactsStore: contactsStore, defaultCountry: .russia)
         Task {
             await model.load()
-            for person in model.onSelect {
+            for person in model.contactsOnSelect {
                 await model.loadDetails(of: person)
             }
             // Without access the screen doesn't sync again when it appears in the snapshot window.

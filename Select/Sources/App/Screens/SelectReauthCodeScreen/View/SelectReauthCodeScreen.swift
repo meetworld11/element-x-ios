@@ -38,7 +38,9 @@ struct SelectReauthCodeScreen: View {
         } buttons: {
             EmptyView()
         }
+        .selectAnnouncesError(context.viewState.error?.message)
         .alert(item: $context.alertInfo)
+        .task { context.send(viewAction: .appeared) }
         .onAppear { isCodeFocused = true }
         .onChange(of: context.viewState.isVerifying) { _, isVerifying in
             if !isVerifying {
@@ -130,6 +132,8 @@ struct SelectReauthCodeScreen_Previews: PreviewProvider, TestablePreview {
         let viewModel = SelectReauthCodeScreenViewModel(purpose: purpose, apiClient: apiClient, userID: "@alice:select.test", tick: nil)
         viewModel.state.bindings.code = code
         viewModel.state.error = error
+        // The snapshots wait for the number, and it loads once the screen is shown.
+        viewModel.context.send(viewAction: .appeared)
         viewModel.state.resendCountdown = resendCountdown
         return viewModel
     }

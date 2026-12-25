@@ -44,10 +44,12 @@ extension View {
 }
 
 /// The sheet itself over a scrim, sliding in when it appears and out when `isPresented` becomes `false`.
+/// With Reduce Motion it fades instead.
 ///
 /// Shown by `selectSheet`; on its own it's the content of a transparent full screen cover.
 struct SelectSheetContainer<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     let isPresented: Bool
     var height = SelectSheetHeight.content
@@ -74,9 +76,10 @@ struct SelectSheetContainer<Content: View>: View {
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
             sheet
-                .visualEffect { [isShown, dragOffset] view, geometry in
-                    view.offset(y: isShown ? dragOffset : geometry.size.height + geometry.safeAreaInsets.bottom)
+                .visualEffect { [isShown, dragOffset, reduceMotion] view, geometry in
+                    view.offset(y: isShown || reduceMotion ? dragOffset : geometry.size.height + geometry.safeAreaInsets.bottom)
                 }
+                .opacity(isShown || !reduceMotion ? 1 : 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
@@ -192,7 +195,7 @@ private struct SelectSheetPresentation<Item: Identifiable, SheetContent: View>: 
     func body(content: Content) -> some View {
         content
             // Otherwise VoiceOver would reach the screen below through the transparent cover.
-            .accessibilityHidden(shownItem != nil)
+            .accessibilityHidden(true, isEnabled: shownItem != nil)
             .onChange(of: item?.id, initial: true) {
                 if let item {
                     setShownItem(item)

@@ -50,6 +50,25 @@ struct SelectRoomModelTests {
         #expect(model.groupSubtitle(hasBot: false) == "Москва · \(SL10n.screenSelectGroupMembers(12))")
     }
     
+    @Test("A group that loads after another user signed in isn't kept")
+    func loadGroupAfterTheSession() async {
+        startSession()
+        let page = SelectGroupPage(groups: [makeGroup()])
+        apiClient.groupsCityIDQueryCursorLimitClosure = { _, _, _, _ in
+            await MainActor.run { [runtime] in
+                runtime.endSession()
+                runtime.startSession(SelectSessionContext(userID: "@other:select.test", apiClient: SelectAPIClientMock(.existingUser)))
+            }
+            return .success(page)
+        }
+        
+        await SelectRoomModel(roomID: "!group", runtime: runtime).loadGroup(named: "Ужины в центре")
+        
+        #expect(apiClient.groupsCityIDQueryCursorLimitCallsCount == 1)
+        #expect(runtime.knownGroups.isEmpty)
+        #expect(!apiClient.citiesCalled)
+    }
+    
     @Test("Unblocking takes the person off the list at once, unless it fails")
     func unblock() async {
         let blockedUsers = BlockedUsersMock(userIDs: ["@anna:select.test"])

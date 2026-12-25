@@ -4,24 +4,71 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 import Foundation
 
-/// Who has read the user's own messages.
-enum SelectReadReceipts {
-    /// Everyone who has read the message. Matrix keeps a person's receipt only on the newest message they read, so the receipts
-    /// of the later messages count too, and so do the people who wrote those.
-    static func readers(of item: EventBasedTimelineItemProtocol, in items: [RoomTimelineItemViewState]) -> [ReadReceipt] {
-        guard let index = items.firstIndex(where: { $0.id == item.id.uniqueID }) else { return item.properties.orderedReadReceipts }
-        var userIDs: Set<String> = []
-        return items[index...].compactMap(\.type.message).flatMap { message in
-            message.properties.orderedReadReceipts + (message.isOutgoing ? [] : [ReadReceipt(userID: message.sender.id, formattedTimestamp: nil)])
+/// Who has read the user's own messages, counted for the whole timeline at once.
+struct SelectReadReceipts {
+    private var readers: [TimelineItemIdentifier.UniqueID: [ReadReceipt]] = [:]
+    private var lastOwnMessageID: TimelineItemIdentifier.UniqueID?
+    
+    init(in items: [RoomTimelineItemViewState]) {
+        // From the newest message to the oldest: whoever read a later message read this one too.
+        var laterReaders: [ReadReceipt] = []
+        for item in items.reversed() {
+            guard let message = item.type.message else { continue }
+            var userIDs: Set<String> = []
+            let messageReaders = message.properties.orderedReadReceipts + (message.isOutgoing ? [] : [ReadReceipt(userID: message.sender.id, formattedTimestamp: nil)])
+            if !messageReaders.isEmpty {
+                laterReaders = (messageReaders + laterReaders).filter { userIDs.insert($0.userID).inserted }
+            }
+            if message.isOutgoing {
+                readers[item.id] = laterReaders
+                lastOwnMessageID = lastOwnMessageID ?? item.id
+            }
         }
-        .filter { userIDs.insert($0.userID).inserted }
+    }
+    
+    /// Everyone who has read the user's own message. Matrix keeps a person's receipt only on the newest message they read, so
+    /// the receipts of the later messages count too, and so do the people who wrote those.
+    func readers(of item: EventBasedTimelineItemProtocol) -> [ReadReceipt] {
+        readers[item.id.uniqueID] ?? item.properties.orderedReadReceipts
     }
     
     /// «Прочитали» is only under the last of the user's own messages (Figma 1:6316).
-    static func isLastOwnMessage(_ item: EventBasedTimelineItemProtocol, in items: [RoomTimelineItemViewState]) -> Bool {
-        items.last { $0.type.message?.isOutgoing == true }?.id == item.id.uniqueID
+    func isLastOwnMessage(_ item: EventBasedTimelineItemProtocol) -> Bool {
+        lastOwnMessageID == item.id.uniqueID
+    }
+}
+
+/// Keeps the receipts of a timeline until it changes: every own message on the screen asks for them.
+final class SelectReadReceiptsCache {
+    /// By timeline, for as long as it's alive: the cells share nothing else.
+    private static let caches = NSMapTable<TimelineViewModel.Context, SelectReadReceiptsCache>.weakToStrongObjects()
+    
+    private var receipts: SelectReadReceipts?
+    private var cancellable: AnyCancellable?
+    
+    init(changes: some Publisher<Void, Never>) {
+        cancellable = changes.sink { [weak self] in self?.receipts = nil }
+    }
+    
+    static func receipts(in context: TimelineViewModel.Context) -> SelectReadReceipts {
+        let cache = caches.object(forKey: context) ?? {
+            let cache = SelectReadReceiptsCache(changes: context.$viewState.map { _ in })
+            caches.setObject(cache, forKey: context)
+            return cache
+        }()
+        return cache.receipts(in: context.viewState.timelineState.itemViewStates)
+    }
+    
+    func receipts(in items: @autoclosure () -> [RoomTimelineItemViewState]) -> SelectReadReceipts {
+        if let receipts {
+            return receipts
+        }
+        let receipts = SelectReadReceipts(in: items())
+        self.receipts = receipts
+        return receipts
     }
 }
 

@@ -6,9 +6,10 @@
 
 import SwiftUI
 
-/// A field for a few lines of text, e.g. a complaint's comment (Figma «Жалоба» 1:907, «Отклонить заявку» 1:4331).
+/// A field for a few lines of text, e.g. a complaint's comment (Figma «Жалоба» 1:907, «Отклонить запрос» 1:4331).
 struct SelectTextArea: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var isFocused: Bool
     
     let placeholder: String
     @Binding var text: String
@@ -37,11 +38,14 @@ struct SelectTextArea: View {
                 .foregroundStyle(.select.textPrimary)
                 .tint(.select.accent)
                 .lineLimit(visibleLines)
+                .focused($isFocused)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, isCompact ? Spacing.s12 : Spacing.s16)
         .padding(.vertical, isCompact ? Spacing.s8 : Spacing.s12)
         .background(.select.bgInput, in: RoundedRectangle(cornerRadius: isCompact ? Radius.inputCompact : Radius.input, style: .continuous))
+        // The field is smaller than its background.
+        .onTapGesture { isFocused = true }
         .selectKeepsKeyboard()
     }
 }

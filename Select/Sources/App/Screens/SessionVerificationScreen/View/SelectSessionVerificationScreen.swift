@@ -64,7 +64,7 @@ struct SelectSessionVerificationScreen: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s12), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: Spacing.s12) {
             // By position: the same emoji can come twice.
             ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in
-                let name = emoji.localizedDescription.capitalized
+                let name = emoji.localizedDescription
                 VStack(spacing: Spacing.s2) {
                     Text(emoji.symbol)
                         .font(.select.titleLarge)

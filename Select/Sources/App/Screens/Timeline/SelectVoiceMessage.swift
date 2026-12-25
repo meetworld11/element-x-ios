@@ -14,6 +14,11 @@ enum SelectVoiceMessage {
         return SL10n.screenSelectTimelineVoiceProgress(format(duration * progress), format(duration))
     }
     
+    /// Where a VoiceOver swipe up or down moves the playback: a tenth of the message, as in the system sliders.
+    static func progress(after progress: Double, isForward: Bool) -> Double {
+        min(max(progress + (isForward ? 0.1 : -0.1), 0), 1)
+    }
+    
     /// The heights of the waveform's bars from 0 to 1, where 1 is the loudest moment of this message.
     static func levels(of samples: [UInt16], count: Int) -> [Double] {
         guard count > 0 else { return [] }

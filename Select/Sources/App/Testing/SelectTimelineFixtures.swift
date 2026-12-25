@@ -12,7 +12,6 @@ import MatrixRustSDKMocks
 /// Rooms with a fixed timeline for the Select UI scenarios: the SDK timeline mock delivers the items once.
 enum SelectTimelineFixtures {
     /// A direct chat with Анна: her message and the user's own, sent a minute ago (still editable).
-    @MainActor
     static func directChat(id: String, ownUserID: String, name: String = "Анна Смирнова") -> JoinedRoomProxyMock {
         let anna = RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: name, membership: .join))
         let me = RoomMemberProxyMock(with: .init(userID: ownUserID, displayName: "Алиса", membership: .join))
@@ -27,7 +26,6 @@ enum SelectTimelineFixtures {
     }
     
     /// A group where Ольга is the admin (power level 100) and Мария a member, each with a message.
-    @MainActor
     static func group(id: String, ownUserID: String, ownPowerLevel: Int = 0) -> JoinedRoomProxyMock {
         let olga = RoomMemberProxyMock(with: .init(userID: olgaID, displayName: "Ольга Соколова", membership: .join, powerLevel: .init(value: 100)))
         let maria = RoomMemberProxyMock(with: .init(userID: "@maria:select.test", displayName: "Мария", membership: .join))
@@ -46,7 +44,6 @@ enum SelectTimelineFixtures {
     static let olgaID = "@olga:select.test"
     
     /// An invite to a direct chat from Анна, a stranger.
-    @MainActor
     static func directChatInvite(id: String) -> InvitedRoomProxyMock {
         let anna = RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: "Анна Смирнова", membership: .join))
         let room = InvitedRoomProxyMock(.init(id: id, name: "Анна Смирнова", members: [anna], inviter: anna))

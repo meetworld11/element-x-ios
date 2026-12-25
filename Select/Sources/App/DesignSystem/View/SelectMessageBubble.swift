@@ -25,6 +25,8 @@ struct SelectMessageBubble<Content: View>: View {
     /// Photos and videos: they come closer to the edges (Figma 1:6555).
     var isMedia = false
     var timePlacement = SelectMessageTimePlacement.below
+    /// When the content already tells the time and the status to VoiceOver.
+    var isTimeAccessibilityHidden = false
     @ViewBuilder let content: Content
     
     var body: some View {
@@ -35,13 +37,18 @@ struct SelectMessageBubble<Content: View>: View {
             content
                 .font(.select.body)
                 .foregroundStyle(.select.textPrimary)
+                // The links.
+                .tint(direction == .outgoing ? Color.select.bubbleOwnAccent : Color.select.accent)
             if placement != .over {
                 // Takes the place of the visible one below, so a short message is at least as wide.
                 meta
                     .hidden()
             }
         }
-        .overlay(alignment: .bottomTrailing) { meta }
+        .overlay(alignment: .bottomTrailing) {
+            meta
+                .accessibilityHidden(true, isEnabled: isTimeAccessibilityHidden)
+        }
         .padding(.horizontal, isMedia ? Spacing.s6 : Spacing.s14)
         .padding(.top, isMedia ? Spacing.s6 : Spacing.s10)
         .padding(.bottom, Spacing.s10)
@@ -66,29 +73,34 @@ struct SelectMessageBubble<Content: View>: View {
     
     private var metaColor: Color {
         if status == .failed {
-            .select.danger
+            direction == .outgoing ? .select.bubbleOwnDanger : .select.danger
         } else {
             direction == .outgoing ? .select.bubbleOwnSecondary : .select.textSecondary
         }
     }
     
+    /// The time, with the mark of an edited message.
+    static func timeText(_ time: String, isEdited: Bool) -> String {
+        isEdited ? SL10n.commonEditedTime(time) : time
+    }
+    
     private var meta: some View {
         HStack(spacing: Spacing.s8) {
-            Text(isEdited ? SL10n.commonEditedTime(time) : time)
+            Text(Self.timeText(time, isEdited: isEdited))
                 .font(.select.time)
                 .foregroundStyle(metaColor)
             
             switch status {
             case .sending:
-                SelectIconView(.clock, size: 16, relativeTo: .caption, accessibilityLabel: SL10n.a11ySelectSending)
+                SelectIconView(.clock, size: 16, relativeTo: .caption, accessibilityLabel: SelectMessageStatus.sending.accessibilityLabel)
                     .foregroundStyle(metaColor)
             case .read:
-                SelectIconView(.checksBold, size: 16, relativeTo: .caption, accessibilityLabel: SL10n.a11yRead)
+                SelectIconView(.checksBold, size: 16, relativeTo: .caption, accessibilityLabel: SelectMessageStatus.read.accessibilityLabel)
                     .foregroundStyle(.select.accent)
             case .failed:
                 // «Не отправлено» under the bubble says it.
                 SelectIconView(.warningCircleFill, size: 16, relativeTo: .caption)
-                    .foregroundStyle(.select.danger)
+                    .foregroundStyle(metaColor)
             case nil:
                 EmptyView()
             }
@@ -111,6 +123,15 @@ enum SelectMessageStatus {
     case sending
     case read
     case failed
+    
+    /// `nil` for a failed one: «Не отправлено» under the message says it.
+    var accessibilityLabel: String? {
+        switch self {
+        case .sending: SL10n.a11ySelectSending
+        case .read: SL10n.a11yRead
+        case .failed: nil
+        }
+    }
 }
 
 extension SelectMessageBubble where Content == Text {

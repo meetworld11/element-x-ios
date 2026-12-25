@@ -32,7 +32,8 @@ nonisolated protocol SelectServiceDiscoveryProtocol: Sendable {
 final nonisolated class SelectServiceDiscovery: SelectServiceDiscoveryProtocol {
     private let serverName: String
     private let transport: SelectHTTPTransportProtocol
-    private let cachedBaseURL = Mutex<URL?>(nil)
+    /// The request in flight or the one that succeeded, shared by every caller.
+    private let lookup = Mutex<Task<Result<URL, SelectAPIError>, Never>?>(nil)
     
     init(serverName: String, transport: SelectHTTPTransportProtocol = URLSession.shared) {
         self.serverName = serverName
@@ -40,10 +41,27 @@ final nonisolated class SelectServiceDiscovery: SelectServiceDiscoveryProtocol {
     }
     
     func backendBaseURL() async -> Result<URL, SelectAPIError> {
-        if let url = cachedBaseURL.withLock({ $0 }) {
-            return .success(url)
+        let task = lookup.withLock { lookup in
+            if let lookup {
+                return lookup
+            }
+            let task = Task { await requestBaseURL() }
+            lookup = task
+            return task
         }
-        
+        let result = await task.value
+        if case .failure = result {
+            // The next call asks again, unless another caller already does.
+            lookup.withLock { lookup in
+                if lookup == task {
+                    lookup = nil
+                }
+            }
+        }
+        return result
+    }
+    
+    private func requestBaseURL() async -> Result<URL, SelectAPIError> {
         guard let wellKnownURL = URL(string: "https://\(serverName)/.well-known/matrix/client", encodingInvalidCharacters: false) else {
             MXLog.error("Invalid Select server name")
             return .failure(.serverUnavailable)
@@ -60,7 +78,6 @@ final nonisolated class SelectServiceDiscovery: SelectServiceDiscoveryProtocol {
                 MXLog.error("Select .well-known has an invalid backend URL")
                 return .failure(.serverUnavailable)
             }
-            cachedBaseURL.withLock { $0 = url }
             return .success(url)
         } catch {
             MXLog.error("Select .well-known failed: \(error)")

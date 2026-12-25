@@ -17,7 +17,7 @@ struct SelectGroupMembersScreen: View {
     var body: some View {
         SelectNestedScreen(title: SL10n.screenSelectGroupManagementMembers) {
             SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearch, text: $query)
-            SelectCardRows(data: model.members.filter(matching: query), id: \.id) { member in
+            SelectCardRows(data: model.members.filter(matching: query), id: \.id, isLazy: true) { member in
                 Button { onOpen(member) } label: {
                     SelectGroupMemberRow(member: member, subtitle: member.roleTitle, mediaProvider: mediaProvider) {
                         SelectGroupMemberChevron()

@@ -46,20 +46,33 @@ struct SelectDivider: View {
 struct SelectCardRows<Data: RandomAccessCollection, ID: Hashable, Row: View>: View {
     let data: Data
     let id: KeyPath<Data.Element, ID>
+    /// Makes the rows as they scroll into view, for lists that may be long. The height is then an estimate, so not in a sheet sized by its content.
+    var isLazy = false
     @ViewBuilder let row: (Data.Element) -> Row
     
     var body: some View {
         // An empty card would be a line of two borders.
         if !data.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(data, id: id) { element in
-                    if element[keyPath: id] != data.first?[keyPath: id] {
-                        SelectDivider()
-                    }
-                    row(element)
+            Group {
+                if isLazy {
+                    LazyVStack(spacing: 0) { rows }
+                } else {
+                    VStack(spacing: 0) { rows }
                 }
             }
             .selectCard()
+        }
+    }
+    
+    private var rows: some View {
+        ForEach(data, id: id) { element in
+            // One view for each element: a lazy stack doesn't go through all the data to count them.
+            VStack(spacing: 0) {
+                if element[keyPath: id] != data.first?[keyPath: id] {
+                    SelectDivider()
+                }
+                row(element)
+            }
         }
     }
 }

@@ -83,9 +83,13 @@ private struct CenteredInScreenModifier: ViewModifier {
                 .frame(maxWidth: .infinity)
                 .padding(.top, Spacing.s16)
         } else {
-            content
-                .frame(maxWidth: .infinity)
-                .containerRelativeFrame(.vertical) { height, _ in height * heightShare }
+            // The share is the least height: with less room, e.g. above the keyboard, the state keeps its own and scrolls.
+            ZStack {
+                Color.clear
+                    .containerRelativeFrame(.vertical) { height, _ in height * heightShare }
+                content
+                    .frame(maxWidth: .infinity)
+            }
         }
     }
 }

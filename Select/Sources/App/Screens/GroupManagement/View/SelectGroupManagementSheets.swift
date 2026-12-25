@@ -28,7 +28,7 @@ struct SelectDeclineRequestSheet: View {
             SelectButtonRow {
                 Button(SL10n.actionSelectCancel, action: onCancel)
                     .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
-                Button(SL10n.actionSelectDecline) { onDecline(SelectDeclineReason.text(reason, comment: comment)) }
+                Button(SL10n.actionSelectDecline) { onDecline(SelectModerationReason.encode(reason?.code, comment: comment)) }
                     .buttonStyle(.select(.danger, size: .compact, fillsWidth: true))
             }
         }
@@ -65,10 +65,13 @@ struct SelectAssignModeratorSheet: View {
     var body: some View {
         SelectBottomSheet(title: SL10n.screenSelectGroupManagementAssignTitle, horizontalPadding: Spacing.s16) {
             SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearch, text: $query)
-            SelectCardRows(data: candidates.filter(matching: query), id: \.id) { member in
+            let members = candidates.filter(matching: query)
+            // This many fill the screen, whatever height a lazy stack estimates.
+            SelectCardRows(data: members, id: \.id, isLazy: members.count > 20) { member in
                 SelectGroupMemberRow(member: member, subtitle: SL10n.commonRoleMember, mediaProvider: mediaProvider) {
                     Button(SL10n.actionSelectAssign) { onAssign(member) }
                         .buttonStyle(.select(size: .compact, fillsWidth: true))
+                        .accessibilityLabel(SL10n.a11ySelectAssign(member.name))
                 }
             }
         }

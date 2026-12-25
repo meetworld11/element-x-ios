@@ -17,7 +17,12 @@ struct SelectUserDetailsEditScreen: View {
     @State private var isPickingCity = false
     @State private var isConfirmingLeave = false
     @State private var isAboveHomeIndicator = true
-    @FocusState private var isEditingText: Bool
+    @FocusState private var focusedField: Field?
+    
+    private enum Field {
+        case name
+        case nick
+    }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -44,7 +49,7 @@ struct SelectUserDetailsEditScreen: View {
             }
         }
         .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .selectPlainNavigationBar()
         .navigationBarBackButtonHidden(hasChanges)
         .selectNavigationTitle(SL10n.screenSelectProfileEditTitle)
@@ -55,10 +60,10 @@ struct SelectUserDetailsEditScreen: View {
         }
         .selectSheet(isPresented: $isPickingCity) { cityPicker }
         .alert(item: $context.alertInfo)
-        .alert(SL10n.commonSelectErrorTitle, isPresented: hasFailed) {
+        .alert(SL10n.commonSelectErrorTitle, isPresented: hasFailed, presenting: model.saveFailure) { _ in
             Button(SL10n.actionSelectDone) { }
-        } message: {
-            Text(model.saveFailure?.message ?? "")
+        } message: { failure in
+            Text(failure.message)
         }
         .alert(SL10n.screenSelectProfileUnsavedTitle, isPresented: $isConfirmingLeave) {
             Button(SL10n.actionSelectSave, action: save)
@@ -149,10 +154,12 @@ struct SelectUserDetailsEditScreen: View {
                 ProfileEditRow(title: SL10n.screenSelectProfileName) {
                     TextField(SL10n.screenSelectProfileName, text: $context.name, prompt: prompt(SL10n.screenSelectProfileName))
                         .textContentType(.name)
-                        .focused($isEditingText)
+                        .focused($focusedField, equals: .name)
                         .disabled(!context.viewState.canEditDisplayName)
                         .accessibilityIdentifier(SelectA11yIdentifiers.profileName)
                 }
+                .onTapGesture { focusedField = .name }
+                .selectKeepsKeyboard()
                 if let profile = model.profile {
                     SelectDivider()
                     nickRow
@@ -192,9 +199,12 @@ struct SelectUserDetailsEditScreen: View {
             TextField(SL10n.screenSelectProfileNick, text: $model.nickText, prompt: prompt("@nick"))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .focused($isEditingText)
+                .focused($focusedField, equals: .nick)
                 .accessibilityIdentifier(SelectA11yIdentifiers.profileNick)
         }
+        .onTapGesture { focusedField = .nick }
+        .selectKeepsKeyboard()
+        .selectAnnouncesError(model.nickError?.message)
         if let error = model.nickError {
             SelectDivider()
             Text(error.message)
@@ -208,7 +218,7 @@ struct SelectUserDetailsEditScreen: View {
     
     private var cityRow: some View {
         Button {
-            isEditingText = false
+            focusedField = nil
             isPickingCity = true
         } label: {
             ProfileEditRow(title: SL10n.screenSelectProfileCity) {
@@ -235,6 +245,21 @@ struct SelectUserDetailsEditScreen: View {
             }
             .selectCard()
         }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                isPickingCity = false
+            } label: {
+                SelectIconView(.x, size: 22)
+                    .foregroundStyle(.select.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(SL10n.actionSelectClose)
+            .padding(.trailing, Spacing.s8)
+            // On the line of the title, below the handle.
+            .padding(.top, Spacing.s20)
+        }
     }
     
     private func prompt(_ text: String) -> Text {
@@ -250,7 +275,7 @@ struct SelectUserDetailsEditScreen: View {
     }
     
     private func save() {
-        isEditingText = false
+        focusedField = nil
         Task { await model.save(context) }
     }
 }

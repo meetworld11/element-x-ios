@@ -51,6 +51,41 @@ struct SelectGroupsTests {
         #expect(rooms.joinedByApp.isEmpty)
     }
     
+    @Test("The app joins the new group itself when the server doesn't")
+    func createWithoutServerJoin() async {
+        let rooms = GroupRoomsMock(joinedRoomIDs: [])
+        let model = SelectCreateGroupModel(apiClient: SelectAPIClientMock(.existingUser), groupRooms: rooms, joinCheckInterval: .zero)
+        model.name = "Ужины"
+        model.cityID = "moscow"
+        #expect(rooms.joinedByApp.isEmpty)
+        
+        let roomID = await model.create()
+        
+        #expect(roomID == "!Abc123DefGhi456:select.test")
+        #expect(rooms.joinedByApp == ["!Abc123DefGhi456:select.test"])
+        #expect(model.state == .editing)
+    }
+    
+    @Test("The group gets what the form said when it was sent, even if the name is erased while the cover uploads")
+    func createWhileEditing() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let rooms = GroupRoomsMock(joinedRoomIDs: ["!Abc123DefGhi456:select.test"])
+        let model = SelectCreateGroupModel(apiClient: apiClient, groupRooms: rooms)
+        model.name = "Ужины"
+        model.cityID = "moscow"
+        model.coverData = Data([1])
+        rooms.uploadedCoverURL = .mockMXCAvatar
+        rooms.onUploadCover = { model.name = "" }
+        
+        let roomID = await model.create()
+        
+        #expect(model.name.isEmpty)
+        #expect(roomID != nil)
+        #expect(apiClient.createGroupReceivedRequest?.name == "Ужины")
+        #expect(apiClient.createGroupReceivedRequest?.cover == .mockMXCAvatar)
+        #expect(model.state == .editing)
+    }
+    
     @Test("No name or no city, no group")
     func createIncomplete() {
         let model = SelectCreateGroupModel(apiClient: SelectAPIClientMock(.existingUser), groupRooms: nil)
@@ -65,18 +100,21 @@ struct SelectGroupsTests {
     
     @Test("A rejected user can't ask or join before rejoinAllowedAt, and sees when they can")
     func rejoinCooldown() async {
-        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: SelectAPIClientMock(.rejoinCooldown), now: { Self.now })
-        #expect(!model.isBlocked)
+        // The contract example allows asking again at 2026-12-15T10:00:00Z.
+        let allowedAt = Date(timeIntervalSince1970: 1_797_328_800)
+        var now = allowedAt.addingTimeInterval(-1)
+        let model = SelectGroupPreviewModel(summary: .knownGroup, apiClient: SelectAPIClientMock(.rejoinCooldown)) { now }
+        #expect(!model.isWaitingToRejoin)
         
         await model.load()
         
-        // The contract example allows asking again at 2026-12-15T10:00:00Z, after `now`.
         #expect(model.myStatus == .rejected)
-        #expect(model.isBlocked == (Date(timeIntervalSince1970: 1_797_328_800) > Self.now))
-        let later = SelectGroupPreviewModel(summary: .knownGroup, apiClient: SelectAPIClientMock(.rejoinCooldown), now: { .distantFuture })
-        await later.load()
-        #expect(!later.isBlocked)
-        #expect(later.rejoinText == nil)
+        #expect(model.isWaitingToRejoin)
+        #expect(model.rejoinText != nil)
+        
+        now = allowedAt
+        #expect(!model.isWaitingToRejoin)
+        #expect(model.rejoinText == nil)
     }
     
     @Test("A blocked group shows the time asking is possible again")
@@ -88,7 +126,7 @@ struct SelectGroupsTests {
         
         await model.load()
         
-        #expect(model.isBlocked)
+        #expect(model.isWaitingToRejoin)
         #expect(try #require(model.rejoinText).hasPrefix("Отклонён · повторно после "))
         #expect(model.reason == "Заполните профиль")
     }
@@ -132,7 +170,7 @@ struct SelectGroupsTests {
         
         #expect(apiClient.groupIdCallsCount == 2)
         #expect(model.myStatus == .rejected)
-        #expect(model.isBlocked)
+        #expect(model.isWaitingToRejoin)
     }
     
     @Test("A waiting request is asked about until the refusal, which shows although upstream stays at .knocked")
@@ -184,7 +222,7 @@ struct SelectGroupsTests {
         #expect(model.memberCount == 48)
         #expect(model.description == nil)
         #expect(model.reason == nil)
-        #expect(!model.isBlocked)
+        #expect(!model.isWaitingToRejoin)
     }
     
     @Test("The group shows its admin's nick once their profile loads, and without it when it can't")
@@ -316,9 +354,9 @@ struct SelectGroupsTests {
         let notLast = SelectGroupSummary(groupID: "not-last", roomID: "!not-last", kind: .open, name: "Не последняя", cityID: "moscow", memberCount: 1, myStatus: .none)
         apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: [first, SelectGroupSummary(groupID: "other", roomID: "!other", kind: .open, name: "Другая", cityID: "moscow", memberCount: 1, myStatus: .none)]))
         
-        await model.loadMore(after: notLast, cityID: nil)
+        await model.loadMore(after: notLast)
         #expect(model.groups.count == 1, "Only the last group loads more")
-        await model.loadMore(after: first, cityID: nil)
+        await model.loadMore(after: first)
         #expect(model.groups.map(\.groupID) == [first.groupID, "other"])
         
         apiClient.groupsCityIDQueryCursorLimitReturnValue = .failure(.network)
@@ -326,10 +364,48 @@ struct SelectGroupsTests {
         #expect(model.state == .failed)
     }
     
+    @Test("A page of the old search that comes after the new list isn't added to it")
+    func catalogueStalePage() async {
+        func group(_ id: String) -> SelectGroupSummary {
+            SelectGroupSummary(groupID: id, roomID: "!\(id)", kind: .open, name: id, cityID: "moscow", memberCount: 1, myStatus: .none)
+        }
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectGroupsCatalogModel(apiClient: apiClient)
+        apiClient.groupsCityIDQueryCursorLimitClosure = { [model] _, query, cursor, _ in
+            if cursor == nil {
+                return .success(SelectGroupPage(groups: [group(query ?? "all")], nextCursor: "next"))
+            }
+            // The user searches while the page is on its way.
+            model.query = "йога"
+            await model.reload(cityID: "dubai")
+            return .success(SelectGroupPage(groups: [group("old page")]))
+        }
+        await model.reload(cityID: "moscow")
+        #expect(model.groups.map(\.groupID) == ["all"])
+        
+        await model.loadMore(after: group("all"))
+        
+        #expect(model.groups.map(\.groupID) == ["йога"])
+    }
+    
+    @Test("The next page is asked for with the search of the list, not with the one being typed")
+    func catalogueNextPageQuery() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.groupsCityIDQueryCursorLimitReturnValue = .success(SelectGroupPage(groups: [.knownGroup], nextCursor: "next"))
+        let model = SelectGroupsCatalogModel(apiClient: apiClient)
+        await model.reload(cityID: "moscow")
+        model.query = "йога"
+        
+        await model.loadMore(after: .knownGroup)
+        
+        #expect(apiClient.groupsCityIDQueryCursorLimitReceivedArguments?.cursor == "next")
+        #expect(apiClient.groupsCityIDQueryCursorLimitReceivedArguments?.cityID == "moscow")
+        #expect(apiClient.groupsCityIDQueryCursorLimitReceivedArguments?.query == nil)
+    }
+    
     @Test("Cities come by letter and the search, the chosen one is remembered for the user")
-    func cities() async {
-        let defaults = UserDefaults(suiteName: "SelectGroupsTests.cities") ?? .standard
-        defaults.removePersistentDomain(forName: "SelectGroupsTests.cities")
+    func cities() async throws {
+        let defaults = try makeUserDefaults()
         let model = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults)
         #expect(model.selectedCityName == "Все города")
         
@@ -346,9 +422,8 @@ struct SelectGroupsTests {
     }
     
     @Test("The city chosen in one list reaches the other when it loads; a city the backend doesn't have filters nothing")
-    func sharedCity() async {
-        let defaults = UserDefaults(suiteName: "SelectGroupsTests.cities") ?? .standard
-        defaults.removePersistentDomain(forName: "SelectGroupsTests.cities")
+    func sharedCity() async throws {
+        let defaults = try makeUserDefaults()
         let chats = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults)
         let groups = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", userDefaults: defaults)
         
@@ -383,6 +458,31 @@ struct SelectGroupsTests {
         #expect(!model.isFilterCityEmpty)
     }
     
+    @Test("«Ё» comes after «Е», not before «А»; the search keeps the sections")
+    func cityLetters() {
+        let cities = ["Ёлкино", "Анапа", "Ереван", "Абу-Даби", "Жуковский"].map { SelectCity(id: $0, name: $0, groupCount: 1) }
+        let model = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", persistsSelection: false, cities: cities)
+        
+        #expect(model.sections(matching: "").map(\.letter) == ["А", "Е", "Ё", "Ж"])
+        #expect(model.sections(matching: "").first?.cities.map(\.name) == ["Абу-Даби", "Анапа"])
+        #expect(model.sections(matching: " ан ").map(\.letter) == ["А", "Е"])
+    }
+    
+    @Test("A load cancelled with its screen isn't a failure")
+    func citiesCancellation() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.citiesReturnValue = .failure(.network)
+        let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false)
+        
+        let cancelled = Task { await model.load() }
+        cancelled.cancel()
+        await cancelled.value
+        #expect(!model.hasFailed)
+        
+        await model.load()
+        #expect(model.hasFailed)
+    }
+    
     @Test("A city is empty by the number of its groups, whatever chats the user has")
     func emptyCity() {
         let model = SelectCitiesModel(apiClient: SelectAPIClientMock(.existingUser), userID: "@alice:select.test", persistsSelection: false,
@@ -401,11 +501,11 @@ struct SelectGroupsTests {
         let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false)
         await model.load()
         
-        await model.moveMyCities(from: [1], to: 0)
+        await model.moveMyCities(from: [1], to: 0).value
         #expect(model.myCityIDs == ["dubai", "moscow"])
         
         apiClient.setMyCitiesClosure = { _ in .failure(.network) }
-        await model.moveMyCities(from: [1], to: 0)
+        await model.moveMyCities(from: [1], to: 0).value
         #expect(model.myCityIDs == ["dubai", "moscow"])
         
         apiClient.citiesReturnValue = .failure(.network)
@@ -439,11 +539,76 @@ struct SelectGroupsTests {
         await model.load()
         #expect(model.myCityIDs == ["moscow", "dubai"])
         
-        await model.toggleMine("dubai")
+        await model.toggleMine("dubai").value
         #expect(model.myCityIDs == ["moscow"])
-        await model.toggleMine("tbilisi")
+        await model.toggleMine("tbilisi").value
         #expect(model.myCityIDs == ["moscow", "tbilisi"])
         #expect(apiClient.setMyCitiesReceivedCityIDs == ["moscow", "tbilisi"])
+    }
+    
+    @Test("Of the stars tapped during a save only the last list is sent after it, and the first answer doesn't replace it")
+    func myCitiesQuickTaps() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false)
+        await model.load()
+        var shownDuringSaves: [[String]] = []
+        apiClient.setMyCitiesClosure = { [model] cityIDs in
+            if cityIDs == ["moscow"] {
+                model.toggleMine("tbilisi")
+                model.toggleMine("london")
+            }
+            shownDuringSaves.append(model.myCityIDs)
+            return .success(cityIDs)
+        }
+        
+        await model.toggleMine("dubai").value
+        
+        #expect(shownDuringSaves == [["moscow", "tbilisi", "london"], ["moscow", "tbilisi", "london"]])
+        #expect(apiClient.setMyCitiesReceivedInvocations == [["moscow"], ["moscow", "tbilisi", "london"]])
+        #expect(model.myCityIDs == ["moscow", "tbilisi", "london"])
+    }
+    
+    @Test("When the last of the quick changes is refused, the list the server confirmed comes back")
+    func myCitiesQuickTapsFailure() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false)
+        await model.load()
+        apiClient.setMyCitiesClosure = { [model] cityIDs in
+            guard cityIDs == ["moscow"] else { return .failure(.network) }
+            model.toggleMine("tbilisi")
+            return .success(cityIDs)
+        }
+        
+        await model.toggleMine("dubai").value
+        
+        #expect(apiClient.setMyCitiesReceivedInvocations == [["moscow"], ["moscow", "tbilisi"]])
+        #expect(model.myCityIDs == ["moscow"])
+    }
+    
+    @Test("A load that started before a change doesn't bring the old cities back")
+    func myCitiesLateLoad() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.setMyCitiesClosure = { .success($0) }
+        let model = SelectCitiesModel(apiClient: apiClient, userID: "@alice:select.test", persistsSelection: false)
+        await model.load()
+        apiClient.myCitiesClosure = { [model] in
+            await model.toggleMine("dubai").value
+            return .success(["moscow", "dubai"])
+        }
+        
+        await model.load()
+        
+        #expect(model.myCityIDs == ["moscow"])
+    }
+    
+    // MARK: - Helpers
+    
+    /// An empty domain of its own for the test.
+    private func makeUserDefaults() throws -> UserDefaults {
+        let suiteName = "SelectGroupsTests.cities"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        return defaults
     }
 }
 
@@ -491,6 +656,9 @@ final class GroupRoomsMock: SelectGroupRoomsProtocol {
     /// The rooms of `room(_:)`, by ID.
     var rooms: [String: JoinedRoomProxyProtocol] = [:]
     private(set) var joinedByApp: [String] = []
+    var uploadedCoverURL: URL?
+    /// Runs while a cover uploads.
+    var onUploadCover: () -> Void = { }
     
     init(joinedRoomIDs: Set<String>) {
         self.joinedRoomIDs = joinedRoomIDs
@@ -506,7 +674,8 @@ final class GroupRoomsMock: SelectGroupRoomsProtocol {
     }
     
     func uploadCover(_ imageData: Data) async -> URL? {
-        nil
+        onUploadCover()
+        return uploadedCoverURL
     }
     
     func room(_ roomID: String) async -> JoinedRoomProxyProtocol? {

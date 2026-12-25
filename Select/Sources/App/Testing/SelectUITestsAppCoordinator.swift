@@ -150,6 +150,10 @@ final class SelectUITestsAppCoordinator: AppCoordinatorProtocol, SecureWindowMan
                 let group = SelectTimelineFixtures.group(id: "group", ownUserID: SelectMockFactory.userID)
                 clientProxy.roomForIdentifierClosure = { _ in .joined(group) }
             }
+            // The requested call is the ongoing one at once, without a call screen.
+            if let callService = userSession.elementCallService as? ElementCallServiceMock {
+                callService.requestCallRoomProxyIsVoiceCallClosure = { [weak callService] room, _ in callService?.ongoingCallChanged(roomID: room.id) }
+            }
             flowCoordinator.handleAppRoute(.room(roomID: "group", via: []), animated: false)
         case .profileView:
             if let clientProxy = userSession.clientProxy as? ClientProxyMock {

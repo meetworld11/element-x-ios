@@ -11,13 +11,15 @@ typealias SelectReauthCodeScreenViewModelType = StateStoreViewModelV2<SelectReau
 
 /// Confirms the signed-in user by a WhatsApp code (`/auth/reauth/*`) and hands out the one-time reauth code.
 ///
-/// A new code is requested when the screen opens: every attempt needs a fresh one.
+/// A new code is requested when the screen is shown, not with the view model, which SwiftUI may create again: every attempt needs a fresh one.
 class SelectReauthCodeScreenViewModel: SelectReauthCodeScreenViewModelType {
     private let apiClient: SelectAPIClientProtocol
     private let userID: String
     /// `nil` stops the resend countdown (previews).
     private let tick: Duration?
     private var requestID: String?
+    private var hasAppeared = false
+    private var isRequestingCode = false
     private var countdownTask: Task<Void, Never>?
     
     private let actionsSubject: PassthroughSubject<SelectReauthCodeScreenViewModelAction, Never> = .init()
@@ -30,16 +32,16 @@ class SelectReauthCodeScreenViewModel: SelectReauthCodeScreenViewModelType {
         self.userID = userID
         self.tick = tick
         super.init(initialViewState: SelectReauthCodeScreenViewState(purpose: purpose))
-        Task {
-            await loadPhone()
-            await requestCode()
-        }
     }
     
     override func process(viewAction: SelectReauthCodeScreenViewAction) {
         switch viewAction {
+        case .appeared:
+            guard !hasAppeared else { return }
+            hasAppeared = true
+            Task { await requestCode(loadingPhone: true) }
         case .codeChanged:
-            let digits = String(state.bindings.code.filter(\.isNumber).prefix(SelectOTPScreenViewState.codeLength))
+            let digits = String(state.bindings.code.selectASCIIDigits.prefix(SelectOTPScreenViewState.codeLength))
             if digits != state.bindings.code {
                 state.bindings.code = digits
             }
@@ -61,7 +63,14 @@ class SelectReauthCodeScreenViewModel: SelectReauthCodeScreenViewModelType {
         state.phoneDisplayString = SelectPhoneNumber(e164: profile.phone)?.displayString ?? profile.phone
     }
     
-    private func requestCode() async {
+    private func requestCode(loadingPhone: Bool = false) async {
+        guard !isRequestingCode else { return }
+        isRequestingCode = true
+        defer { isRequestingCode = false }
+        
+        if loadingPhone {
+            await loadPhone()
+        }
         switch await apiClient.requestReauth() {
         case .success(let challenge):
             requestID = challenge.requestID

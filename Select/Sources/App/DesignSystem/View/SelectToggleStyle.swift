@@ -6,12 +6,20 @@
 
 import SwiftUI
 
-extension ToggleStyle where Self == SwitchToggleStyle {
+extension ToggleStyle where Self == SelectSwitchToggleStyle {
     /// The Select switch (Figma `Toggle`, 2010:25): the iOS switch, 51 × 31 pt, tinted with the accent.
     ///
     /// The off track is the system one; Figma draws it in `border/divider` (design-system.md).
-    static var selectSwitch: SwitchToggleStyle {
-        SwitchToggleStyle(tint: .select.accent)
+    static var selectSwitch: SelectSwitchToggleStyle {
+        SelectSwitchToggleStyle()
+    }
+}
+
+struct SelectSwitchToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration)
+            .toggleStyle(.switch)
+            .tint(.select.accent)
     }
 }
 
@@ -59,7 +67,7 @@ struct SelectCheckmark: View {
                     .stroke(.select.textOnAccent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
             } else {
                 Circle()
-                    .strokeBorder(.select.borderDivider, lineWidth: 2)
+                    .strokeBorder(.select.textSecondary, lineWidth: 2)
             }
         }
         .frame(width: 24, height: 24)
@@ -93,7 +101,7 @@ struct SelectRadioMark: View {
                     .frame(width: 12, height: 12)
             } else {
                 Circle()
-                    .strokeBorder(.select.borderDivider, lineWidth: 2)
+                    .strokeBorder(.select.textSecondary, lineWidth: 2)
             }
         }
         .frame(width: 24, height: 24)

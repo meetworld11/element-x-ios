@@ -23,7 +23,7 @@ struct SelectReportTarget: Identifiable, Equatable {
 }
 
 /// A complaint to the platform (Figma «Жалоба»): the reason, an optional comment, then `POST /complaints`.
-@MainActor @Observable
+@Observable
 final class SelectReportModel {
     enum Reason: String, CaseIterable {
         case spam

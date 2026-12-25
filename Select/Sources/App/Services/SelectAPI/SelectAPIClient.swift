@@ -17,7 +17,7 @@ final nonisolated class SelectAPIClient: SelectAPIClientProtocol {
     /// - Parameters:
     ///   - serviceDiscovery: Finds the backend base URL.
     ///   - transport: Sends the requests.
-    ///   - accessToken: The current Matrix access token, `nil` without a session (sign-in only).
+    ///   - accessToken: The current Matrix access token, `nil` without a session (sign-in only). Called off the main actor.
     init(serviceDiscovery: SelectServiceDiscoveryProtocol,
          transport: SelectHTTPTransportProtocol = URLSession.shared,
          accessToken: @escaping @Sendable () -> String?) {
@@ -139,7 +139,7 @@ final nonisolated class SelectAPIClient: SelectAPIClientProtocol {
     
     // MARK: Complaints
     
-    func createComplaint(_ complaint: SelectComplaintRequest, attachments: [SelectComplaintAttachmentUpload]) async -> Result<String, SelectAPIError> {
+    @concurrent func createComplaint(_ complaint: SelectComplaintRequest, attachments: [SelectComplaintAttachmentUpload]) async -> Result<String, SelectAPIError> {
         let multipart: MultipartBody
         do {
             multipart = try MultipartBody(complaint: complaint, attachments: attachments)
@@ -228,7 +228,7 @@ final nonisolated class SelectAPIClient: SelectAPIClientProtocol {
     
     // MARK: - Sending
     
-    private func send<Response: Decodable>(_ request: Request) async -> Result<Response, SelectAPIError> {
+    @concurrent private func send<Response: Decodable & Sendable>(_ request: Request) async -> Result<Response, SelectAPIError> {
         await perform(request).flatMap { data, _ in
             do {
                 return try .success(SelectAPICoding.makeDecoder().decode(Response.self, from: data))
@@ -244,8 +244,8 @@ final nonisolated class SelectAPIClient: SelectAPIClientProtocol {
     }
     
     /// Sends the request and returns the body of a 2xx response; other statuses become `.server` errors.
-    private func perform(_ request: Request) async -> Result<(data: Data, response: HTTPURLResponse), SelectAPIError> {
-        let token = accessToken()
+    @concurrent private func perform(_ request: Request) async -> Result<(data: Data, response: HTTPURLResponse), SelectAPIError> {
+        let token = request.operation.requiresAuthentication ? accessToken() : nil
         if request.operation.requiresAuthentication, token == nil {
             return .failure(.notAuthenticated)
         }
@@ -258,7 +258,7 @@ final nonisolated class SelectAPIClient: SelectAPIClientProtocol {
             MXLog.error("Select \(request.operation.rawValue): invalid request URL")
             return .failure(.invalidResponse)
         }
-        if request.operation.requiresAuthentication, let token {
+        if let token {
             urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         
@@ -293,24 +293,22 @@ private nonisolated struct Request {
     let operation: SelectAPIOperation
     let path: [String: String]
     let query: [String: String?]
-    let body: Data?
+    /// Encodes the body when the request is sent, off the main actor.
+    let makeBody: @Sendable () throws -> Data?
     let contentType: String?
     let headers: [String: String]
     
     init(_ operation: SelectAPIOperation,
          path: [String: String] = [:],
          query: [String: String?] = [:],
-         body: some Encodable,
+         body: some Encodable & Sendable,
          headers: [String: String] = [:]) {
-        let data: Data?
-        do {
-            data = try SelectAPICoding.makeEncoder().encode(body)
-        } catch {
-            // Unreachable for the contract types (no floats); logged so a new type that can fail shows up.
-            MXLog.error("Failed encoding the Select \(operation.rawValue) body: \(error)")
-            data = nil
-        }
-        self.init(operation, path: path, query: query, body: data, contentType: "application/json", headers: headers)
+        self.operation = operation
+        self.path = path
+        self.query = query
+        makeBody = { try SelectAPICoding.makeEncoder().encode(body) }
+        contentType = "application/json"
+        self.headers = headers
     }
     
     init(_ operation: SelectAPIOperation,
@@ -322,7 +320,7 @@ private nonisolated struct Request {
         self.operation = operation
         self.path = path
         self.query = query
-        self.body = body
+        makeBody = { body }
         self.contentType = contentType
         self.headers = headers
     }
@@ -342,7 +340,12 @@ private nonisolated struct Request {
         
         var request = URLRequest(url: url)
         request.httpMethod = operation.method
-        request.httpBody = body
+        do {
+            request.httpBody = try makeBody()
+        } catch {
+            // Unreachable for the contract types (no floats); logged so a new type that can fail shows up.
+            MXLog.error("Failed encoding the Select \(operation.rawValue) body: \(error)")
+        }
         // The complaint attachment is a file, everything else JSON.
         request.setValue(operation == .adminComplaintAttachment ? "*/*" : "application/json", forHTTPHeaderField: "Accept")
         if let contentType {

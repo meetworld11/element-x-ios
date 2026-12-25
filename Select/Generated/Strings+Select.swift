@@ -22,6 +22,18 @@ internal nonisolated enum SL10n {
   internal static var a11yRead: String { return SL10n.tr("Select", "a11y_read") }
   /// Record a voice message
   internal static var a11yRecordVoice: String { return SL10n.tr("Select", "a11y_record_voice") }
+  /// Accept: %1$@
+  internal static func a11ySelectAccept(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_accept", String(describing: p1))
+  }
+  /// Assign: %1$@
+  internal static func a11ySelectAssign(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_assign", String(describing: p1))
+  }
+  /// Block: %1$@
+  internal static func a11ySelectBlock(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_block", String(describing: p1))
+  }
   /// Cancel editing
   internal static var a11ySelectCancelEditing: String { return SL10n.tr("Select", "a11y_select_cancel_editing") }
   /// Cancel reply
@@ -48,11 +60,23 @@ internal nonisolated enum SL10n {
   }
   /// Clear search
   internal static var a11ySelectClearSearch: String { return SL10n.tr("Select", "a11y_select_clear_search") }
+  /// Decline the complaint: %1$@
+  internal static func a11ySelectComplaintDecline(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_complaint_decline", String(describing: p1))
+  }
+  /// Decline: %1$@
+  internal static func a11ySelectDecline(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_decline", String(describing: p1))
+  }
   /// Encrypted
   internal static var a11ySelectEncrypted: String { return SL10n.tr("Select", "a11y_select_encrypted") }
   /// In reply to %1$@: %2$@
   internal static func a11ySelectInReplyTo(_ p1: Any, _ p2: Any) -> String {
     return SL10n.tr("Select", "a11y_select_in_reply_to", String(describing: p1), String(describing: p2))
+  }
+  /// Invite: %1$@
+  internal static func a11ySelectInvite(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_invite", String(describing: p1))
   }
   /// Message actions
   internal static var a11ySelectMessageMenu: String { return SL10n.tr("Select", "a11y_select_message_menu") }
@@ -63,6 +87,14 @@ internal nonisolated enum SL10n {
   /// Open the profile of %1$@
   internal static func a11ySelectOpenProfile(_ p1: Any) -> String {
     return SL10n.tr("Select", "a11y_select_open_profile", String(describing: p1))
+  }
+  /// Remove: %1$@
+  internal static func a11ySelectRemove(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_remove", String(describing: p1))
+  }
+  /// Revoke: %1$@
+  internal static func a11ySelectRevoke(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_revoke", String(describing: p1))
   }
   /// Jump to the newest messages
   internal static var a11ySelectScrollToBottom: String { return SL10n.tr("Select", "a11y_select_scroll_to_bottom") }
@@ -77,6 +109,10 @@ internal nonisolated enum SL10n {
   /// %1$@, %2$d of %3$d
   internal static func a11ySelectUploadFile(_ p1: Any, _ p2: Int, _ p3: Int) -> String {
     return SL10n.tr("Select", "a11y_select_upload_file", String(describing: p1), p2, p3)
+  }
+  /// Message: %1$@
+  internal static func a11ySelectWrite(_ p1: Any) -> String {
+    return SL10n.tr("Select", "a11y_select_write", String(describing: p1))
   }
   /// Send
   internal static var a11ySend: String { return SL10n.tr("Select", "a11y_send") }
@@ -266,6 +302,12 @@ internal nonisolated enum SL10n {
   internal static var commonRoleSuperuser: String { return SL10n.tr("Select", "common_role_superuser") }
   /// United States
   internal static var commonSelectCountryUs: String { return SL10n.tr("Select", "common_select_country_us") }
+  /// %1$@, %2$@
+  internal static func commonSelectDateTime(_ p1: Any, _ p2: Any) -> String {
+    return SL10n.tr("Select", "common_select_date_time", String(describing: p1), String(describing: p2))
+  }
+  /// Couldn't load the photo. Try again.
+  internal static var commonSelectErrorPhoto: String { return SL10n.tr("Select", "common_select_error_photo") }
   /// Can't reach the server. Check your internet connection and try again.
   internal static var commonSelectErrorServerUnavailable: String { return SL10n.tr("Select", "common_select_error_server_unavailable") }
   /// Error
@@ -316,6 +358,10 @@ internal nonisolated enum SL10n {
   internal static var screenSelectAuditUserSuperuserRevoke: String { return SL10n.tr("Select", "screen_select_audit_user_superuser_revoke") }
   /// User unblocked
   internal static var screenSelectAuditUserUnblock: String { return SL10n.tr("Select", "screen_select_audit_user_unblock") }
+  /// %1$@: %2$@
+  internal static func screenSelectAuditWithTarget(_ p1: Any, _ p2: Any) -> String {
+    return SL10n.tr("Select", "screen_select_audit_with_target", String(describing: p1), String(describing: p2))
+  }
   /// You have no chats in this city yet
   internal static var screenSelectChatsEmptyCityTitle: String { return SL10n.tr("Select", "screen_select_chats_empty_city_title") }
   /// Open a group in your city or message someone directly
@@ -396,7 +442,7 @@ internal nonisolated enum SL10n {
   internal static var screenSelectDmPolicyContacts: String { return SL10n.tr("Select", "screen_select_dm_policy_contacts") }
   /// Everyone
   internal static var screenSelectDmPolicyEveryone: String { return SL10n.tr("Select", "screen_select_dm_policy_everyone") }
-  /// For «Contacts only» your address book is matched with Select weekly, numbers sent as hashes.
+  /// For “Contacts only” your address book is matched with Select weekly, numbers sent as hashes.
   internal static var screenSelectDmPolicyFootnote: String { return SL10n.tr("Select", "screen_select_dm_policy_footnote") }
   /// Everyone in my groups
   internal static var screenSelectDmPolicySharedGroups: String { return SL10n.tr("Select", "screen_select_dm_policy_shared_groups") }
@@ -468,8 +514,6 @@ internal nonisolated enum SL10n {
   internal static var screenSelectGroupManagementSearchGroups: String { return SL10n.tr("Select", "screen_select_group_management_search_groups") }
   /// Settings
   internal static var screenSelectGroupManagementSettings: String { return SL10n.tr("Select", "screen_select_group_management_settings") }
-  /// Group management
-  internal static var screenSelectGroupManagementTitle: String { return SL10n.tr("Select", "screen_select_group_management_title") }
   /// Plural format key: "%#@count@"
   internal static func screenSelectGroupMembers(_ p1: Int) -> String {
     return SL10n.tr("Select", "screen_select_group_members", p1)
@@ -504,6 +548,8 @@ internal nonisolated enum SL10n {
   internal static var screenSelectGroupsEmptyTitle: String { return SL10n.tr("Select", "screen_select_groups_empty_title") }
   /// Check your connection and try again.
   internal static var screenSelectGroupsErrorMessage: String { return SL10n.tr("Select", "screen_select_groups_error_message") }
+  /// Couldn't load. Check your connection and try again.
+  internal static var screenSelectGroupsErrorRefresh: String { return SL10n.tr("Select", "screen_select_groups_error_refresh") }
   /// Couldn't load
   internal static var screenSelectGroupsErrorTitle: String { return SL10n.tr("Select", "screen_select_groups_error_title") }
   /// Try another word
@@ -512,8 +558,6 @@ internal nonisolated enum SL10n {
   internal static var screenSelectGroupsNotFoundTitle: String { return SL10n.tr("Select", "screen_select_groups_not_found_title") }
   /// Search groups
   internal static var screenSelectGroupsSearch: String { return SL10n.tr("Select", "screen_select_groups_search") }
-  /// Select
-  internal static var screenSelectHomePlaceholderTitle: String { return SL10n.tr("Select", "screen_select_home_placeholder_title") }
   /// Confirm the sign-in from another of your devices or with your recovery key.
   internal static var screenSelectIdentityConfirmationMessage: String { return SL10n.tr("Select", "screen_select_identity_confirmation_message") }
   /// Use another device
@@ -550,12 +594,10 @@ internal nonisolated enum SL10n {
   internal static var screenSelectLoginMessage: String { return SL10n.tr("Select", "screen_select_login_message") }
   /// Phone number
   internal static var screenSelectLoginPhoneLabel: String { return SL10n.tr("Select", "screen_select_login_phone_label") }
-  /// By continuing you agree to the %1$@. Direct chats and private groups are end-to-end encrypted.
+  /// By continuing you agree to the [terms of service](%1$@). Direct chats and private groups are end-to-end encrypted.
   internal static func screenSelectLoginTerms(_ p1: Any) -> String {
     return SL10n.tr("Select", "screen_select_login_terms", String(describing: p1))
   }
-  /// terms of service
-  internal static var screenSelectLoginTermsLink: String { return SL10n.tr("Select", "screen_select_login_terms_link") }
   /// Select
   internal static var screenSelectLoginTitle: String { return SL10n.tr("Select", "screen_select_login_title") }
   /// We'll send a code to WhatsApp
@@ -626,7 +668,7 @@ internal nonisolated enum SL10n {
   internal static var screenSelectManagementComplaintsEmptyTitle: String { return SL10n.tr("Select", "screen_select_management_complaints_empty_title") }
   /// The user never sees who complained.
   internal static var screenSelectManagementComplaintsFootnote: String { return SL10n.tr("Select", "screen_select_management_complaints_footnote") }
-  /// %1$@: now «%2$@»
+  /// %1$@: now “%2$@”
   internal static func screenSelectManagementCurrentRole(_ p1: Any, _ p2: Any) -> String {
     return SL10n.tr("Select", "screen_select_management_current_role", String(describing: p1), String(describing: p2))
   }
@@ -821,12 +863,10 @@ internal nonisolated enum SL10n {
   internal static var screenSelectProfilePhotoA11y: String { return SL10n.tr("Select", "screen_select_profile_photo_a11y") }
   /// Couldn’t save the profile. Try again.
   internal static var screenSelectProfileSaveFailed: String { return SL10n.tr("Select", "screen_select_profile_save_failed") }
-  /// I'm 18 or older and accept the %1$@
+  /// I'm 18 or older and accept the [terms](%1$@)
   internal static func screenSelectProfileTermsConsent(_ p1: Any) -> String {
     return SL10n.tr("Select", "screen_select_profile_terms_consent", String(describing: p1))
   }
-  /// terms
-  internal static var screenSelectProfileTermsLink: String { return SL10n.tr("Select", "screen_select_profile_terms_link") }
   /// Your profile
   internal static var screenSelectProfileTitle: String { return SL10n.tr("Select", "screen_select_profile_title") }
   /// Save the changes?
@@ -953,14 +993,12 @@ internal nonisolated enum SL10n {
   internal static var screenSelectRoleTitle: String { return SL10n.tr("Select", "screen_select_role_title") }
   /// You blocked this user
   internal static var screenSelectRoomBlocked: String { return SL10n.tr("Select", "screen_select_room_blocked") }
-  /// you blocked this user
+  /// **You can't write here:** you blocked this user
   internal static var screenSelectRoomCantWriteBlocked: String { return SL10n.tr("Select", "screen_select_room_cant_write_blocked") }
   /// You can't write in this chat
   internal static var screenSelectRoomCantWriteDirect: String { return SL10n.tr("Select", "screen_select_room_cant_write_direct") }
   /// Only admins can write in this group
   internal static var screenSelectRoomCantWriteGroup: String { return SL10n.tr("Select", "screen_select_room_cant_write_group") }
-  /// You can't write here:
-  internal static var screenSelectRoomCantWriteTitle: String { return SL10n.tr("Select", "screen_select_room_cant_write_title") }
   /// Write the first message
   internal static var screenSelectRoomFirstMessage: String { return SL10n.tr("Select", "screen_select_room_first_message") }
   /// %1$@: encryption keys changed
@@ -971,12 +1009,14 @@ internal nonisolated enum SL10n {
   internal static func screenSelectRoomKnockRequests(_ p1: Int) -> String {
     return SL10n.tr("Select", "screen_select_room_knock_requests", p1)
   }
+  /// Call in progress · %1$@
+  internal static func screenSelectRoomOngoingCallMembers(_ p1: Any) -> String {
+    return SL10n.tr("Select", "screen_select_room_ongoing_call_members", String(describing: p1))
+  }
   /// Call in progress
   internal static var screenSelectRoomOngoingCallTitle: String { return SL10n.tr("Select", "screen_select_room_ongoing_call_title") }
-  /// New members see messages from the moment they join.
-  internal static var screenSelectRoomOpenGroupMessage: String { return SL10n.tr("Select", "screen_select_room_open_group_message") }
-  /// Open group · encrypted.
-  internal static var screenSelectRoomOpenGroupTitle: String { return SL10n.tr("Select", "screen_select_room_open_group_title") }
+  /// Open group · encrypted. New members see messages from the moment they join.
+  internal static var screenSelectRoomOpenGroupNotice: String { return SL10n.tr("Select", "screen_select_room_open_group_notice") }
   /// %1$@: encryption keys changed after verification
   internal static func screenSelectRoomVerifiedKeysChanged(_ p1: Any) -> String {
     return SL10n.tr("Select", "screen_select_room_verified_keys_changed", String(describing: p1))

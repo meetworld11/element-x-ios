@@ -121,10 +121,9 @@ struct SelectGroupManagementTests {
         try await model.accept(#require(model.requests.first))
         #expect(!model.isWorking)
         #expect(!model.members.contains { $0.id == "@anna:select.test" })
+        #expect(model.memberCount == 3)
         
-        for _ in 0..<100 where !model.members.contains(where: { $0.id == "@anna:select.test" }) {
-            try await Task.sleep(for: .milliseconds(100))
-        }
+        try await deferFulfillment(model.observe(\.memberCount)) { $0 == 4 }.fulfill()
         #expect(model.members.contains { $0.id == "@anna:select.test" })
         #expect(room.updateMembersCallsCount == 1)
     }
@@ -135,15 +134,15 @@ struct SelectGroupManagementTests {
         let info = CurrentValueSubject<RoomInfoProxyProtocol, Never>(room.infoPublisher.value)
         room.infoPublisher = info.asCurrentValuePublisher()
         let model = makeModel(room: room)
+        #expect(model.coverURL == nil)
         
         let updated = try #require(JoinedRoomProxyMock(.init(id: room.id, avatarURL: .mockMXCAvatar)).infoPublisher.value as? RoomInfoProxyMock)
         updated.joinedMembersCount = info.value.joinedMembersCount + 1
-        info.send(updated)
         
-        for _ in 0..<100 where room.updateMembersCallsCount == 0 {
-            try await Task.sleep(for: .milliseconds(10))
+        await waitForConfirmation("The members are loaded again", timeout: .seconds(10)) { confirmation in
+            room.updateMembersClosure = { confirmation() }
+            info.send(updated)
         }
-        #expect(room.updateMembersCallsCount == 1)
         #expect(model.coverURL == .mockMXCAvatar)
     }
     
@@ -200,12 +199,10 @@ struct SelectGroupManagementTests {
         members.send(members.value + [RoomMemberProxyMock(with: .init(userID: "@anna:select.test", displayName: "Анна", membership: .join))])
         requests.send(.loaded([igor, KnockRequestProxyMock(.init(eventID: "$knock3", userID: "@igor:select.test", displayName: "Игорь"))]))
         
-        let isUpdated = { model.members.contains { $0.id == "@anna:select.test" } && model.requests.map(\.proxy.eventID) == ["$knock3"] }
-        for _ in 0..<100 where !isUpdated() {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(isUpdated())
-        #expect(model.memberCount == 4)
+        try await deferFulfillment(model.observe(\.memberCount)) { $0 == 4 }.fulfill()
+        try await deferFulfillment(model.observe(\.requests.count)) { $0 == 1 }.fulfill()
+        #expect(model.members.contains { $0.id == "@anna:select.test" })
+        #expect(model.requests.map(\.proxy.eventID) == ["$knock3"])
     }
     
     @Test("A saved cover isn't uploaded again; one that can't be read stays, and the alert dismisses the failure")
@@ -230,14 +227,32 @@ struct SelectGroupManagementTests {
         #expect(!model.hasFailed)
     }
     
-    @Test("The reason a declined user reads: the picked one, the comment or both")
-    func declineReason() {
-        #expect(SelectDeclineReason.text(.city, comment: "") == "Не подходит город")
-        #expect(SelectDeclineReason.text(.profile, comment: " Добавьте фото ") == "Нет заполненного профиля. Добавьте фото")
-        #expect(SelectDeclineReason.text(.other, comment: "Группа заполнена") == "Группа заполнена")
-        #expect(SelectDeclineReason.text(.other, comment: " ").isEmpty)
-        #expect(SelectDeclineReason.text(nil, comment: "").isEmpty)
-        #expect(SelectDeclineReason.allCases.allSatisfy { !$0.title.isEmpty })
+    @Test("A reason goes out as a code with the comment, and is read in the reader's language",
+          arguments: [ReasonCase(code: .city, encoded: "[city]", text: "Не подходит город"),
+                      ReasonCase(code: .profile, comment: " Добавьте фото\nи город ", encoded: "[profile] Добавьте фото\nи город", text: "Нет заполненного профиля. Добавьте фото\nи город"),
+                      ReasonCase(code: .rules, encoded: "[rules]", text: "Нарушение правил группы"),
+                      ReasonCase(comment: "Группа заполнена", encoded: "Группа заполнена", text: "Группа заполнена"),
+                      ReasonCase(comment: " ", encoded: "", text: "")])
+    func moderationReason(reason: ReasonCase) {
+        #expect(SelectModerationReason.encode(reason.code, comment: reason.comment) == reason.encoded)
+        #expect(SelectModerationReason.localized(reason.encoded) == reason.text)
+    }
+    
+    @Test("A reason without a known code shows as it is", arguments: ["Wrong city", "[age] Младше 18", "Не подходит [city]", "[city"])
+    func unknownModerationReason(reason: String) {
+        #expect(SelectModerationReason.localized(reason) == reason)
+    }
+    
+    @Test("A reason quoted in Element's text of an event shows in words")
+    func quotedModerationReason() {
+        #expect(SelectModerationReason.localizedCodes(in: "Анна удалила Олега: [rules]") == "Анна удалила Олега: \(SL10n.screenSelectManagementRemoveReason)")
+        #expect(SelectModerationReason.localizedCodes(in: "Встреча [сбор] в 19:00") == "Встреча [сбор] в 19:00")
+    }
+    
+    @Test("«Другая причина» has a title but no code")
+    func declineReasonCodes() {
+        #expect(SelectDeclineReason.allCases.map(\.code) == [.city, .profile, nil])
+        #expect(SelectDeclineReason.allCases.map(\.title) == ["Не подходит город", "Нет заполненного профиля", "Другая причина"])
     }
     
     @Test("The header counts the members without the bot and shows the room's cover, else the backend's")
@@ -285,6 +300,13 @@ struct SelectGroupManagementTests {
     }
     
     // MARK: - Helpers
+    
+    struct ReasonCase {
+        var code: SelectModerationReason.Code?
+        var comment = ""
+        let encoded: String
+        let text: String
+    }
     
     private func makeRoom() -> JoinedRoomProxyMock {
         SelectTimelineFixtures.group(id: "!group:select.test", ownUserID: Self.ownUserID, ownPowerLevel: 100)

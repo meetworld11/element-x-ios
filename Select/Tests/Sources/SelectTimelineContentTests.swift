@@ -55,6 +55,23 @@ struct SelectTimelineContentTests {
         #expect(paragraphs.last?.runs.first?.link == URL(string: "https://belyi-most.ru"))
     }
     
+    @Test("The links are listed with their text for VoiceOver, one with a bold word in it as a single link")
+    func links() throws {
+        let menuURL = try #require(URL(string: "https://belyi-most.ru/menu"))
+        let mapURL = try #require(URL(string: "https://belyi-most.ru/map"))
+        var menu = AttributedString("Меню на март")
+        menu.link = menuURL
+        let bold = try #require(menu.range(of: "март"))
+        menu[bold].inlinePresentationIntent = .stronglyEmphasized
+        var map = AttributedString("карта")
+        map.link = mapURL
+        
+        let links = SelectMessageText.links(in: [AttributedString("Смотри: ") + menu, map, AttributedString("Жду")])
+        
+        #expect(links.map(\.title) == ["Меню на март", "карта"])
+        #expect(links.map(\.url) == [menuURL, mapURL])
+    }
+    
     @Test("The pill of a mention becomes a name with the same link, the text around it stays")
     func pills() {
         var pill = AttributedString("\u{FFFC}")
@@ -136,6 +153,12 @@ struct SelectTimelineContentTests {
         #expect(SelectVoiceMessage.time(duration: 14, progress: 6 / 14) == SL10n.screenSelectTimelineVoiceProgress("0:06", "0:14"))
         #expect(SelectVoiceMessage.format(75) == "1:15")
         #expect(SelectVoiceMessage.format(3725) == "1:02:05")
+    }
+    
+    @Test("VoiceOver moves a voice message by a tenth, not past its ends",
+          arguments: [(0.5, true, 0.6), (0.5, false, 0.4), (0.95, true, 1.0), (0.05, false, 0.0)])
+    func voiceSeeking(progress: Double, isForward: Bool, expected: Double) {
+        #expect(abs(SelectVoiceMessage.progress(after: progress, isForward: isForward) - expected) < 0.001)
     }
     
     @Test("The waveform is as long as the message, within limits")

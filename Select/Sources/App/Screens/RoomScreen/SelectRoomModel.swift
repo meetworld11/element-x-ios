@@ -58,16 +58,19 @@ final class SelectRoomModel {
     /// Loads the group's city and kind when the chat wasn't opened from a list of groups. The backend finds groups only by name,
     /// up to 64 characters of it.
     func loadGroup(named name: String) async {
-        guard let apiClient = runtime.sessionContext?.apiClient else { return }
+        guard let session = runtime.sessionContext else { return }
         if group == nil {
-            switch await apiClient.groups(cityID: nil, query: String(name.prefix(64)), cursor: nil, limit: nil) {
+            let result = await session.apiClient.groups(cityID: nil, query: String(name.prefix(64)), cursor: nil, limit: nil)
+            // Another user may have signed in meanwhile.
+            guard runtime.sessionContext?.userID == session.userID else { return }
+            switch result {
             case .success(let page):
                 runtime.knownGroups[roomID] = page.groups.first { $0.roomID == roomID }
             case .failure(let error):
                 MXLog.error("Failed loading the group of \(roomID): \(error)")
             }
         }
-        if runtime.cityNames.isEmpty, case let .success(cities) = await apiClient.cities() {
+        if runtime.cityNames.isEmpty, case let .success(cities) = await session.apiClient.cities(), runtime.sessionContext?.userID == session.userID {
             runtime.cityNames = Dictionary(cities.map { ($0.id, $0.name) }) { first, _ in first }
         }
     }

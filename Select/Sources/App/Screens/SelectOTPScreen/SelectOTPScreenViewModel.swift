@@ -13,6 +13,7 @@ typealias SelectOTPScreenViewModelType = StateStoreViewModelV2<SelectOTPScreenVi
 class SelectOTPScreenViewModel: SelectOTPScreenViewModelType {
     private let phoneNumber: SelectPhoneNumber
     private var requestID: String
+    private var isRequestingCode = false
     private let apiClient: SelectAPIClientProtocol
     private let sessionLoginService: SelectSessionLoginServiceProtocol
     /// `nil` stops the resend countdown (previews).
@@ -42,7 +43,7 @@ class SelectOTPScreenViewModel: SelectOTPScreenViewModelType {
     override func process(viewAction: SelectOTPScreenViewAction) {
         switch viewAction {
         case .codeChanged:
-            let digits = String(state.bindings.code.filter(\.isNumber).prefix(SelectOTPScreenViewState.codeLength))
+            let digits = String(state.bindings.code.selectASCIIDigits.prefix(SelectOTPScreenViewState.codeLength))
             if digits != state.bindings.code {
                 state.bindings.code = digits
             }
@@ -90,7 +91,10 @@ class SelectOTPScreenViewModel: SelectOTPScreenViewModelType {
     }
     
     private func resend() async {
-        guard state.resendCountdown == 0 else { return }
+        guard state.resendCountdown == 0, !isRequestingCode else { return }
+        isRequestingCode = true
+        defer { isRequestingCode = false }
+        
         switch await apiClient.requestOTP(phone: phoneNumber.e164) {
         case .success(let challenge):
             requestID = challenge.requestID

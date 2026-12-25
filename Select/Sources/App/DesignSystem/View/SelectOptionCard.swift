@@ -98,7 +98,7 @@ struct SelectTitledLayout<Content: View, Buttons: View>: View {
             }
         }
         .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
     }
     
     private var buttonStack: some View {

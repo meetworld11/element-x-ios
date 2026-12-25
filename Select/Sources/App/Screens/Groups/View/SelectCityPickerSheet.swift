@@ -16,6 +16,8 @@ struct SelectCityPickerSheet: View {
     let model: SelectCitiesModel
     @State private var query = ""
     @State private var isEditingMyCities = false
+    /// The letter under the finger sliding along the index.
+    @State private var draggedLetter: String?
     
     var body: some View {
         VStack(spacing: 0) {
@@ -44,7 +46,7 @@ struct SelectCityPickerSheet: View {
                 }
             }
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .selectSheet(isPresented: $isEditingMyCities, height: Self.height, background: .select.bgScreen) {
             SelectMyCitiesSheet(model: model) { isEditingMyCities = false }
         }
@@ -82,7 +84,7 @@ struct SelectCityPickerSheet: View {
         } label: {
             SelectCityRowLabel(name: SL10n.screenSelectCityAll,
                                detail: model.totalGroupCount.formatted(),
-                               isEmphasised: true,
+                               isEmphasized: true,
                                isSelected: model.selectedCityID == nil)
                 .padding(.leading, Spacing.s20)
                 .cityRowDivider()
@@ -94,10 +96,18 @@ struct SelectCityPickerSheet: View {
     private var myCities: some View {
         if !model.myCities.isEmpty {
             SelectCityListHeader(title: SL10n.screenSelectCityMine) {
-                Button(SL10n.actionSelectEdit) { isEditingMyCities = true }
-                    .font(.select.caption)
-                    .foregroundStyle(.select.accent)
-                    .buttonStyle(.plain)
+                Button { isEditingMyCities = true } label: {
+                    Text(SL10n.actionSelectEdit)
+                        .font(.select.caption)
+                        .foregroundStyle(.select.accent)
+                        // A tap area of 44 pt in a low header: mostly up, below is the first city.
+                        .padding(.top, Spacing.s24)
+                        .padding(.bottom, Spacing.s4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, -Spacing.s24)
+                .padding(.bottom, -Spacing.s4)
             }
             ForEach(model.myCities, id: \.mineID, content: row)
         }
@@ -106,7 +116,7 @@ struct SelectCityPickerSheet: View {
     private func row(_ city: SelectCity) -> some View {
         HStack(spacing: Spacing.s12) {
             SelectCityStar(isMine: model.isMine(city.id), name: city.name) {
-                Task { await model.toggleMine(city.id) }
+                model.toggleMine(city.id)
             }
             Button {
                 model.select(city.id)
@@ -120,19 +130,33 @@ struct SelectCityPickerSheet: View {
         .cityRowDivider()
     }
     
-    /// Jumps to a letter. VoiceOver has the section headers for that.
+    private static let indexLetterHeight: CGFloat = 22
+    
+    /// Jumps to a letter, by a tap or sliding along. VoiceOver has the section headers for that.
     private func letterIndex(_ proxy: ScrollViewProxy) -> some View {
         VStack(spacing: 0) {
             ForEach(sections) { section in
                 Button(section.letter) { proxy.scrollTo(section.letter, anchor: .top) }
                     .font(.select.captionEmphasis)
                     .foregroundStyle(.select.accent)
-                    .frame(width: 20, height: 22)
+                    .frame(width: 20, height: Self.indexLetterHeight)
                     .contentShape(Rectangle())
                     .buttonStyle(.plain)
             }
         }
         .dynamicTypeSize(.large)
+        .contentShape(Rectangle())
+        // Starts before the sheet's own swipe down.
+        .highPriorityGesture(DragGesture(minimumDistance: 5)
+            .onChanged { value in
+                // Past the ends the first or the last letter stays.
+                let index = min(max(Int(value.location.y / Self.indexLetterHeight), 0), sections.count - 1)
+                guard sections.indices.contains(index), sections[index].letter != draggedLetter else { return }
+                draggedLetter = sections[index].letter
+                proxy.scrollTo(sections[index].letter, anchor: .top)
+            }
+            .onEnded { _ in draggedLetter = nil })
+        .sensoryFeedback(.selection, trigger: draggedLetter) { _, letter in letter != nil }
         .accessibilityHidden(true)
     }
 }
@@ -162,7 +186,7 @@ struct SelectMyCitiesSheet: View {
             List {
                 ForEach(model.myCities, id: \.id, content: row)
                     .onMove { source, destination in
-                        Task { await model.moveMyCities(from: source, to: destination) }
+                        model.moveMyCities(from: source, to: destination)
                     }
                 addRow
             }
@@ -171,7 +195,7 @@ struct SelectMyCitiesSheet: View {
             // Shows the handles; a row leaves the list by its own button, as in Figma.
             .environment(\.editMode, .constant(.active))
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
     }
     
     private var header: some View {
@@ -207,7 +231,7 @@ struct SelectMyCitiesSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             Button {
-                Task { await model.toggleMine(city.id) }
+                model.toggleMine(city.id)
             } label: {
                 SelectIconView(.minus, size: 14)
                     .foregroundStyle(.select.textOnAccent)
@@ -273,7 +297,7 @@ private struct SelectCityRowLabel: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let name: String
     let detail: String
-    var isEmphasised = false
+    var isEmphasized = false
     let isSelected: Bool
     
     var body: some View {
@@ -283,7 +307,7 @@ private struct SelectCityRowLabel: View {
         HStack(spacing: Spacing.s8) {
             layout {
                 Text(name)
-                    .font(isEmphasised ? .select.bodyMedium : .select.body)
+                    .font(isEmphasized ? .select.bodyMedium : .select.body)
                     .foregroundStyle(.select.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(detail)

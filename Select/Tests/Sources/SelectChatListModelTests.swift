@@ -53,6 +53,48 @@ struct SelectChatListModelTests {
         #expect(model.sections(of: [room]).others.first?.isMuted == true)
     }
     
+    @Test("Once the room list shows a swipe's change, later changes made elsewhere show too")
+    mutating func confirmedChanges() async {
+        setupModel()
+        model.setPinned(true, roomID: "a")
+        await model.setMuted(true, roomID: "a")
+        
+        // The list hasn't caught up: the swipe still shows.
+        model.dropConfirmedOverrides(for: [makeRoom("a")])
+        #expect(model.sections(of: [makeRoom("a")]).pinned.map(\.isMuted) == [true])
+        
+        model.dropConfirmedOverrides(for: [makeRoom("a", isFavourite: true, isMuted: true)])
+        #expect(model.sections(of: [makeRoom("a")]).others.map(\.isMuted) == [false])
+    }
+    
+    @Test("A failed swipe goes back to the room list's bell when the list showed the previous swipe before it was answered")
+    mutating func bellConfirmedBeforeAnswer() async throws {
+        setupModel()
+        let model = try #require(model)
+        let mutedRoom = makeRoom("a", isMuted: true)
+        notificationSettings.setNotificationModeRoomIdModeClosure = { _, _ in
+            model.dropConfirmedOverrides(for: [mutedRoom])
+        }
+        await model.setMuted(true, roomID: "a")
+        
+        // The sound is turned on elsewhere, and the next swipe fails.
+        notificationSettings.setNotificationModeRoomIdModeClosure = nil
+        notificationSettings.setNotificationModeRoomIdModeThrowableError = ClientProxyMockError.generic
+        await model.setMuted(true, roomID: "a")
+        
+        #expect(model.sections(of: [makeRoom("a")]).others.map(\.isMuted) == [false])
+    }
+    
+    @Test("A pin the room list never confirms goes back")
+    mutating func unconfirmedPin() async throws {
+        setupModel(pinTimeout: .milliseconds(50))
+        model.setPinned(true, roomID: "a")
+        #expect(model.sections(of: [makeRoom("a")]).pinned.map(\.id) == ["a"])
+        
+        try await deferFulfillment(model.observe(\.pinnedOverrides)) { $0.isEmpty }.fulfill()
+        #expect(model.sections(of: [makeRoom("a")]).others.map(\.id) == ["a"])
+    }
+    
     @Test("A search lists every match together: no pinned section, hidden chats included")
     mutating func search() {
         setupModel()
@@ -170,25 +212,22 @@ struct SelectChatListModelTests {
                                             bugReportService: BugReportServiceMock(.init()),
                                             userIndicatorController: UserIndicatorControllerMock())
         
-        SelectHomeScreen.setSearchQuery("Ужин", in: viewModel.context)
-        #expect(viewModel.context.isSearchFieldFocused)
-        try await waitForFilter(of: provider) { filter in
-            if case .search(let query) = filter {
-                query == "Ужин"
-            } else {
-                false
-            }
+        let filters = PassthroughSubject<RoomSummaryProviderFilter, Never>()
+        let setFilter = provider.setFilterClosure
+        provider.setFilterClosure = { filter in
+            setFilter?(filter)
+            filters.send(filter)
         }
         
+        let searching = deferFulfillment(filters) { $0 == .search(query: "Ужин") }
+        SelectHomeScreen.setSearchQuery("Ужин", in: viewModel.context)
+        #expect(viewModel.context.isSearchFieldFocused)
+        try await searching.fulfill()
+        
+        let cleared = deferFulfillment(filters) { $0 == .all(filters: []) }
         SelectHomeScreen.setSearchQuery("", in: viewModel.context)
         #expect(!viewModel.context.isSearchFieldFocused)
-        try await waitForFilter(of: provider) { filter in
-            if case .all = filter {
-                true
-            } else {
-                false
-            }
-        }
+        try await cleared.fulfill()
     }
     
     @Test("The query is marked in the chat's name whatever its case", arguments: [("Ужины в центре", "ужин", "Ужин"), ("Москва — общий чат", "ЧАТ", "чат"), ("Анна Смирнова", "ужин", nil)] as [(String, String, String?)])
@@ -198,22 +237,13 @@ struct SelectChatListModelTests {
     
     // MARK: - Helpers
     
-    private func waitForFilter(of provider: RoomSummaryProviderMock, where matches: (RoomSummaryProviderFilter) -> Bool) async throws {
-        for _ in 0..<100 {
-            if let filter = provider.setFilterReceivedFilter, matches(filter) {
-                return
-            }
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        Issue.record("The room list filter didn't change as expected: \(String(describing: provider.setFilterReceivedFilter))")
-    }
-    
     private static let userDefaults = UserDefaults(suiteName: "select.chat.list.tests") ?? .standard
     
-    private mutating func setupModel() {
+    private mutating func setupModel(pinTimeout: Duration = .seconds(30)) {
         Self.userDefaults.removePersistentDomain(forName: "select.chat.list.tests")
         notificationSettings = NotificationSettingsProxyMock(with: .init())
-        model = SelectChatListModel(userID: "@alice:select.test", userDefaults: Self.userDefaults, notificationSettings: notificationSettings)
+        model = SelectChatListModel(userID: "@alice:select.test", userDefaults: Self.userDefaults, notificationSettings: notificationSettings,
+                                    pinTimeout: pinTimeout)
     }
     
     private func makeRuntime(apiClient: SelectAPIClientMock) -> SelectRuntime {
@@ -226,9 +256,9 @@ struct SelectChatListModelTests {
         SelectGroupSummary(groupID: roomID, roomID: roomID, kind: kind, name: roomID, cityID: cityID, memberCount: 1, myStatus: .joined)
     }
     
-    private func makeRoom(_ id: String, isDirect: Bool = false, isFavourite: Bool = false, lastMessage: String = "Сообщение") -> HomeScreenRoom {
+    private func makeRoom(_ id: String, isDirect: Bool = false, isFavourite: Bool = false, isMuted: Bool = false, lastMessage: String = "Сообщение") -> HomeScreenRoom {
         HomeScreenRoom(id: id, roomID: id, type: .room,
-                       badges: .init(isDotShown: false, notificationCount: 0, isMentionShown: false, isMuteShown: false, callBadgeType: .none),
+                       badges: .init(isDotShown: false, notificationCount: 0, isMentionShown: false, isMuteShown: isMuted, callBadgeType: .none),
                        name: id, isDirect: isDirect, isHighlighted: false, isFavourite: isFavourite, timestamp: "12:00",
                        lastMessage: AttributedString(lastMessage), lastMessageState: nil,
                        avatar: .room(id: id, name: id, avatarURL: nil), statusEmoji: nil, canonicalAlias: nil, isTombstoned: false)

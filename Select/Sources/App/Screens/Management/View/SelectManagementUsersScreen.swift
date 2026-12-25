@@ -367,11 +367,19 @@ struct SelectChangeRoleSheet: View {
 
 /// Blocks a user with the reason they will read; the backend requires one.
 struct SelectBlockUserSheet: View {
-    var isWorking = false
+    let isWorking: Bool
     let onBlock: (String) -> Void
     let onCancel: () -> Void
     
-    @State private var reason = ""
+    @State private var reason: String
+    
+    /// `reason` is what the field starts with, e.g. the reason of a complaint.
+    init(reason: String = "", isWorking: Bool = false, onBlock: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+        self.isWorking = isWorking
+        self.onBlock = onBlock
+        self.onCancel = onCancel
+        _reason = State(initialValue: SelectManagementModel.limitedReason(reason))
+    }
     
     var body: some View {
         SelectBottomSheet(title: SL10n.screenSelectManagementBlockTitle) {

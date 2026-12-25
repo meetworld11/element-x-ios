@@ -16,7 +16,7 @@ struct SelectAPIClientFactory {
             SelectAPIClient(serviceDiscovery: serviceDiscovery) {
                 // Read on every request: the SDK writes refreshed tokens to the keychain.
                 guard let userID else { return nil }
-                return keychainController.restorationTokens().first { $0.userID == userID }?.restorationToken.session.accessToken
+                return keychainController.restorationTokenForUsername(userID)?.session.accessToken
             }
         }
     }

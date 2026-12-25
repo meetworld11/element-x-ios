@@ -9,11 +9,11 @@ import SwiftUI
 import Testing
 
 struct SelectTokensTests {
-    @Test
-    func everyColorTokenResolvesFromTheAssetCatalog() throws {
+    @Test("Every colour token is in the asset catalogue with its light and dark values")
+    func assetCatalog() throws {
         let tokens = try loadTokens()
         
-        #expect(tokens.count == 20)
+        #expect(tokens.count == 22)
         for token in tokens {
             let color = try #require(UIColor(named: "Select/\(token.swift)"), "\(token.swift) is missing from SelectColors.xcassets")
             
@@ -22,22 +22,49 @@ struct SelectTokensTests {
         }
     }
     
-    @Test
-    func colorTokensUseTheAssetCatalog() {
+    @Test("The colours in code come from the asset catalogue")
+    func colorsInCode() {
         #expect(Color.select.accent == Color("Select/accent"))
         #expect(Color.select.textPrimary == Color("Select/textPrimary"))
     }
     
-    @Test
-    func sizeTokensMatchFigma() {
+    /// The pairs of the bubbles and the marks: the small text needs 4.5, the outline of an empty mark 3 (WCAG 2.2, 1.4.3 and 1.4.11).
+    @Test("Text in the bubbles and the empty marks stand out from what's under them, in both themes",
+          arguments: [("bubbleOwnSecondary", "bubbleOwn", 0.0, 4.5),
+                      ("bubbleOwnSecondary", "bubbleOwn", 0.1, 4.5),
+                      ("bubbleOwnAccent", "bubbleOwn", 0.0, 4.5),
+                      ("bubbleOwnDanger", "bubbleOwn", 0.0, 4.5),
+                      ("textSecondary", "bubbleIncoming", 0.0, 4.5),
+                      ("textSecondary", "bubbleIncoming", 0.1, 4.5),
+                      ("accent", "bubbleIncoming", 0.0, 4.5),
+                      ("accent", "bgTimeline", 0.0, 4.5),
+                      ("textSecondary", "bgTimeline", 0.0, 4.5),
+                      ("textSecondary", "bgScreen", 0.0, 3.0),
+                      ("textSecondary", "bgCard", 0.0, 3.0),
+                      ("textSecondary", "bgSecondary", 0.0, 3.0)])
+    func contrast(foreground: String, background: String, tint: Double, minimum: Double) throws {
+        let tokens = try loadTokens()
+        let foreground = try #require(tokens.first { $0.swift == foreground })
+        let background = try #require(tokens.first { $0.swift == background })
+        
+        for (front, back) in [(foreground.light, background.light), (foreground.dark, background.dark)] {
+            let frontColor = rgb(hex: front)
+            // The speed of a voice message is on a tint of its own colour.
+            let backColor = zip(frontColor, rgb(hex: back)).map { $0 * tint + $1 * (1 - tint) }
+            #expect(contrast(frontColor, backColor) >= minimum, "\(front) on \(back)")
+        }
+    }
+    
+    @Test("The spacings and radii are Figma's")
+    func sizes() {
         #expect([Spacing.s2, Spacing.s3, Spacing.s4, Spacing.s6, Spacing.s8, Spacing.s10, Spacing.s12, Spacing.s14] == [2, 3, 4, 6, 8, 10, 12, 14])
         #expect([Spacing.s16, Spacing.s20, Spacing.s24, Spacing.s32] == [16, 20, 24, 32])
         #expect([Radius.card, Radius.button, Radius.buttonCompact, Radius.input, Radius.inputCompact, Radius.avatar, Radius.avatarSmall] == [24, 24, 20, 24, 20, 24, 16])
         #expect([Radius.bubble, Radius.bubbleTail, Radius.sheet, Radius.segmentTrack, Radius.segmentThumb, Radius.full] == [24, 14, 24, 20, 16, 999])
     }
     
-    @Test
-    func textStylesScaleWithDynamicType() {
+    @Test("The text styles scale with Dynamic Type")
+    func textStyles() {
         #expect(Font.select.body == Font.system(.body, weight: .regular))
         #expect(Font.select.titleLarge == Font.system(.largeTitle, weight: .bold))
         #expect(Font.select.titleScreen == Font.system(.title, weight: .bold))
@@ -72,6 +99,22 @@ struct SelectTokensTests {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return [red, green, blue, alpha].map { Int(($0 * 255).rounded()) }
+    }
+    
+    private func rgb(hex: String) -> [Double] {
+        expectedComponents(hex: hex, alpha: nil).prefix(3).map { Double($0) / 255 }
+    }
+    
+    /// The WCAG contrast ratio of two sRGB colours.
+    private func contrast(_ first: [Double], _ second: [Double]) -> Double {
+        func luminance(_ color: [Double]) -> Double {
+            zip(color, [0.2126, 0.7152, 0.0722]).map { component, weight in
+                weight * (component <= 0.04045 ? component / 12.92 : pow((component + 0.055) / 1.055, 2.4))
+            }
+            .reduce(0, +)
+        }
+        let luminances = [luminance(first), luminance(second)].sorted()
+        return (luminances[1] + 0.05) / (luminances[0] + 0.05)
     }
     
     private func expectedComponents(hex: String, alpha: Double?) -> [Int] {

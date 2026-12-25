@@ -7,14 +7,17 @@
 @testable import ElementX
 import Testing
 
-struct SelectHooksTests {
-    @Test
-    func setUpIsTheProtocolWitness() {
-        defer {
-            ScreenViewHooks.reset()
-            TimelineItemViewHooks.reset()
-            SelectTheme.reset()
-        }
+final class SelectHooksTests {
+    init() {
+        SelectHooks.reset()
+    }
+    
+    isolated deinit {
+        SelectHooks.reset()
+    }
+    
+    @Test("`setUp()` called through the protocol registers the Select hooks")
+    func setUpThroughTheProtocol() {
         let appHooks = AppHooks()
         
         (appHooks as any AppHooksProtocol).setUp()
@@ -22,8 +25,8 @@ struct SelectHooksTests {
         #expect(appHooks.rootFlowHook is SelectRootFlowHook)
     }
     
-    @Test
-    func registeringTwiceKeepsTheLatestDependencies() throws {
+    @Test("Registering again replaces the dependencies")
+    func registeringTwice() throws {
         let appHooks = AppHooks()
         let firstRuntime = SelectRuntime()
         let secondRuntime = SelectRuntime()
@@ -33,5 +36,14 @@ struct SelectHooksTests {
         
         let hook = try #require(appHooks.rootFlowHook as? SelectRootFlowHook)
         #expect(hook.runtime === secondRuntime)
+    }
+}
+
+extension SelectHooks {
+    /// Gives the registries and the theme that the whole process shares back to upstream.
+    static func reset() {
+        ScreenViewHooks.reset()
+        TimelineItemViewHooks.reset()
+        SelectTheme.reset()
     }
 }

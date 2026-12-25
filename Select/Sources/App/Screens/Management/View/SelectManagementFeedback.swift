@@ -24,9 +24,12 @@ private struct SelectManagementFailureAlert: ViewModifier {
     let model: SelectManagementModel
     let isCovered: Bool
     
+    /// Stays in the alert while it closes: the model has no failure by then.
+    @State private var closingFailure: String?
+    
     func body(content: Content) -> some View {
         content
-            .alert(model.actionFailure ?? SL10n.screenSelectGroupManagementFailed, isPresented: isPresented) {
+            .alert(model.actionFailure ?? closingFailure ?? "", isPresented: isPresented) {
                 Button(SL10n.actionSelectDone) { }
             }
     }
@@ -34,6 +37,7 @@ private struct SelectManagementFailureAlert: ViewModifier {
     private var isPresented: Binding<Bool> {
         Binding { model.actionFailure != nil && !isCovered } set: { isPresented in
             if !isPresented, !isCovered {
+                closingFailure = model.actionFailure
                 model.dismissActionFailure()
             }
         }

@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "Select needs the camera to take photos and videos you send in chats.";
+"NSContactsUsageDescription" = "Select uses your contacts to find people you know. Phone numbers are hashed before they leave the device.";
+"NSFaceIDUsageDescription" = "Face ID is used to protect access to your account.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Select uses your location to show you on the map in chats.";
+"NSLocationWhenInUseUsageDescription" = "Select uses your location to show you on the map in chats.";
+"NSMicrophoneUsageDescription" = "Select needs the microphone for calls, voice messages and videos.";
+"NSPhotoLibraryAddUsageDescription" = "Select saves photos and videos from chats to your photo library.";
+"NSPhotoLibraryUsageDescription" = "Select saves photos and videos from chats to your photo library.";

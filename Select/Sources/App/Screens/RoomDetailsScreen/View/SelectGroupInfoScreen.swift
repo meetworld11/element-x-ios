@@ -42,7 +42,7 @@ struct SelectGroupInfoScreen: View {
             .padding(.horizontal, Spacing.s16)
             .padding(.bottom, Spacing.s8)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .navigationBarTitleDisplayMode(.inline)
         .alert(item: $context.alertInfo)
         .sheet(isPresented: $isShowingMembers) {

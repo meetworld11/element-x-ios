@@ -63,7 +63,6 @@ enum SelectTheme {
         UIColor.compound.override(\.bgCanvasDefault, with: canvasColor)
         // UIKit uses it only as the tint of the windows: the selected tab and the system buttons of bars and alerts.
         UIColor.compound.override(\.textActionPrimary, with: UIColor(named: "Select/accent"))
-        UITabBar.appearance().unselectedItemTintColor = UIColor(named: "Select/textSecondary")
     }
     
     /// Restores the Compound colours.
@@ -72,7 +71,6 @@ enum SelectTheme {
             Color.compound.override(override.token, with: nil)
             UIColor.compound.override(override.uiToken, with: nil)
         }
-        UITabBar.appearance().unselectedItemTintColor = nil
     }
     
     /// The screen's background, and the timeline's inside `selectTimelineBackground`: the upstream table of messages

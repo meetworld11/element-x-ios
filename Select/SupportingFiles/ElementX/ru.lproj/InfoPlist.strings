@@ -1,0 +1,8 @@
+"NSCameraUsageDescription" = "Камера нужна Select, чтобы снимать фото и видео для чатов.";
+"NSContactsUsageDescription" = "Select ищет среди контактов ваших знакомых. Номера телефонов хешируются до отправки с устройства.";
+"NSFaceIDUsageDescription" = "Face ID защищает доступ к вашему аккаунту.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Местоположение нужно Select, чтобы показать вас на карте в чате.";
+"NSLocationWhenInUseUsageDescription" = "Местоположение нужно Select, чтобы показать вас на карте в чате.";
+"NSMicrophoneUsageDescription" = "Микрофон нужен Select для звонков, голосовых сообщений и видео.";
+"NSPhotoLibraryAddUsageDescription" = "Select сохраняет фото и видео из чатов в вашу медиатеку.";
+"NSPhotoLibraryUsageDescription" = "Select сохраняет фото и видео из чатов в вашу медиатеку.";

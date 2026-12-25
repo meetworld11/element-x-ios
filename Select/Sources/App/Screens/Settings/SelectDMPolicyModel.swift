@@ -9,7 +9,7 @@ import Observation
 
 /// «Кто может писать мне» (`PUT /me/dm-policy`): everyone, members of a shared group, or contacts only. «Только
 /// контакты» needs the address book matched: at once, and again when the last match is older than 7 days (AC-C21).
-@MainActor @Observable
+@Observable
 final class SelectDMPolicyModel {
     static let suiteName = "io.select.contacts"
     static let matchInterval: TimeInterval = 7 * 24 * 3600
@@ -23,6 +23,12 @@ final class SelectDMPolicyModel {
     @ObservationIgnored private let userDefaults: UserDefaults
     @ObservationIgnored private let lastMatchKey: String
     @ObservationIgnored private let now: () -> Date
+    /// The last policy the server confirmed: a refused choice goes back to it.
+    @ObservationIgnored private var savedPolicy: SelectDMPolicy?
+    /// The choice to send once the request in flight is answered.
+    @ObservationIgnored private var pendingPolicy: SelectDMPolicy?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var saveCount = 0
     
     init(apiClient: SelectAPIClientProtocol,
          contactsStore: SelectContactsStoreProtocol,
@@ -31,6 +37,7 @@ final class SelectDMPolicyModel {
          policy: SelectDMPolicy? = nil,
          now: @escaping () -> Date = { .now }) {
         self.policy = policy
+        savedPolicy = policy
         self.apiClient = apiClient
         self.contactsStore = contactsStore
         self.userDefaults = userDefaults
@@ -39,30 +46,31 @@ final class SelectDMPolicyModel {
     }
     
     func load() async {
+        let previousSaveCount = saveCount
         switch await apiClient.dmPolicy() {
         case .success(let policy):
-            self.policy = policy
+            // A choice saved meanwhile is newer than this answer.
+            guard saveCount == previousSaveCount else { return }
+            savedPolicy = policy
+            if saveTask == nil {
+                self.policy = policy
+            }
         case .failure(let error):
+            // A request cancelled with its screen didn't fail.
+            guard !Task.isCancelled else { return }
             MXLog.error("Failed loading the DM policy: \(error)")
             hasFailed = true
         }
     }
     
-    func select(_ policy: SelectDMPolicy) async {
-        let previous = self.policy
+    /// Shows the choice at once and saves it. Of the choices made during a request only the last one is sent after it.
+    @discardableResult
+    func select(_ policy: SelectDMPolicy) -> Task<Void, Never> {
         self.policy = policy
-        switch await apiClient.setDMPolicy(policy) {
-        case .success(let saved):
-            self.policy = saved
-            hasFailed = false
-            if saved == .contacts {
-                await matchContacts()
-            }
-        case .failure(let error):
-            MXLog.error("Failed saving the DM policy: \(error)")
-            self.policy = previous
-            hasFailed = true
-        }
+        pendingPolicy = policy
+        let task = saveTask ?? Task { await savePendingPolicies() }
+        saveTask = task
+        return task
     }
     
     /// At session start: «Только контакты» stays current with the address book.
@@ -78,6 +86,32 @@ final class SelectDMPolicyModel {
     /// Back to the screen after the alert.
     func dismissFailure() {
         hasFailed = false
+    }
+    
+    private func savePendingPolicies() async {
+        let previousSaveCount = saveCount
+        while let policy = pendingPolicy {
+            pendingPolicy = nil
+            var isSaved = false
+            switch await apiClient.setDMPolicy(policy) {
+            case .success(let saved):
+                savedPolicy = saved
+                saveCount += 1
+                isSaved = true
+            case .failure(let error):
+                MXLog.error("Failed saving the DM policy: \(error)")
+            }
+            // A newer choice stays on the screen, and its own answer decides.
+            if pendingPolicy == nil {
+                self.policy = savedPolicy
+                hasFailed = !isSaved
+            }
+        }
+        saveTask = nil
+        // Not a part of the save: it may wait for the user to allow the contacts.
+        if saveCount != previousSaveCount, savedPolicy == .contacts {
+            await matchContacts()
+        }
     }
     
     private func matchContacts() async {

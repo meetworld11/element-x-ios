@@ -14,8 +14,11 @@ struct SelectCreateGroupScreen: View {
     let onCancel: () -> Void
     let onCreated: (String) -> Void
     
+    /// The picked photo while it loads.
     @State private var photoItem: PhotosPickerItem?
     @State private var cover: Image?
+    @State private var hasPhotoFailed = false
+    @FocusState private var isDescriptionFocused: Bool
     
     var body: some View {
         ScrollView {
@@ -25,9 +28,10 @@ struct SelectCreateGroupScreen: View {
                 kindPicker
             }
             .padding([.horizontal, .bottom], Spacing.s16)
+            .disabled(model.state == .creating)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .selectBottomBar {
             Button(SL10n.actionSelectCreate) {
                 Task {
@@ -37,26 +41,37 @@ struct SelectCreateGroupScreen: View {
                 }
             }
             .buttonStyle(.select(isLoading: model.state == .creating, fillsWidth: true))
-            .disabled(!model.canCreate)
+            .disabled(!model.canCreate || photoItem != nil)
             .accessibilityIdentifier(SelectA11yIdentifiers.createGroupSubmit)
         }
         .selectNavigationTitle(SL10n.screenSelectCreateGroupTitle)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
+                // The server has the group once it's asked for: leaving wouldn't take it back.
                 SelectHeaderButton(title: SL10n.actionSelectCancel, font: .select.body, action: onCancel)
+                    .disabled(model.state == .creating)
             }
         }
         .onChange(of: cities.selectedCityID, initial: true) { _, cityID in
             model.cityID = cityID
         }
-        .onChange(of: photoItem) { _, item in
-            Task {
-                guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
+        // Another pick cancels the load of the previous one.
+        .task(id: photoItem) {
+            guard let photoItem else { return }
+            let data = try? await photoItem.loadTransferable(type: Data.self)
+            guard !Task.isCancelled else { return }
+            if let data, let image = UIImage(data: data) {
                 model.coverData = data
                 cover = Image(uiImage: image)
+            } else {
+                hasPhotoFailed = true
             }
+            self.photoItem = nil
         }
         .alert(SL10n.screenSelectCreateGroupFailed, isPresented: hasFailed) {
+            Button(SL10n.actionSelectDone) { }
+        }
+        .alert(SL10n.commonSelectErrorPhoto, isPresented: $hasPhotoFailed) {
             Button(SL10n.actionSelectDone) { }
         }
         .task { await cities.load() }
@@ -86,6 +101,11 @@ struct SelectCreateGroupScreen: View {
                     .frame(minWidth: 140, minHeight: 144)
                 }
             }
+            .overlay {
+                if photoItem != nil {
+                    ProgressView()
+                }
+            }
             .background(Color.select.accent.opacity(0.05))
             .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay {
@@ -99,7 +119,6 @@ struct SelectCreateGroupScreen: View {
     private var details: some View {
         VStack(spacing: 0) {
             SelectGroupNameRow(name: $model.name)
-                .formRow()
             SelectDivider()
             Menu {
                 ForEach(cities.sections(matching: "").flatMap(\.cities), id: \.id) { city in
@@ -110,7 +129,7 @@ struct SelectCreateGroupScreen: View {
                     Text(SL10n.screenSelectCreateGroupCity)
                         .foregroundStyle(.select.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(cities.selectedCityID.flatMap(cities.city) ?? SL10n.screenSelectCreateGroupCityNone)
+                    Text(cities.selectedCityID.flatMap(cities.cityName) ?? SL10n.screenSelectCreateGroupCityNone)
                         .foregroundStyle(.select.textSecondary)
                     SelectIconView(.caretRight, size: 16)
                         .foregroundStyle(.select.textSecondary)
@@ -128,9 +147,13 @@ struct SelectCreateGroupScreen: View {
                           prompt: Text(SL10n.screenSelectCreateGroupDescriptionPlaceholder).foregroundStyle(.select.textSecondary), axis: .vertical)
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
+                    .focused($isDescriptionFocused)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .formRow()
+            .contentShape(Rectangle())
+            .onTapGesture { isDescriptionFocused = true }
+            .selectKeepsKeyboard()
         }
         .font(.select.body)
         .tint(.select.accent)
@@ -160,6 +183,7 @@ struct SelectCreateGroupScreen: View {
 private struct SelectGroupNameRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var name: String
+    @FocusState private var isFocused: Bool
     
     var body: some View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
@@ -171,8 +195,13 @@ private struct SelectGroupNameRow: View {
                       prompt: Text(SL10n.screenSelectCreateGroupNamePlaceholder).foregroundStyle(.select.textSecondary))
                 .foregroundStyle(.select.textSecondary)
                 .multilineTextAlignment(isStacked ? .leading : .trailing)
+                .focused($isFocused)
                 .accessibilityIdentifier(SelectA11yIdentifiers.createGroupName)
         }
+        .formRow()
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+        .selectKeepsKeyboard()
     }
 }
 

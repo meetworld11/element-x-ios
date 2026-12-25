@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Contacts
 @testable import ElementX
 import Foundation
 import Testing
@@ -15,6 +16,7 @@ struct SelectContactsServiceTests {
                       ("79163334455", "+79163334455"),
                       ("916 444-55-66", "+79164445566"),
                       ("00 44 7700 900123", "+447700900123"),
+                      ("+٧ ٩١٦ ١١١-٢٢-٣٣", "+79161112233"),
                       ("123", nil)])
     func e164(phone: String, expected: String?) {
         #expect(SelectContactsService.e164(phone, defaultCountry: .russia) == expected)
@@ -69,6 +71,24 @@ struct SelectContactsServiceTests {
     private static let expectedHash = "d052171638c1c21025726da4da8c7be01e69b44c818b6029d429cd6632e95449"
 }
 
+struct SelectContactsStoreTests {
+    @Test("A contact is called by the full name, a company by its own, and one with neither has none")
+    func name() throws {
+        let person = CNMutableContact()
+        person.givenName = "Елена"
+        person.familyName = "Новикова"
+        let company = CNMutableContact()
+        company.contactType = .organization
+        company.organizationName = "Пекарня"
+        
+        // The order is the phone's.
+        let name = try #require(SelectContactsStore.name(of: person))
+        #expect(Set(name.components(separatedBy: " ")) == ["Елена", "Новикова"])
+        #expect(SelectContactsStore.name(of: company) == "Пекарня")
+        #expect(SelectContactsStore.name(of: CNMutableContact()) == nil)
+    }
+}
+
 struct SelectStartChatModelTests {
     @Test("Allowing access syncs the contacts; refusing shows the denied state")
     func access() async {
@@ -76,7 +96,7 @@ struct SelectStartChatModelTests {
         #expect(allowing.contactsState == .notRequested)
         await allowing.requestAccess()
         #expect(allowing.contactsState == .loaded)
-        #expect(allowing.notOnSelect.count + allowing.onSelect.count == SelectFixedContactsStore.sample.count)
+        #expect(allowing.contactsNotOnSelect.count + allowing.contactsOnSelect.count == SelectFixedContactsStore.sample.count)
         
         let denied = SelectStartChatModel(apiClient: SelectAPIClientMock(.existingUser), contactsStore: SelectFixedContactsStore(access: .denied), defaultCountry: .russia)
         #expect(denied.contactsState == .denied)
@@ -115,7 +135,38 @@ struct SelectStartChatModelTests {
         try await deferFulfillment(model.observe(\.searchResults)) { !$0.isEmpty }.fulfill()
         
         #expect(apiClient.searchPeopleQueryLimitReceivedArguments?.query == person.nick)
-        #expect(model.searchResults.map(\.name) == ["Ольга Соколова", "@nameless"])
+        #expect(model.searchResults.map(model.name(of:)) == ["Ольга Соколова", "@nameless"])
         #expect(model.searchResults.map(\.canMessage) == [false, true])
+    }
+    
+    @Test("A profile that an earlier search still loads replaces the nick once it comes")
+    func lateProfile() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let person = SelectContract.response(SelectPeopleResponse.self, of: .searchPeople).results[0]
+        apiClient.searchPeopleQueryLimitReturnValue = .success([person])
+        let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test"))
+        let (profiles, profileContinuation) = AsyncStream<UserProfile>.makeStream()
+        let (requests, requestContinuation) = AsyncStream<String>.makeStream()
+        clientProxy.profileForClosure = { userID in
+            requestContinuation.yield(userID)
+            for await profile in profiles {
+                return .success(profile)
+            }
+            return .failure(.forbiddenAccess)
+        }
+        let userProfiles = SelectUserProfiles(clientProxy: clientProxy)
+        let model = SelectStartChatModel(apiClient: apiClient, contactsStore: SelectFixedContactsStore(access: .denied), defaultCountry: .russia,
+                                         userProfiles: userProfiles)
+        let requested = deferFulfillment(requests) { $0 == person.userID }
+        async let earlierLoad: Void = userProfiles.load([person.userID])
+        try await requested.fulfill()
+        
+        model.query = person.nick
+        try await deferFulfillment(model.observe(\.searchResults)) { !$0.isEmpty }.fulfill()
+        #expect(model.searchResults.map(model.name(of:)) == ["@\(person.nick)"])
+        
+        profileContinuation.yield(UserProfile(userID: person.userID, displayName: "Ольга Соколова"))
+        await earlierLoad
+        #expect(model.searchResults.map(model.name(of:)) == ["Ольга Соколова"])
     }
 }

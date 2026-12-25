@@ -106,15 +106,14 @@ struct SelectComposerButton: View {
 struct SelectComposerNotice: View {
     @State private var isAboveHomeIndicator = true
     
-    /// In bold before the text.
-    var title: String?
+    /// Markdown: the emphasised part is semibold.
     let text: String
     
     var body: some View {
         HStack(spacing: Spacing.s12) {
             SelectIconView(.lockSimple, size: 20, relativeTo: .subheadline)
                 .foregroundStyle(.select.badgeAdmin)
-            label
+            Text(styledText)
                 .font(.select.bodySecondary)
                 .foregroundStyle(.select.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,9 +129,14 @@ struct SelectComposerNotice: View {
         .selectReadHomeIndicator($isAboveHomeIndicator)
     }
     
-    private var label: Text {
-        guard let title else { return Text(text) }
-        return Text("\(Text(title).font(.select.bodySecondaryEmphasis)) \(Text(text))")
+    private var styledText: AttributedString {
+        guard var styled = try? AttributedString(markdown: text) else { return AttributedString(text) }
+        for run in styled.runs where run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true {
+            // The intent alone would be bold.
+            styled[run.range].inlinePresentationIntent = nil
+            styled[run.range].swiftUI.font = .select.bodySecondaryEmphasis
+        }
+        return styled
     }
 }
 
@@ -156,7 +160,7 @@ struct SelectComposer_Previews: PreviewProvider, TestablePreview {
             SelectComposer(placeholder: "Сообщение", text: .constant(""))
             SelectComposer(placeholder: "Сообщение", text: .constant("Давай в 21:00, центр"))
             SelectComposer(placeholder: "Сообщение", text: .constant(""), disabledNotice: "Писать в этой группе могут только админы")
-            SelectComposerNotice(title: "Нельзя написать:", text: "пользователь принимает сообщения только от участников общих групп")
+            SelectComposerNotice(text: "**Нельзя написать:** пользователь принимает сообщения только от участников общих групп")
             HStack(spacing: Spacing.s8) {
                 ForEach(SelectComposerButton.Kind.allCases, id: \.self) { kind in
                     SelectComposerButton(kind: kind) { }

@@ -70,7 +70,7 @@ struct SelectComposerToolbar: View {
             }
             .opacity(isVoiceMessage ? 0 : 1)
             .allowsHitTesting(!isVoiceMessage)
-            .accessibilityHidden(isVoiceMessage)
+            .accessibilityHidden(true, isEnabled: isVoiceMessage)
             
             if isVoiceMessage {
                 voiceMessageContent

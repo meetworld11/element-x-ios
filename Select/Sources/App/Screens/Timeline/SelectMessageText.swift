@@ -61,6 +61,15 @@ enum SelectMessageText {
         return paragraphs.map(trimmingNewlines).filter { !$0.characters.isEmpty }
     }
     
+    /// The links with their visible text, in the order of the text. A link with parts in different styles is one.
+    static func links(in paragraphs: [AttributedString]) -> [(title: String, url: URL)] {
+        paragraphs.flatMap { paragraph in
+            paragraph.runs[\.link].compactMap { url, range in
+                url.map { (title: String(paragraph[range].characters), url: $0) }
+            }
+        }
+    }
+    
     /// The caption of an attachment, `nil` when there is nothing to read.
     static func caption(_ caption: String?, formatted: AttributedString?) -> AttributedString? {
         guard let caption, !caption.isBlank else { return nil }

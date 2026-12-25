@@ -21,7 +21,7 @@ struct SelectHomeTabsTests {
     func tabsByRole(role: SelectPlatformRole, expected: [HomeTab]) {
         let roots = makeRoots()
         
-        #expect(roots.tabs(for: role).map(\.details.tag) == expected)
+        #expect(roots.updateTabs(for: role).map(\.details.tag) == expected)
         #expect(SelectTabKind.kinds(for: role).map(\.tag) == expected)
     }
     
@@ -32,7 +32,7 @@ struct SelectHomeTabsTests {
         upstream.navigationSplitCoordinator = split
         upstream.badgeCount = 2
         
-        let chats = try #require(makeRoots(chats: .init(coordinator: split, details: upstream)).tabs(for: .model).first?.details)
+        let chats = try #require(makeRoots(chats: .init(coordinator: split, details: upstream)).updateTabs(for: .model).first?.details)
         
         #expect(chats.title == SL10n.screenSelectTabChats)
         #expect(chats.icon != upstream.icon)

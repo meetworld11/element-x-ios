@@ -25,6 +25,8 @@ struct SelectOTPScreen: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // The check goes on without the screen, and its result would be lost.
+                .disabled(context.viewState.isVerifying)
                 .accessibilityLabel(SL10n.a11yBack)
                 .padding(.leading, -Spacing.s8)
                 .padding(.bottom, Spacing.s16)
@@ -69,8 +71,10 @@ struct SelectOTPScreen: View {
             }
         }
         .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .background(Color.select.bgScreen)
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        // Turns the back swipe off too.
+        .navigationBarBackButtonHidden(context.viewState.isVerifying)
         .alert(item: $context.alertInfo)
         .onAppear { isCodeFocused = true }
         .onChange(of: context.viewState.isVerifying) { _, isVerifying in
@@ -129,6 +133,7 @@ struct SelectOTPScreen: View {
                     .accessibilityIdentifier(SelectA11yIdentifiers.otpError)
             }
         }
+        .selectAnnouncesError(context.viewState.error?.message)
     }
     
     @ViewBuilder

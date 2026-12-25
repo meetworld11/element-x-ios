@@ -36,7 +36,7 @@ struct SelectMyGroupsScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .safeAreaInset(edge: .bottom) {
             Button(action: onCreateGroup) {
                 HStack(spacing: Spacing.s8) {
@@ -55,7 +55,7 @@ struct SelectMyGroupsScreen: View {
         .navigationTitle(SL10n.screenSelectTabMyGroups)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .task { await load() }
         .task { await cities.load() }
         .refreshable { await load(isRefreshing: true) }
@@ -66,7 +66,7 @@ struct SelectMyGroupsScreen: View {
         if let groups {
             if hasFailed {
                 // The groups below are from the last successful load.
-                SelectWarningBanner(text: "\(SL10n.screenSelectGroupsErrorTitle). \(SL10n.screenSelectGroupsErrorMessage)", style: .card)
+                SelectWarningBanner(text: SL10n.screenSelectGroupsErrorRefresh, style: .card)
             }
             if groups.isEmpty {
                 // Near the title: the button below is the main thing here.
@@ -101,7 +101,7 @@ struct SelectMyGroupsScreen: View {
                         Text(group.name)
                             .font(.select.bodyEmphasis)
                             .foregroundStyle(.select.textPrimary)
-                        Text([cities.city(group.cityID), SL10n.screenSelectGroupMembers(group.memberCount)].compactMap(\.self).joined(separator: " · "))
+                        Text([cities.cityName(group.cityID), SL10n.screenSelectGroupMembers(group.memberCount)].compactMap(\.self).joined(separator: " · "))
                             .font(.select.bodySecondary)
                             .foregroundStyle(.select.textSecondary)
                     }

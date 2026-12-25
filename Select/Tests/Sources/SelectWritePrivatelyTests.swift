@@ -63,7 +63,7 @@ struct SelectWritePrivatelyTests {
         let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test"))
         clientProxy.directRoomForUserIDClosure = { $0 == "@olga:select.test" ? .success("!dm") : .success(nil) }
         
-        let roomID = await makeDirectChats(clientProxy).roomID(with: "@olga:select.test")
+        let roomID = await makeDirectChats(clientProxy).findOrCreateRoom(with: "@olga:select.test")
         
         #expect(roomID == "!dm")
         #expect(clientProxy.createRoomCallsCount == 0)
@@ -75,10 +75,28 @@ struct SelectWritePrivatelyTests {
         clientProxy.directRoomForUserIDReturnValue = .success(nil)
         clientProxy.createRoomReturnValue = .success("!new")
         
-        let roomID = await makeDirectChats(clientProxy).roomID(with: "@olga:select.test")
+        let roomID = await makeDirectChats(clientProxy).findOrCreateRoom(with: "@olga:select.test")
         
         #expect(roomID == "!new")
         #expect(clientProxy.createRoomReceivedParameters == .directRoom(userID: "@olga:select.test"))
+    }
+    
+    @Test("Two taps in a row create one chat; after a failure the next one tries again")
+    func repeatedTaps() async {
+        let clientProxy = ClientProxyMock(.init(userID: "@alice:select.test"))
+        clientProxy.directRoomForUserIDReturnValue = .success(nil)
+        clientProxy.createRoomReturnValue = .failure(.sdkError(ClientProxyMockError.generic))
+        let directChats = makeDirectChats(clientProxy)
+        #expect(await directChats.findOrCreateRoom(with: "@olga:select.test") == nil)
+        #expect(clientProxy.createRoomCallsCount == 1)
+        
+        clientProxy.createRoomReturnValue = .success("!new")
+        async let first = directChats.findOrCreateRoom(with: "@olga:select.test")
+        async let second = directChats.findOrCreateRoom(with: "@olga:select.test")
+        let roomIDs = await [first, second]
+        
+        #expect(roomIDs == ["!new", "!new"])
+        #expect(clientProxy.createRoomCallsCount == 2)
     }
     
     // MARK: - Helpers

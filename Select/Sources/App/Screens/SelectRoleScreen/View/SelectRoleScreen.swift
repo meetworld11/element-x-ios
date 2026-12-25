@@ -49,9 +49,9 @@ struct SelectRoleScreen: View {
             }
         }
         .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .navigationBarBackButtonHidden()
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
     }
     
     private var continueButton: some View {

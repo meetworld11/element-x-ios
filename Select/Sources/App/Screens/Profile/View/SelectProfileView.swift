@@ -26,6 +26,7 @@ struct SelectProfileView: View {
     @State private var loadedProfile: SelectProfile?
     @State private var reportTarget: SelectReportTarget?
     @State private var isConfirmingBlock = false
+    @State private var isOpeningChat = false
     
     var body: some View {
         ScrollView {
@@ -42,7 +43,7 @@ struct SelectProfileView: View {
             .padding(.top, Spacing.s8)
             .padding(.bottom, Spacing.s16)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadProfile() }
         .selectSheet(item: $reportTarget) { target in
@@ -97,7 +98,7 @@ struct SelectProfileView: View {
             SelectButtonRow {
                 // Grey for a blocked person (1:3720), the pale accent for one who limits messages (2041:248).
                 SelectActionTile(title: SL10n.actionSelectWrite, icon: .chatCircleTextFill, kind: isBlocked == true ? .regular : .prominent) { writePrivately() }
-                    .disabled(profile?.canMessage == false || isBlocked == true)
+                    .disabled(profile?.canMessage == false || isBlocked == true || isOpeningChat)
                 SelectActionTile(title: SL10n.actionSelectReport, icon: .flag) {
                     reportTarget = SelectReportTarget(targetUserID: userID, name: name)
                 }
@@ -127,9 +128,11 @@ struct SelectProfileView: View {
     }
     
     private func writePrivately() {
-        guard let directChats = runtime.sessionContext?.directChats else { return }
+        guard !isOpeningChat, let directChats = runtime.sessionContext?.directChats else { return }
+        isOpeningChat = true
         Task {
-            if let roomID = await directChats.roomID(with: userID) {
+            defer { isOpeningChat = false }
+            if let roomID = await directChats.findOrCreateRoom(with: userID) {
                 runtime.openRoute?(.room(roomID: roomID, via: []))
             }
         }

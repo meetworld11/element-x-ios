@@ -127,6 +127,6 @@ struct SelectIconView: View {
             .frame(width: size, height: size)
             .flipsForRightToLeftLayoutDirection(icon.isDirectional)
             .accessibilityLabel(accessibilityLabel ?? "")
-            .accessibilityHidden(accessibilityLabel == nil)
+            .accessibilityHidden(true, isEnabled: accessibilityLabel == nil)
     }
 }

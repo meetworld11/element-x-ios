@@ -111,7 +111,7 @@ struct SelectOngoingCallBanner: View {
     
     private var title: String {
         guard participantCount > 0 else { return SL10n.screenSelectRoomOngoingCallTitle }
-        return "\(SL10n.screenSelectRoomOngoingCallTitle) · \(SL10n.screenSelectGroupMembers(participantCount))"
+        return SL10n.screenSelectRoomOngoingCallMembers(SL10n.screenSelectGroupMembers(participantCount))
     }
 }
 
@@ -120,7 +120,7 @@ struct SelectOpenGroupNotice: View {
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.s8) {
             SelectIconView(.globe, size: 16, relativeTo: .footnote)
-            Text("\(SL10n.screenSelectRoomOpenGroupTitle) \(SL10n.screenSelectRoomOpenGroupMessage)")
+            Text(SL10n.screenSelectRoomOpenGroupNotice)
                 .font(.select.captionEmphasis)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

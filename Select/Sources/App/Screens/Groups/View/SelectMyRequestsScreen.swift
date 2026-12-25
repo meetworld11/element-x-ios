@@ -67,7 +67,7 @@ struct SelectMyRequestsScreen: View {
                         .font(.select.body)
                         .foregroundStyle(.select.textPrimary)
                     if let reason = request.reason, request.status == .rejected {
-                        Text(SL10n.screenSelectGroupReason(reason))
+                        Text(SL10n.screenSelectGroupReason(SelectModerationReason.localized(reason)))
                             .font(.select.caption)
                             .foregroundStyle(.select.textSecondary)
                     }
@@ -100,6 +100,8 @@ struct SelectMyRequestsScreen: View {
         case .success(let requests):
             loadedRequests = requests
         case .failure(let error):
+            // Leaving the screen cancels the request, which isn't a failure to show on the way back.
+            guard !Task.isCancelled else { return }
             MXLog.error("Failed loading my requests: \(error)")
             hasFailed = true
         }
@@ -115,7 +117,7 @@ private extension SelectJoinRequest {
 /// When the user can ask a group again, in words.
 enum SelectGroupRejoin {
     /// Whether a request or join is refused until `rejoinAllowedAt`.
-    static func isBlocked(until rejoinAllowedAt: Date?, now: Date) -> Bool {
+    static func isWaiting(until rejoinAllowedAt: Date?, now: Date) -> Bool {
         rejoinAllowedAt.map { $0 > now } ?? false
     }
     
@@ -132,7 +134,7 @@ enum SelectGroupRejoin {
         case .joined: SL10n.screenSelectMyRequestsStatusJoined
         case .withdrawn: SL10n.screenSelectMyRequestsStatusWithdrawn
         case .rejected:
-            if let rejoinAllowedAt = request.rejoinAllowedAt, isBlocked(until: rejoinAllowedAt, now: now) {
+            if let rejoinAllowedAt = request.rejoinAllowedAt, isWaiting(until: rejoinAllowedAt, now: now) {
                 SL10n.screenSelectMyRequestsStatusRejectedUntil(formatted(rejoinAllowedAt))
             } else {
                 SL10n.commonJoinRequestRejected

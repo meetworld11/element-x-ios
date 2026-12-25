@@ -9,7 +9,7 @@ import Observation
 
 /// The superuser's «Управление» (Figma «Главная управления», «Пользователи и роли», «Жалобы», «Настройки
 /// платформы»): users and their roles, complaints, the audit log, cities and platform limits.
-@MainActor @Observable
+@Observable
 final class SelectManagementModel {
     /// What loads by itself, each with its own failure.
     enum Item: Hashable {
@@ -44,7 +44,9 @@ final class SelectManagementModel {
     private(set) var complaintDetails: [String: SelectComplaint]
     private(set) var auditEntries: [SelectAuditEntry]
     private(set) var cities: [SelectAdminCity]
+    /// What the fields show, with the changes that aren't saved yet.
     var settings: SelectPlatformSettings
+    @ObservationIgnored private var savedSettings: SelectPlatformSettings
     /// An empty list says so only once it has loaded.
     private(set) var loadedItems: Set<Item>
     private(set) var failedItems: Set<Item>
@@ -78,6 +80,7 @@ final class SelectManagementModel {
         auditEntries = content.auditEntries
         cities = content.cities
         settings = content.settings
+        savedSettings = content.settings
         groups = Self.byRoomID(content.groups)
         nicks = content.nicks
         loadedItems = content.loadedItems
@@ -86,7 +89,7 @@ final class SelectManagementModel {
     }
     
     /// `nil` until the complaints load: no complaints and not knowing aren't the same.
-    var newComplaintCount: Int? {
+    var openComplaintCount: Int? {
         guard loadedItems.contains(.complaints) || !complaints.isEmpty else { return nil }
         return complaints.count { $0.status != .resolved }
     }
@@ -129,7 +132,7 @@ final class SelectManagementModel {
     
     /// What an audit entry says: «Роль «Админ» выдана: Ольга Соколова».
     func text(of entry: SelectAuditEntry) -> String {
-        [entry.title, target(of: entry)].compactMap(\.self).joined(separator: ": ")
+        target(of: entry).map { SL10n.screenSelectAuditWithTarget(entry.title, $0) } ?? entry.title
     }
     
     /// The group a complaint comes from; `nil` for a direct chat, a profile, and until the details and the groups load.
@@ -168,12 +171,13 @@ final class SelectManagementModel {
             return String(query.dropFirst())
         }
         let compact = query.filter { !" ()-\u{00A0}\u{2011}".contains($0) }
-        if compact.hasPrefix("+"), compact.dropFirst().allSatisfy(\.isNumber) {
-            return compact
+        let digits = compact.selectASCIIDigits
+        if compact.hasPrefix("+"), digits.count == compact.count - 1 {
+            return "+\(digits)"
         }
         // A Russian number the way people write it: «8 916 …» or «7 916 …».
-        if compact.count == 11, compact.allSatisfy(\.isNumber), compact.hasPrefix("8") || compact.hasPrefix("7") {
-            return "+7\(compact.dropFirst())"
+        if compact.count == 11, digits.count == 11, digits.hasPrefix("8") || digits.hasPrefix("7") {
+            return "+7\(digits.dropFirst())"
         }
         return query
     }
@@ -198,7 +202,7 @@ final class SelectManagementModel {
     
     func loadSettings() async {
         await loadCities()
-        await finish(.settings, apiClient.adminSettings()) { self.settings = $0 }
+        await finish(.settings, apiClient.adminSettings()) { show($0) }
     }
     
     /// Loads the messages attached to a complaint, once.
@@ -274,13 +278,11 @@ final class SelectManagementModel {
         await perform({ await self.apiClient.adminUnblockUser(id: user.userID) }, then: replace)
     }
     
-    /// Closes a complaint, blocking its target first when `blocksTarget`.
+    /// Closes a complaint, blocking its target first when there's a `blockReason`.
     @discardableResult
-    func resolve(_ complaint: SelectComplaintSummary, resolution: String, blocksTarget: Bool) async -> Bool {
-        if blocksTarget {
-            // The user reads the reason.
-            let reason = SelectReportModel.Reason(rawValue: complaint.reason)?.title ?? complaint.reason
-            guard await perform({ await self.apiClient.adminBlockUser(id: complaint.targetUserID, reason: reason) }, then: replace) else { return false }
+    func resolve(_ complaint: SelectComplaintSummary, resolution: String, blockReason: String? = nil) async -> Bool {
+        if let blockReason {
+            guard await perform({ await self.apiClient.adminBlockUser(id: complaint.targetUserID, reason: blockReason) }, then: replace) else { return false }
         }
         return await perform {
             await self.apiClient.adminUpdateComplaint(id: complaint.complaintID, status: .resolved, resolution: resolution)
@@ -299,7 +301,8 @@ final class SelectManagementModel {
     func removeFromGroup(_ complaint: SelectComplaintSummary) async -> Bool {
         guard let group = group(of: complaint) else { return false }
         let isRemoved = await perform {
-            let result = await self.apiClient.adminRemoveGroupMember(groupID: group.groupID, userID: complaint.targetUserID, reason: SL10n.screenSelectManagementRemoveReason)
+            let result = await self.apiClient.adminRemoveGroupMember(groupID: group.groupID, userID: complaint.targetUserID,
+                                                                     reason: SelectModerationReason.encode(.rules, comment: ""))
             // Not in the group any more: they left, or the complaint didn't close after removing them.
             if case .failure(.server(let error)) = result, error.code == .notFound {
                 return .success(())
@@ -307,7 +310,7 @@ final class SelectManagementModel {
             return result
         } then: { _ in }
         guard isRemoved else { return false }
-        return await resolve(complaint, resolution: "removed", blocksTarget: false)
+        return await resolve(complaint, resolution: "removed")
     }
     
     /// A city with the given code, or a Latin one made from its name. The backend refuses a code that is taken.
@@ -347,10 +350,12 @@ final class SelectManagementModel {
     
     @discardableResult
     func saveSettings() async -> Bool {
-        await perform {
-            await self.apiClient.adminUpdateSettings(self.settings)
+        let sentSettings = settings
+        return await perform {
+            await self.apiClient.adminUpdateSettings(sentSettings)
         } then: {
-            self.settings = $0
+            self.savedSettings = sentSettings
+            self.show($0)
         }
     }
     
@@ -377,6 +382,17 @@ final class SelectManagementModel {
             .joined()
             .split(separator: "-")
             .joined(separator: "-")
+    }
+    
+    /// Takes the server's limits, except for those changed since the last ones.
+    private func show(_ newSettings: SelectPlatformSettings) {
+        let limits: [WritableKeyPath<SelectPlatformSettings, Int?>] = [\.otpPerPhonePerHour, \.otpResendSeconds, \.otpMaxInvalidAttempts, \.contactsMatchDailyLimit]
+        var shownSettings = newSettings
+        for limit in limits where settings[keyPath: limit] != savedSettings[keyPath: limit] {
+            shownSettings[keyPath: limit] = settings[keyPath: limit]
+        }
+        savedSettings = newSettings
+        settings = shownSettings
     }
     
     private static func byRoomID(_ groups: [SelectGroupSummary]) -> [String: SelectGroupSummary] {
@@ -421,6 +437,13 @@ final class SelectManagementModel {
             actionFailure = failureMessage(error)
             return false
         }
+    }
+}
+
+extension SelectComplaintSummary {
+    /// The reason in words; one this version doesn't know shows as the backend's code.
+    var reasonTitle: String {
+        SelectReportModel.Reason(rawValue: reason)?.title ?? reason
     }
 }
 
@@ -476,7 +499,7 @@ struct SelectManagementDate {
     
     /// «Сегодня, 12:41».
     var full: String {
-        "\(day), \(time)"
+        SL10n.commonSelectDateTime(day, time)
     }
     
     /// «12:41» today, «Вчера, 21:37» before.

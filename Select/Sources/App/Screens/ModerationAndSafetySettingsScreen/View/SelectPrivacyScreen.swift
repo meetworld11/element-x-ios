@@ -55,7 +55,7 @@ struct SelectPrivacyScreen: View {
     
     private func option(_ policy: SelectDMPolicy, title: String) -> some View {
         SelectListRow(title: title, accessory: .radio(isSelected: policyModel.policy == policy), minHeight: 48) {
-            Task { await policyModel.select(policy) }
+            policyModel.select(policy)
         }
     }
     

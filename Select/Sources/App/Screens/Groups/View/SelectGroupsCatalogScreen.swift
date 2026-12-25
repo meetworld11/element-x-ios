@@ -32,12 +32,12 @@ struct SelectGroupsCatalogScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         // Only for the back button of the next screen: the title on the screen is the header.
         .navigationTitle(SL10n.screenSelectTabGroups)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .selectSheet(isPresented: $isPickingCity, height: SelectCityPickerSheet.height, background: .select.bgScreen) {
             SelectCityPickerSheet(model: cities)
         }
@@ -118,10 +118,12 @@ struct SelectGroupsCatalogScreen: View {
                                     mediaProvider: runtime.sessionContext?.mediaProvider,
                                     status: group.cardStatus) {
                         open(group, joining: group.cardStatus == .join)
+                    } onOpen: {
+                        open(group, joining: false)
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { open(group, joining: false) }
-                    .task { await catalog.loadMore(after: group, cityID: cities.filterCityID) }
+                    .task { await catalog.loadMore(after: group) }
                 }
             }
         }

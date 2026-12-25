@@ -23,7 +23,9 @@ struct SelectRoleScreenViewModelTests {
         let action = try await deferred.fulfill()
         
         #expect(viewModel.context.viewState.canContinue)
-        guard case .continued(let role) = action else { return }
+        let role = switch action {
+        case .continued(let role): role
+        }
         #expect(role == .manager)
     }
 }
@@ -47,10 +49,7 @@ struct SelectRegistrationProfileScreenViewModelTests {
         context.send(viewAction: .continue)
         let action = try await deferred.fulfill()
         
-        guard case .signedIn(_, let role, let avatar) = action else {
-            Issue.record("Unexpected action \(action)")
-            return
-        }
+        let (role, avatar) = try #require(action.signedIn)
         #expect(avatar == Data([1, 2, 3]))
         #expect(role == .superuser, "The backend's role, not the chosen one")
         let request = try #require(apiClient.completeRegistrationReceivedRequest)
@@ -71,11 +70,8 @@ struct SelectRegistrationProfileScreenViewModelTests {
         context.send(viewAction: .continue)
         let action = try await deferred.fulfill()
         
-        guard case .signedIn(_, let role, _) = action else {
-            Issue.record("Unexpected action \(action)")
-            return
-        }
-        #expect(role == .model)
+        let signedIn = try #require(action.signedIn)
+        #expect(signedIn.role == .model)
     }
     
     @Test("Without both consents the profile can't continue")
@@ -98,11 +94,31 @@ struct SelectRegistrationProfileScreenViewModelTests {
         context.birthDate = SelectCalendarDate(year: 2008, month: 12, day: 15)
         #expect(context.viewState.isUnderage)
         #expect(!context.viewState.canContinue)
-        context.send(viewAction: .continue)
+        let screen = context
+        let client = try #require(apiClient)
+        await waitForConfirmation(expectedCount: 0, timeout: .seconds(1)) { confirmation in
+            client.completeRegistrationClosure = { _ in
+                confirmation()
+                return .failure(.network)
+            }
+            screen.send(viewAction: .continue)
+        }
         
         context.birthDate = SelectCalendarDate(year: 2008, month: 12, day: 14)
         #expect(!context.viewState.isUnderage)
-        #expect(!apiClient.completeRegistrationCalled)
+    }
+    
+    @Test("While the photo loads the profile can't continue without it")
+    mutating func loadingPhoto() async throws {
+        setupViewModel()
+        try await fillProfile()
+        #expect(context.viewState.canContinue)
+        
+        context.isLoadingPhoto = true
+        #expect(!context.viewState.canContinue)
+        
+        context.isLoadingPhoto = false
+        #expect(context.viewState.canContinue)
     }
     
     @Test("A taken nick shows the error at the field until the nick changes")
@@ -199,11 +215,36 @@ struct SelectRegistrationProfileScreenViewModelTests {
     }
 }
 
-struct SelectRegistrationStoreTests {
+struct SelectCalendarDateTests {
+    @Test("A picked date is Gregorian whatever the phone's calendar")
+    func gregorianYear() {
+        let gregorian = Calendar(identifier: .gregorian)
+        let buddhist = Calendar(identifier: .buddhist)
+        let birthDate = SelectCalendarDate(year: 1997, month: 3, day: 14)
+        
+        // The wheel in the phone's calendar returns the same moment.
+        let picked = buddhist.date(from: DateComponents(year: 2540, month: 3, day: 14))
+        #expect(picked == birthDate.date())
+        #expect(picked.map { SelectCalendarDate($0) } == birthDate)
+        #expect(birthDate.date() == gregorian.date(from: DateComponents(year: 1997, month: 3, day: 14)))
+        #expect(birthDate.displayString.contains("1997"))
+    }
+}
+
+/// The store is about the real keychain, so the tests clean it before and after.
+final class SelectRegistrationStoreTests {
+    private let store = SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier)
+    
+    init() {
+        store.draft = nil
+    }
+    
+    isolated deinit {
+        store.draft = nil
+    }
+    
     @Test("The keychain keeps the draft until it's cleared")
     func keychainRoundTrip() {
-        let store = SelectKeychainRegistrationStore(accessGroup: InfoPlistReader.main.keychainAccessGroupIdentifier)
-        store.draft = nil
         #expect(store.draft == nil)
         
         let draft = SelectRegistrationDraft(phone: "+79161234567",
@@ -214,5 +255,14 @@ struct SelectRegistrationStoreTests {
         
         store.draft = nil
         #expect(store.draft == nil)
+    }
+}
+
+private extension SelectRegistrationProfileScreenViewModelAction {
+    var signedIn: (role: SelectPlatformRole, avatar: Data?)? {
+        switch self {
+        case .signedIn(_, let role, let avatar): (role, avatar)
+        default: nil
+        }
     }
 }

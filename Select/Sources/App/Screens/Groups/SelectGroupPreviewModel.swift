@@ -9,7 +9,7 @@ import Observation
 
 /// A group before joining (Figma «Группа до вступления»): its details and the user's status from the backend
 /// (`GET /groups/{id}`). Joining and asking go through the upstream join screen's view model.
-@MainActor @Observable
+@Observable
 final class SelectGroupPreviewModel {
     /// How long a join or request gets to change the screen before the backend is asked why not.
     static let actionTimeout: Duration = .seconds(3)
@@ -67,7 +67,7 @@ final class SelectGroupPreviewModel {
     }
     
     var reason: String? {
-        group?.reason
+        group?.reason.map(SelectModerationReason.localized)
     }
     
     /// The admin's name, else «@nick»; `nil` until either loads.
@@ -80,13 +80,13 @@ final class SelectGroupPreviewModel {
     }
     
     /// Requests and joins wait for `rejoinAllowedAt` after a rejection or a removal (AC-C18).
-    var isBlocked: Bool {
-        SelectGroupRejoin.isBlocked(until: group?.rejoinAllowedAt, now: now())
+    var isWaitingToRejoin: Bool {
+        SelectGroupRejoin.isWaiting(until: group?.rejoinAllowedAt, now: now())
     }
     
     /// «Отклонён · повторно после …» while blocked.
     var rejoinText: String? {
-        guard isBlocked, let rejoinAllowedAt = group?.rejoinAllowedAt else { return nil }
+        guard isWaitingToRejoin, let rejoinAllowedAt = group?.rejoinAllowedAt else { return nil }
         return SelectGroupRejoin.blockedText(until: rejoinAllowedAt, status: myStatus)
     }
     
@@ -126,7 +126,7 @@ final class SelectGroupPreviewModel {
     /// Asks for the answer to a waiting request until it's refused or the task is cancelled: a refused room leaves the room list,
     /// so the upstream view model stays at `.knocked`. Back in the app the pause is over, and it asks at once.
     func waitForAnswer(interval: Duration = answerInterval) async {
-        while !isBlocked {
+        while !isWaitingToRejoin {
             try? await Task.sleep(for: interval)
             guard !Task.isCancelled else { return }
             await load()

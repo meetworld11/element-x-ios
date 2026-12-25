@@ -40,8 +40,8 @@ struct SelectPhoneLoginScreen: View {
             }
         }
         .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .background(Color.select.bgScreen)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .selectSheet(isPresented: $context.isCountryPickerPresented, height: .fixed(608), background: .select.bgScreen) {
             SelectCountryPicker(context: context)
         }
@@ -93,6 +93,8 @@ struct SelectPhoneLoginScreen: View {
                     .textContentType(.telephoneNumber)
                     .focused($isNumberFocused)
                     .selectInputField(isFocused: isNumberFocused, hasError: context.viewState.error != nil)
+                    // The field is shorter than its background.
+                    .onTapGesture { isNumberFocused = true }
                     // Unlike the country button, a disabled field doesn't fade by itself.
                     .opacity(context.viewState.isLoading ? 0.6 : 1)
                     .accessibilityIdentifier(SelectA11yIdentifiers.loginPhoneField)
@@ -103,6 +105,7 @@ struct SelectPhoneLoginScreen: View {
             hint
                 .padding(.top, Spacing.s4)
         }
+        .selectAnnouncesError(context.viewState.error?.message)
     }
     
     @ViewBuilder
@@ -164,10 +167,10 @@ struct SelectPhoneLoginScreen: View {
     }
     
     private var termsText: AttributedString {
-        var text = AttributedString(SL10n.screenSelectLoginTerms(SL10n.screenSelectLoginTermsLink))
-        if let range = text.range(of: SL10n.screenSelectLoginTermsLink) {
-            text[range].link = context.viewState.termsURL
-            text[range].font = .select.captionMedium
+        let markdown = SL10n.screenSelectLoginTerms(context.viewState.termsURL.absoluteString)
+        var text = (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
+        for run in text.runs where run.link != nil {
+            text[run.range].font = .select.captionMedium
         }
         return text
     }
@@ -222,7 +225,7 @@ private struct SelectCountryPicker: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
     }
     
     private func row(_ country: SelectCountry) -> some View {

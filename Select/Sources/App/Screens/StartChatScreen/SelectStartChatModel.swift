@@ -10,6 +10,7 @@ import Observation
 /// A person «Новый чат» can write to.
 struct SelectStartChatPerson: Identifiable, Equatable {
     let userID: String
+    /// The contact's name, or the nick of someone found: ``SelectStartChatModel/name(of:)`` has the one from the profile.
     let name: String
     /// `nil` for a contact: the match gives only the user ID.
     let nick: String?
@@ -41,8 +42,8 @@ final class SelectStartChatModel {
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     
     private(set) var contactsState: ContactsState
-    private(set) var onSelect: [SelectStartChatPerson] = []
-    private(set) var notOnSelect: [SelectDeviceContact] = []
+    private(set) var contactsOnSelect: [SelectStartChatPerson] = []
+    private(set) var contactsNotOnSelect: [SelectDeviceContact] = []
     private(set) var searchResults: [SelectStartChatPerson] = []
     private(set) var isSearching = false
     /// The nicks of the contacts on Select, by user ID.
@@ -81,6 +82,12 @@ final class SelectStartChatModel {
         await syncContacts()
     }
     
+    /// The name to show: a found person's comes from the profile, which may load after the search.
+    func name(of person: SelectStartChatPerson) -> String {
+        guard person.nick != nil else { return person.name }
+        return userProfiles.name(of: person.userID) ?? person.name
+    }
+    
     func avatarURL(of person: SelectStartChatPerson) -> URL? {
         userProfiles.avatarURL(of: person.userID)
     }
@@ -103,11 +110,11 @@ final class SelectStartChatModel {
         let contacts = await contactsStore.contacts()
         switch await contactsService.match(contacts) {
         case .success(let match):
-            onSelect = match.onSelect.map { SelectStartChatPerson(userID: $0.userID, name: $0.contact.name, nick: nil, canMessage: true) }
-            notOnSelect = match.notOnSelect
+            contactsOnSelect = match.onSelect.map { SelectStartChatPerson(userID: $0.userID, name: $0.contact.name, nick: nil, canMessage: true) }
+            contactsNotOnSelect = match.notOnSelect
         case .failure(let error):
             MXLog.error("Matching the contacts failed: \(error)")
-            notOnSelect = contacts
+            contactsNotOnSelect = contacts
         }
         contactsState = .loaded
     }
@@ -131,7 +138,7 @@ final class SelectStartChatModel {
             }
             guard !Task.isCancelled else { return }
             searchResults = people.map {
-                SelectStartChatPerson(userID: $0.userID, name: userProfiles.name(of: $0.userID) ?? "@\($0.nick)", nick: $0.nick, canMessage: $0.canMessage)
+                SelectStartChatPerson(userID: $0.userID, name: "@\($0.nick)", nick: $0.nick, canMessage: $0.canMessage)
             }
             isSearching = false
         }

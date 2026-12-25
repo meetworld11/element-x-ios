@@ -51,7 +51,7 @@ modified:
 
   - path: ElementX/Sources/Services/Authentication/AuthenticationService.swift
     reason: JWT login reusing makeClient/userSession(for:) and the error mapping; .userLocked → .accountLocked (plan §3.1).
-    max_changed_lines: 26
+    max_changed_lines: 24
     hook_lines:
       - customLogin
       - accountLocked
@@ -255,6 +255,12 @@ modified:
     max_changed_lines: 2
     hook_lines:
       - ".presentationDetents([.large])"
+
+  - path: ElementX/Sources/Services/Location/LiveLocationManager.swift
+    reason: "Select has no location background mode (App Review 2.5.4): asking for background updates without it crashes at launch."
+    max_changed_lines: 2
+    hook_lines:
+      - UIBackgroundModes
 
 added:
   - path: ElementX/Sources/AppHooks/Hooks/ScreenViewHook.swift

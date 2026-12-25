@@ -51,10 +51,10 @@ struct SelectHomeScreen: View {
             }
             content
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
         .selectSheet(item: $citySheet, height: SelectCityPickerSheet.height, background: .select.bgScreen) { sheet in
             if let cities {
@@ -74,6 +74,7 @@ struct SelectHomeScreen: View {
         .task { await listModel.loadGroups(for: context.viewState.visibleRooms, runtime: runtime, isAppearing: true) }
         .onChange(of: context.viewState.visibleRooms) { _, rooms in
             sendVisibleRange()
+            listModel.dropConfirmedOverrides(for: rooms)
             Task { await listModel.loadGroups(for: rooms, runtime: runtime) }
         }
         .onChange(of: isSearching) { sendVisibleRange() }
@@ -95,6 +96,8 @@ struct SelectHomeScreen: View {
                 }
                 .buttonStyle(.plain)
                 .fixedSize()
+                // The tap area is taller than the field and must not stretch the bar.
+                .padding(.vertical, -Spacing.s2)
             }
         }
         .padding(.horizontal, Spacing.s16)
@@ -278,7 +281,7 @@ struct SelectHomeScreen: View {
                 }
             } label: {
                 SelectChatRow(name: row.room.name,
-                              lastMessage: row.room.displayedLastMessage.map { String($0.characters) } ?? "",
+                              lastMessage: row.room.displayedLastMessage.map { SelectModerationReason.localizedCodes(in: String($0.characters)) } ?? "",
                               time: row.room.timestamp ?? "",
                               unreadCount: Int(row.room.badges.notificationCount),
                               isPinned: row.isPinned,
@@ -303,11 +306,11 @@ struct SelectHomeScreen: View {
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(SL10n.actionSelectHide) { hide(row) }
-                    .tint(.select.danger)
+                    .tint(SwipeTint.hide)
                 Button(row.isMuted ? SL10n.actionSelectUnmute : SL10n.actionSelectMute) { toggleMute(row) }
-                    .tint(.select.textSecondary)
+                    .tint(SwipeTint.mute)
                 Button(row.isPinned ? SL10n.actionSelectUnpin : SL10n.actionSelectPin) { togglePin(row) }
-                    .tint(.select.accent)
+                    .tint(SwipeTint.pin)
             }
             .contextMenu {
                 Button(row.isPinned ? SL10n.actionSelectUnpin : SL10n.actionSelectPin, systemImage: row.isPinned ? "pin.slash" : "pin") { togglePin(row) }
@@ -341,6 +344,17 @@ struct SelectHomeScreen: View {
         case .confirmRecoveryKey: .confirmRecoveryKey
         case .resetEncryption: .resetEncryption
         }
+    }
+}
+
+/// The light theme's tones in both themes: the system's white titles don't read on the dark theme's pale ones.
+private enum SwipeTint {
+    static let hide = lightTone(of: .select.danger)
+    static let mute = lightTone(of: .select.textSecondary)
+    static let pin = lightTone(of: .select.accent)
+    
+    private static func lightTone(of color: Color) -> Color {
+        Color(uiColor: UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
     }
 }
 

@@ -54,7 +54,17 @@ struct SelectColors {
     /// Свой пузырь: акцент 15 % поверх ленты (`bubble/own`).
     let bubbleOwn = Color("Select/bubbleOwn")
     /// Время в своём пузыре (`bubble/own-secondary`).
+    ///
+    /// Provisional: Светлое значение темнее, чем в Figma, ради контраста 4,5, ждёт подтверждения дизайнера.
     let bubbleOwnSecondary = Color("Select/bubbleOwnSecondary")
+    /// Ссылка в своём пузыре (`bubble/own-accent`).
+    ///
+    /// Provisional: Предложено ради контраста 4,5, ждёт подтверждения дизайнера.
+    let bubbleOwnAccent = Color("Select/bubbleOwnAccent")
+    /// Время неотправленного в своём пузыре (`bubble/own-danger`).
+    ///
+    /// Provisional: Предложено ради контраста 4,5, ждёт подтверждения дизайнера.
+    let bubbleOwnDanger = Color("Select/bubbleOwnDanger")
     /// Чужой пузырь (`bubble/incoming`).
     let bubbleIncoming = Color("Select/bubbleIncoming")
     /// Разделитель (`border/divider`).

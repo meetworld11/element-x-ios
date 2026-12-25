@@ -20,6 +20,8 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
         switch state {
         case .authentication:
             runtime.endSession()
+            // A photo that never uploaded must not become the avatar of the next user.
+            pendingAvatar?.forget()
         case .userSession(let userSession):
             // Select has no analytics: without an answer the onboarding would show the upstream prompt. Not in the
             // settings hook, as a fresh install resets the settings after it.
@@ -39,13 +41,13 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
                                                                                    userSettings: userSession.userSettings),
                                                       userProfiles: SelectUserProfiles(clientProxy: userSession.clientProxy),
                                                       blockedUsers: SelectBlockedUsers(clientProxy: userSession.clientProxy)))
-            Task { await refreshRole(userID: userID, apiClient: apiClient, role: role) }
-            Task { await Self.publishEmptyRoomList(of: userSession.clientProxy.roomSummaryProvider) }
+            runtime.runInSession { await refreshRole(userID: userID, apiClient: apiClient, role: role) }
+            runtime.runInSession { await Self.publishEmptyRoomList(of: userSession.clientProxy.roomSummaryProvider) }
             if let contactsStore {
-                Task { await SelectDMPolicyModel(apiClient: apiClient, contactsStore: contactsStore, userID: userID).refreshIfNeeded() }
+                runtime.runInSession { await SelectDMPolicyModel(apiClient: apiClient, contactsStore: contactsStore, userID: userID).refreshIfNeeded() }
             }
             if let pendingAvatar, pendingAvatar.isPending {
-                Task { await pendingAvatar.upload(using: userSession) }
+                runtime.runInSession { await pendingAvatar.upload(using: userSession) }
             }
         }
     }
@@ -66,7 +68,7 @@ struct SelectRootFlowHook: RootFlowHookProtocol {
     
     /// The role from the backend, cached for the next launch; a failure keeps the cached one.
     private func refreshRole(userID: String, apiClient: SelectAPIClientProtocol, role: CurrentValueSubject<SelectPlatformRole, Never>) async {
-        guard case let .success(profile) = await apiClient.profile(userID: userID) else { return }
+        guard case let .success(profile) = await apiClient.profile(userID: userID), !Task.isCancelled else { return }
         roleCache.setRole(profile.role, for: userID)
         role.send(profile.role)
     }

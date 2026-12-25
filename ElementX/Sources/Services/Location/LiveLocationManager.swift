@@ -38,7 +38,7 @@ final class LiveLocationManager: NSObject, LiveLocationManagerProtocol, CLLocati
         
         // Configure CLLocationManager for continuous background tracking.
         self.locationManager.delegate = self
-        self.locationManager.allowsBackgroundLocationUpdates = true
+        self.locationManager.allowsBackgroundLocationUpdates = (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("location") == true
         self.locationManager.showsBackgroundLocationIndicator = true
         
         // Since unpausing location updates is not trivial, let's always keep the location updates running

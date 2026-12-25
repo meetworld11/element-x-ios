@@ -46,7 +46,7 @@ final class SelectRoomUITests: XCTestCase {
         let app = SelectApplication.launch(.dmMessageMenu)
         
         // Own message: exactly reply, copy, forward, edit.
-        let own = app.staticTexts["Да, буду в 19:30"]
+        let own = app.message("Да, буду в 19:30")
         XCTAssertTrue(own.waitForExistence(timeout: 30))
         own.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Изменить"].waitForExistence(timeout: 10))
@@ -60,7 +60,7 @@ final class SelectRoomUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         
         // Incoming message: reply, copy, forward, report.
-        let incoming = app.staticTexts["Привет! Ты в пятницу на ужине в центре?"]
+        let incoming = app.message("Привет! Ты в пятницу на ужине в центре?")
         XCTAssertTrue(incoming.waitForExistence(timeout: 10))
         incoming.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Пожаловаться"].waitForExistence(timeout: 10))
@@ -80,14 +80,14 @@ final class SelectRoomUITests: XCTestCase {
         try await app.assertScreenshot(step: 1)
         
         button.tap()
-        XCTAssertTrue(app.staticTexts["Да, буду в 19:30"].waitForExistence(timeout: 10), "The direct chat with Ольга is open")
+        XCTAssertTrue(app.message("Да, буду в 19:30").waitForExistence(timeout: 10), "The direct chat with Ольга is open")
         XCTAssertFalse(app.buttons["Написать лично"].exists, "The direct chat has no «Написать лично»")
     }
     
     func testStrangerFirstMessage() {
         let app = SelectApplication.launch(.strangerFirstMessage)
         
-        XCTAssertTrue(app.staticTexts["Да, буду в 19:30"].waitForExistence(timeout: 30), "The direct chat opens by itself")
+        XCTAssertTrue(app.message("Да, буду в 19:30").waitForExistence(timeout: 30), "The direct chat opens by itself")
         XCTAssertFalse(app.buttons["Принять"].exists)
         XCTAssertFalse(app.buttons["Отклонить"].exists)
     }
@@ -111,7 +111,7 @@ final class SelectRoomUITests: XCTestCase {
         
         // Text.
         send("Привет всем", in: app)
-        XCTAssertTrue(app.staticTexts["Привет всем"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.message("Привет всем").waitForExistence(timeout: 10))
         
         // The keyboard stays after sending and goes on a tap outside of the composer.
         XCTAssertTrue(app.keyboards.firstMatch.exists)
@@ -119,30 +119,30 @@ final class SelectRoomUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         
         // Reply.
-        app.staticTexts["Привет! Ты в пятницу на ужине в центре?"].press(forDuration: 1.2)
+        app.message("Привет! Ты в пятницу на ужине в центре?").press(forDuration: 1.2)
         app.buttons["Ответить"].tap()
         send("Да, приду", in: app)
-        XCTAssertTrue(app.staticTexts["Да, приду"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.message("Да, приду").waitForExistence(timeout: 10))
         
         // Edit.
-        app.staticTexts["Да, приду"].press(forDuration: 1.2)
+        app.message("Да, приду").press(forDuration: 1.2)
         app.buttons["Изменить"].tap()
         // Editing focuses the composer with the text, the cursor at its end.
         send(" точно", in: app, tappingField: false)
-        XCTAssertTrue(app.staticTexts["Да, приду точно"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.message("Да, приду точно").waitForExistence(timeout: 10))
         
         // React, then take the reaction back.
-        app.staticTexts["Да, буду в 19:30"].press(forDuration: 1.2)
+        app.message("Да, буду в 19:30").press(forDuration: 1.2)
         app.buttons["👍️"].tap()
         // The pill under the message, not the menu's reaction that closes with it.
         let pill = app.buttons["👍️, 1"]
         XCTAssertTrue(pill.waitForExistence(timeout: 10))
         try await app.assertScreenshot(step: 1)
         pill.tap()
-        XCTAssertFalse(pill.waitForExistence(timeout: 2), "The reaction is gone")
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 10), "The reaction is gone")
         
         // Forward: upstream's screen opens with the chats to send to.
-        app.staticTexts["Да, буду в 19:30"].press(forDuration: 1.2)
+        app.message("Да, буду в 19:30").press(forDuration: 1.2)
         app.buttons["Переслать"].tap()
         let forward = app.navigationBars.buttons["Отправить"]
         XCTAssertTrue(forward.waitForExistence(timeout: 10))
@@ -157,9 +157,10 @@ final class SelectRoomUITests: XCTestCase {
         XCTAssertTrue(app.buttons[SelectA11yIdentifiers.roomCall].exists)
         try await app.assertScreenshot(step: 1)
         
-        // The mock call service starts nothing; joining must not break the chat.
+        // The mock call service has the user in the call it's asked for, which leaves nothing to join.
         join.tap()
-        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(join.waitForNonExistence(timeout: 10), "The call of this chat is requested")
+        XCTAssertTrue(app.staticTexts["Идёт звонок"].exists)
     }
     
     // MARK: - Helpers
@@ -170,5 +171,12 @@ final class SelectRoomUITests: XCTestCase {
         }
         app.typeText(text)
         app.buttons[SelectA11yIdentifiers.composerSend].tap()
+    }
+}
+
+extension XCUIApplication {
+    /// The message with the text in the timeline: VoiceOver reads it with the author, the time and the status.
+    func message(_ text: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 }

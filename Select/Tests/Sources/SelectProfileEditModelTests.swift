@@ -63,6 +63,19 @@ struct SelectProfileEditModelTests {
         #expect(model.cityName == "Москва")
     }
     
+    @Test("Loading cancelled with its screen isn't a failure")
+    func loadCancelled() async {
+        apiClient.profileUserIDReturnValue = .failure(.network)
+        apiClient.citiesReturnValue = .failure(.network)
+        
+        let loading = Task { await model.load() }
+        loading.cancel()
+        await loading.value
+        
+        #expect(apiClient.profileUserIDCallsCount == 1)
+        #expect(!model.hasFailedLoading)
+    }
+    
     @Test("Only what changed is sent; loading again keeps what was typed")
     func save() async {
         await model.load()

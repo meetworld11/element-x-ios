@@ -57,14 +57,7 @@ struct SelectContactsService {
             return .failure(.serverUnavailable)
         }
         
-        var contactsByHash: [String: SelectDeviceContact] = [:]
-        for contact in contacts {
-            for phone in contact.phones {
-                guard let e164 = Self.e164(phone, defaultCountry: defaultCountry) else { continue }
-                contactsByHash[Self.hash(e164, pepper: configuration.pepper)] = contact
-            }
-        }
-        
+        let contactsByHash = await Self.contactsByHash(contacts, defaultCountry: defaultCountry, pepper: configuration.pepper)
         var result = SelectContactsMatch()
         var matchedIDs: [String: String] = [:]
         let hashes = Array(contactsByHash.keys).sorted()
@@ -97,8 +90,22 @@ struct SelectContactsService {
         return .success(result)
     }
     
+    /// The contacts by the hash of each number, off the main actor: an address book can have thousands of them.
+    @concurrent private nonisolated static func contactsByHash(_ contacts: [SelectDeviceContact],
+                                                               defaultCountry: SelectCountry,
+                                                               pepper: Data) async -> [String: SelectDeviceContact] {
+        var contactsByHash: [String: SelectDeviceContact] = [:]
+        for contact in contacts {
+            for phone in contact.phones {
+                guard let e164 = Self.e164(phone, defaultCountry: defaultCountry) else { continue }
+                contactsByHash[Self.hash(e164, pepper: pepper)] = contact
+            }
+        }
+        return contactsByHash
+    }
+    
     /// The hex HMAC-SHA256 of an E.164 number with the server's pepper.
-    static func hash(_ e164: String, pepper: Data) -> String {
+    nonisolated static func hash(_ e164: String, pepper: Data) -> String {
         let code = HMAC<SHA256>.authenticationCode(for: Data(e164.utf8), using: SymmetricKey(data: pepper))
         return code.map { String(format: "%02x", $0) }.joined()
     }
@@ -107,9 +114,9 @@ struct SelectContactsService {
     ///
     /// No phone-number library (D1): `+` keeps the code, `00` becomes `+`, a Russian or Kazakh trunk `8` becomes `+7`
     /// (11 digits from `7` already have it), otherwise the user's country code goes first.
-    static func e164(_ phone: String, defaultCountry: SelectCountry) -> String? {
+    nonisolated static func e164(_ phone: String, defaultCountry: SelectCountry) -> String? {
         let trimmed = phone.trimmingCharacters(in: .whitespaces)
-        var digits = trimmed.filter(\.isNumber)
+        var digits = trimmed.selectASCIIDigits
         if trimmed.hasPrefix("+") {
             // Already international.
         } else if digits.hasPrefix("00") {

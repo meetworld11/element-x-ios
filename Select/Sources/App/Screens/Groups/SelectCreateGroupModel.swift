@@ -9,7 +9,7 @@ import Observation
 
 /// A new group (Figma «Создание группы»): the server creates the encrypted room and makes the admin a member;
 /// the client only says `kind` and the details (AC-C17).
-@MainActor @Observable
+@Observable
 final class SelectCreateGroupModel {
     enum State: Equatable {
         case editing
@@ -17,8 +17,8 @@ final class SelectCreateGroupModel {
         case failed
     }
     
-    /// How many seconds the server gets to join the admin before the app joins.
-    static let joinGracePeriod = 10
+    /// How many times, a second apart, the app checks whether the server joined the admin before it joins itself.
+    static let joinCheckCount = 10
     
     var name = ""
     var cityID: String?
@@ -29,10 +29,12 @@ final class SelectCreateGroupModel {
     
     @ObservationIgnored private let apiClient: SelectAPIClientProtocol
     @ObservationIgnored private let groupRooms: SelectGroupRoomsProtocol?
+    @ObservationIgnored private let joinCheckInterval: Duration
     
-    init(apiClient: SelectAPIClientProtocol, groupRooms: SelectGroupRoomsProtocol?) {
+    init(apiClient: SelectAPIClientProtocol, groupRooms: SelectGroupRoomsProtocol?, joinCheckInterval: Duration = .seconds(1)) {
         self.apiClient = apiClient
         self.groupRooms = groupRooms
+        self.joinCheckInterval = joinCheckInterval
     }
     
     var canCreate: Bool {
@@ -49,13 +51,12 @@ final class SelectCreateGroupModel {
     
     /// Creates the group; the ID of its room, joined, or `nil` when that fails.
     func create() async -> String? {
-        guard canCreate else { return nil }
+        // The form as it is now, before anything is awaited.
+        guard canCreate, var request = makeRequest(cover: nil) else { return nil }
         state = .creating
-        var cover: URL?
         if let coverData {
-            cover = await groupRooms?.uploadCover(coverData)
+            request.cover = await groupRooms?.uploadCover(coverData)
         }
-        guard let request = makeRequest(cover: cover) else { return nil }
         switch await apiClient.createGroup(request) {
         case .success(let created):
             await waitForJoin(created.roomID)
@@ -75,14 +76,14 @@ final class SelectCreateGroupModel {
         }
     }
     
-    /// The server joins the admin; after the grace period the app joins itself.
+    /// The server joins the admin; if it takes too long, the app joins itself.
     private func waitForJoin(_ roomID: String) async {
         guard let groupRooms else { return }
-        for _ in 0..<Self.joinGracePeriod {
+        for _ in 0..<Self.joinCheckCount {
             if await groupRooms.isJoined(roomID) {
                 return
             }
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: joinCheckInterval)
         }
         _ = await groupRooms.join(roomID)
     }

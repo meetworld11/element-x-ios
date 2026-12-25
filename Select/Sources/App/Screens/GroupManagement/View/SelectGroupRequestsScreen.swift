@@ -27,7 +27,7 @@ struct SelectGroupRequestsScreen: View {
                 .padding(.vertical, Spacing.s16)
             }
         }
-        .background(Color.select.bgSecondary.ignoresSafeArea())
+        .background(Color.select.bgSecondary)
         .selectPlainNavigationBar()
         .selectNavigationTitle(SL10n.screenSelectGroupRequestsTitle)
         .disabled(model.isWorking)
@@ -147,8 +147,10 @@ private struct SelectGroupRequestCard: View {
             SelectButtonRow {
                 Button(SL10n.actionSelectDecline, action: onDecline)
                     .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
+                    .accessibilityLabel(SL10n.a11ySelectDecline(item.request.name))
                 Button(SL10n.actionSelectAccept, action: onAccept)
                     .buttonStyle(.select(size: .compact, fillsWidth: true))
+                    .accessibilityLabel(SL10n.a11ySelectAccept(item.request.name))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

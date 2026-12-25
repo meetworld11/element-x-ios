@@ -67,7 +67,8 @@ struct SelectProfileSettingsTests {
         let saved = model.policy
         apiClient.setDMPolicyReturnValue = .failure(.network)
         
-        await model.select(.sharedGroups)
+        #expect(saved != nil && saved != .sharedGroups)
+        await model.select(.sharedGroups).value
         
         #expect(model.policy == saved)
         #expect(model.hasFailed)
@@ -83,13 +84,82 @@ struct SelectProfileSettingsTests {
         apiClient.setDMPolicyClosure = { .success($0) }
         let model = makeDMPolicyModel(apiClient: apiClient)
         
-        await model.select(.sharedGroups)
+        await model.select(.sharedGroups).value
         #expect(apiClient.setDMPolicyReceivedPolicy == .sharedGroups)
         #expect(apiClient.matchContactsPepperVersionHashesCallsCount == 0)
         
-        await model.select(.contacts)
+        await model.select(.contacts).value
         #expect(model.policy == .contacts)
         #expect(apiClient.matchContactsPepperVersionHashesCallsCount == 1)
+    }
+    
+    @Test("Of the choices made during a request only the last one is sent, and the older answer doesn't replace it")
+    func dmPolicyQuickChoices() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = makeDMPolicyModel(apiClient: apiClient)
+        var sent: [SelectDMPolicy] = []
+        apiClient.setDMPolicyClosure = { [model] policy in
+            sent.append(policy)
+            #expect(model.policy == policy)
+            if policy == .sharedGroups {
+                model.select(.contacts)
+                model.select(.everyone)
+            }
+            return .success(policy)
+        }
+        
+        await model.select(.sharedGroups).value
+        
+        #expect(sent == [.sharedGroups, .everyone])
+        #expect(model.policy == .everyone)
+        #expect(!model.hasFailed)
+    }
+    
+    @Test("A refused later choice goes back to the one saved before it")
+    func dmPolicyQuickChoiceFailure() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = makeDMPolicyModel(apiClient: apiClient)
+        apiClient.setDMPolicyClosure = { [model] policy in
+            guard policy == .sharedGroups else { return .failure(.network) }
+            model.select(.everyone)
+            return .success(policy)
+        }
+        
+        await model.select(.sharedGroups).value
+        
+        #expect(model.policy == .sharedGroups)
+        #expect(model.hasFailed)
+    }
+    
+    @Test("A policy asked for before a choice doesn't replace it when it comes later")
+    func dmPolicyLateLoad() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.setDMPolicyClosure = { .success($0) }
+        let model = makeDMPolicyModel(apiClient: apiClient)
+        apiClient.dmPolicyClosure = { [model] in
+            await model.select(.sharedGroups).value
+            return .success(.everyone)
+        }
+        
+        await model.load()
+        
+        #expect(model.policy == .sharedGroups)
+    }
+    
+    @Test("Loading cancelled with its screen isn't a failure", arguments: [true, false])
+    func dmPolicyLoadFailure(isCancelled: Bool) async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.dmPolicyReturnValue = .failure(.network)
+        let model = makeDMPolicyModel(apiClient: apiClient)
+        
+        let loading = Task { await model.load() }
+        if isCancelled {
+            loading.cancel()
+        }
+        await loading.value
+        
+        #expect(apiClient.dmPolicyCallsCount == 1)
+        #expect(model.hasFailed == !isCancelled)
     }
     
     @Test("At session start «Только контакты» is matched again only after 7 days", arguments: [(days: 8.0, matches: 1), (days: 2.0, matches: 0)])
@@ -130,6 +200,25 @@ struct SelectProfileSettingsTests {
         
         #expect(await model.delete(reauthCode: "reauth-123") == false)
         #expect(model.hasFailed)
+        #expect(!model.isDeleting)
+    }
+    
+    @Test("Closing the sheet doesn't cancel a deletion that has started")
+    func deleteAccountCancelled() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectDeleteAccountModel(apiClient: apiClient)
+        var deletion: Task<Bool, Never>?
+        apiClient.deleteMeReauthCodeClosure = { [model] _ in
+            #expect(model.isDeleting)
+            deletion?.cancel()
+            return Task.isCancelled ? .failure(.network) : .success(())
+        }
+        #expect(!model.isDeleting)
+        
+        deletion = Task { await model.delete(reauthCode: "reauth-123") }
+        
+        #expect(await deletion?.value == true)
+        #expect(!model.hasFailed)
     }
     
     // MARK: - Helpers

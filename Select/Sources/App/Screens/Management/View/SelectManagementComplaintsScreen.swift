@@ -10,9 +10,10 @@ import SwiftUI
 /// A possible minor stands out. Figma's «Предупредить» isn't in the backend.
 struct SelectManagementComplaintsScreen: View {
     let model: SelectManagementModel
-    @State private var removal: Removal?
+    @State private var removal: OpenedComplaint?
+    @State private var blocking: OpenedComplaint?
     
-    private struct Removal: Identifiable {
+    private struct OpenedComplaint: Identifiable {
         let complaint: SelectComplaintSummary
         var id: String {
             complaint.complaintID
@@ -29,7 +30,11 @@ struct SelectManagementComplaintsScreen: View {
             } else if !model.complaints.isEmpty {
                 LazyVStack(spacing: Spacing.s12) {
                     ForEach(model.complaints, id: \.complaintID) { complaint in
-                        SelectComplaintCard(model: model, complaint: complaint) { removal = Removal(complaint: complaint) }
+                        SelectComplaintCard(model: model, complaint: complaint) {
+                            removal = OpenedComplaint(complaint: complaint)
+                        } onBlock: {
+                            blocking = OpenedComplaint(complaint: complaint)
+                        }
                     }
                 }
                 Text(SL10n.screenSelectManagementComplaintsFootnote)
@@ -54,7 +59,19 @@ struct SelectManagementComplaintsScreen: View {
             }
             .selectManagementSheet(model)
         }
-        .selectManagementFailureAlert(model, isCovered: removal != nil)
+        .selectSheet(item: $blocking) { blocking in
+            SelectBlockUserSheet(reason: blocking.complaint.reasonTitle, isWorking: model.isWorking) { reason in
+                Task {
+                    if await model.resolve(blocking.complaint, resolution: "blocked", blockReason: reason) {
+                        self.blocking = nil
+                    }
+                }
+            } onCancel: {
+                self.blocking = nil
+            }
+            .selectManagementSheet(model)
+        }
+        .selectManagementFailureAlert(model, isCovered: removal != nil || blocking != nil)
     }
 }
 
@@ -63,6 +80,7 @@ private struct SelectComplaintCard: View {
     let model: SelectManagementModel
     let complaint: SelectComplaintSummary
     let onRemove: () -> Void
+    let onBlock: () -> Void
     
     var body: some View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
@@ -126,16 +144,15 @@ private struct SelectComplaintCard: View {
     
     @ViewBuilder
     private var reason: some View {
-        let title = SelectReportModel.Reason(rawValue: complaint.reason)?.title ?? complaint.reason
         if isUrgent {
-            Text(title)
+            Text(complaint.reasonTitle)
                 .font(.select.captionEmphasis)
                 .foregroundStyle(.select.textOnBadge)
                 .padding(.horizontal, Spacing.s6)
                 .padding(.vertical, Spacing.s3)
                 .background(.select.badgeAdmin, in: RoundedRectangle(cornerRadius: Radius.bubbleTail, style: .continuous))
         } else {
-            Text(title)
+            Text(complaint.reasonTitle)
                 .font(.select.bodySecondaryEmphasis)
                 .foregroundStyle(.select.textPrimary)
         }
@@ -154,6 +171,7 @@ private struct SelectComplaintCard: View {
                 SelectButtonRow {
                     Button(SL10n.actionSelectRemove, action: onRemove)
                         .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
+                        .accessibilityLabel(SL10n.a11ySelectRemove(model.name(of: complaint.targetUserID)))
                     blockButton
                 }
             }
@@ -162,16 +180,16 @@ private struct SelectComplaintCard: View {
     
     private var declineButton: some View {
         Button(SL10n.actionSelectDecline) {
-            Task { await model.resolve(complaint, resolution: "dismissed", blocksTarget: false) }
+            Task { await model.resolve(complaint, resolution: "dismissed") }
         }
         .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
+        .accessibilityLabel(SL10n.a11ySelectComplaintDecline(model.name(of: complaint.targetUserID)))
     }
     
     private var blockButton: some View {
-        Button(SL10n.actionSelectBlock) {
-            Task { await model.resolve(complaint, resolution: "blocked", blocksTarget: true) }
-        }
-        .buttonStyle(.select(.danger, size: .compact, fillsWidth: true))
+        Button(SL10n.actionSelectBlock, action: onBlock)
+            .buttonStyle(.select(.danger, size: .compact, fillsWidth: true))
+            .accessibilityLabel(SL10n.a11ySelectBlock(model.name(of: complaint.targetUserID)))
     }
 }
 

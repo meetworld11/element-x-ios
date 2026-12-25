@@ -6,18 +6,29 @@
 
 import SwiftUI
 
-/// The text of a message: names in place of the pills, links in the accent colour, paragraphs set apart (Figma 1:6983).
+/// The text of a message: names in place of the pills, links in the tint of the bubble, paragraphs set apart (Figma 1:6983).
 struct SelectMessageBody: View {
     @EnvironmentObject private var context: TimelineViewModel.Context
+    @Environment(\.openURL) private var openURL
     let text: AttributedString
     
     var body: some View {
+        let paragraphs = paragraphs
+        let links = SelectMessageText.links(in: paragraphs)
         VStack(alignment: .leading, spacing: Spacing.s8) {
             ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
                 Text(paragraph)
             }
         }
-        .tint(.select.accent)
+        // One element for VoiceOver, with the links as its actions.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(paragraphs.map { String($0.characters) }.joined(separator: "\n"))
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityActions {
+            ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+                Button(link.title) { openURL(link.url) }
+            }
+        }
     }
     
     private var paragraphs: [AttributedString] {
@@ -53,9 +64,9 @@ struct SelectEmojiMessage: View {
     private var statusIcon: some View {
         switch status {
         case .sending:
-            SelectIconView(.clock, size: 16, relativeTo: .caption, accessibilityLabel: SL10n.a11ySelectSending)
+            SelectIconView(.clock, size: 16, relativeTo: .caption, accessibilityLabel: SelectMessageStatus.sending.accessibilityLabel)
         case .read:
-            SelectIconView(.checksBold, size: 16, relativeTo: .caption, accessibilityLabel: SL10n.a11yRead)
+            SelectIconView(.checksBold, size: 16, relativeTo: .caption, accessibilityLabel: SelectMessageStatus.read.accessibilityLabel)
                 .foregroundStyle(.select.accent)
         case .failed:
             // «Не отправлено» under the message says it.

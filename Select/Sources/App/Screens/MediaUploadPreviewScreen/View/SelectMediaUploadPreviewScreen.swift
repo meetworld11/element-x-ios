@@ -17,7 +17,7 @@ struct SelectMediaUploadPreviewScreen: View {
     @State private var model: SelectMediaUploadPreviewModel
     @State private var isAboveHomeIndicator = true
     
-    /// `model` is for previews.
+    /// Previews set `model`.
     init(context: MediaUploadPreviewScreenViewModel.Context, model: SelectMediaUploadPreviewModel? = nil) {
         self.context = context
         _model = State(initialValue: model ?? SelectMediaUploadPreviewModel(urls: context.viewState.mediaURLs))
@@ -26,7 +26,7 @@ struct SelectMediaUploadPreviewScreen: View {
     var body: some View {
         pages
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.select.bgScreen.ignoresSafeArea())
+            .background(Color.select.bgScreen)
             .safeAreaInset(edge: .top, spacing: 0) { header }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
             .disabled(context.viewState.shouldDisableInteraction)
@@ -60,8 +60,9 @@ struct SelectMediaUploadPreviewScreen: View {
         } else {
             TabView(selection: $model.selectedID) {
                 ForEach(model.files) { file in
-                    page(file)
-                        .tag(file.id)
+                    Tab(value: file.id) {
+                        page(file)
+                    }
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -288,15 +289,18 @@ private final class SelectZoomView: UIScrollView, UIScrollViewDelegate {
 }
 
 private struct SelectVideoPage: View {
-    @State private var player: AVPlayer
-    
-    init(url: URL) {
-        _player = State(initialValue: AVPlayer(url: url))
-    }
+    @State private var player: AVPlayer?
+    let url: URL
     
     var body: some View {
         VideoPlayer(player: player)
-            .onDisappear { player.pause() }
+            .task {
+                // Again when the page comes back: the player stays.
+                if player == nil {
+                    player = AVPlayer(url: url)
+                }
+            }
+            .onDisappear { player?.pause() }
     }
 }
 

@@ -108,7 +108,7 @@ struct SelectStatusLayout<Details: View, Buttons: View>: View {
             }
         }
         .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
     }
     
     private var buttonStack: some View {
@@ -162,7 +162,7 @@ struct SelectStatusLayout_Previews: PreviewProvider, TestablePreview {
                            buttonSpacing: Spacing.s8) {
             VStack(spacing: 0) {
                 SelectListRow(title: "Новые сообщения", icon: .chatCircleText)
-                SelectListRow(title: "Заявки на вступление", icon: .userPlus)
+                SelectListRow(title: "Запросы на вступление", icon: .userPlus)
             }
             .selectCard()
         } buttons: {

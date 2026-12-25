@@ -15,6 +15,8 @@ struct SelectTimelineMessage<Content: View>: View {
     
     @EnvironmentObject private var context: TimelineViewModel.Context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isShowingActions = false
+    @State private var isOpeningDirectChat = false
     let item: EventBasedTimelineItemProtocol
     let groupStyle: TimelineGroupStyle
     let runtime: SelectRuntime?
@@ -53,7 +55,7 @@ struct SelectTimelineMessage<Content: View>: View {
                 }
                 
                 if SelectWritePrivately.isOffered(for: item, isDM: isDM, groupStyle: groupStyle) {
-                    SelectWritePrivatelyButton(action: writePrivately)
+                    SelectWritePrivatelyButton(isLoading: isOpeningDirectChat, action: writePrivately)
                         .padding(.leading, Spacing.s4)
                 }
             }
@@ -73,34 +75,95 @@ struct SelectTimelineMessage<Content: View>: View {
     }
     
     private var message: some View {
-        Group {
+        // Never `actionMenuInfo`: the upstream sheet would bring back the actions Select removes.
+        let upstream = upstreamMenu
+        let canReact = upstream?.reactions.isEmpty == false
+        let items = SelectMessageMenu.items(from: upstream, for: item, isDM: isDM)
+        let hasActions = canReact || !items.isEmpty
+        return Group {
             if style == .emoji {
                 SelectEmojiMessage(text: item.body, time: item.timestamp.formattedTime(), status: status, isOutgoing: item.isOutgoing)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel { label in
+                        Text(accessibilityAuthor)
+                        label
+                    }
+                    .modifier(SelectMessageMenuAction(isEnabled: hasActions, isPresented: $isShowingActions))
             } else {
-                bubble
+                bubble(hasActions: hasActions)
             }
         }
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous))
-        .contextMenu { menu }
+        .contextMenu {
+            if canReact {
+                quickReactions
+                reactButton
+            }
+            menuButtons(items)
+        }
+        // The same actions for VoiceOver, without the row of reactions: a dialog has no groups.
+        .confirmationDialog(SL10n.a11ySelectMessageMenu, isPresented: $isShowingActions) {
+            if canReact {
+                reactButton
+            }
+            menuButtons(items)
+        }
         // The limit, not the width: a short message has a narrow bubble.
         .frame(maxWidth: maxBubbleWidth, alignment: item.isOutgoing ? .trailing : .leading)
     }
     
-    private var bubble: some View {
+    @ViewBuilder
+    private func bubble(hasActions: Bool) -> some View {
+        let action = SelectMessageMenuAction(isEnabled: hasActions, isPresented: $isShowingActions)
+        if isReadAsOne {
+            bubble {
+                content
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel { label in
+                        Text(accessibilityAuthor)
+                        label
+                        Text(SelectMessageBubble<Content>.timeText(item.timestamp.formattedTime(), isEdited: item.properties.isEdited))
+                        if let status = status?.accessibilityLabel {
+                            Text(status)
+                        }
+                    }
+                    .modifier(action)
+            }
+        } else {
+            // What's inside is reached one by one: the media, the file, the player and its speed.
+            bubble { content }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(accessibilityAuthor)
+                .modifier(action)
+        }
+    }
+    
+    private func bubble(@ViewBuilder content: () -> some View) -> some View {
         SelectMessageBubble(direction: item.isOutgoing ? .outgoing : .incoming,
                             time: item.timestamp.formattedTime(),
                             isEdited: item.properties.isEdited,
                             status: status,
                             isMedia: style == .media,
-                            timePlacement: timePlacement) {
+                            timePlacement: timePlacement,
+                            isTimeAccessibilityHidden: isReadAsOne) {
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 if let replyDetails = item.properties.replyDetails {
                     quote(replyDetails)
                 }
-                content
+                content()
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+    
+    /// Text alone is one element with its time and status; a quote above it stays a button of its own.
+    private var isReadAsOne: Bool {
+        guard style == .bubble || style == .unsupported else { return false }
+        return !(item is FileRoomTimelineItem || item is AudioRoomTimelineItem || item is GalleryRoomTimelineItem)
+    }
+    
+    private var accessibilityAuthor: String {
+        item.isOutgoing ? L10n.commonYou : senderName
     }
     
     private var timePlacement: SelectMessageTimePlacement {
@@ -117,26 +180,27 @@ struct SelectTimelineMessage<Content: View>: View {
         return SelectBubbleLayout.maxWidth(isDM: isDM, isOutgoing: item.isOutgoing, textLength: style == .bubble ? item.body.count : 0)
     }
     
-    @ViewBuilder
-    private var menu: some View {
-        // Never `actionMenuInfo`: the upstream sheet would bring back the actions Select removes.
-        let upstream = upstreamMenu
-        if upstream?.reactions.isEmpty == false {
-            ControlGroup {
-                ForEach(SelectMessageMenu.quickReactions, id: \.self) { reaction in
-                    Button(reaction) {
-                        context.send(viewAction: .toggleReaction(key: reaction, itemID: item.id))
-                    }
+    private var quickReactions: some View {
+        ControlGroup {
+            ForEach(SelectMessageMenu.quickReactions, id: \.self) { reaction in
+                Button(reaction) {
+                    context.send(viewAction: .toggleReaction(key: reaction, itemID: item.id))
                 }
             }
-            .controlGroupStyle(.compactMenu)
-            Button {
-                afterMenu { context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: .react)) }
-            } label: {
-                Label(SL10n.actionSelectReact, systemImage: "face.smiling")
-            }
         }
-        ForEach(SelectMessageMenu.items(from: upstream, for: item, isDM: isDM)) { menuItem in
+        .controlGroupStyle(.compactMenu)
+    }
+    
+    private var reactButton: some View {
+        Button {
+            afterMenu { context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: .react)) }
+        } label: {
+            Label(SL10n.actionSelectReact, systemImage: "face.smiling")
+        }
+    }
+    
+    private func menuButtons(_ items: [SelectMessageMenu.Item]) -> some View {
+        ForEach(items) { menuItem in
             switch menuItem {
             case .writePrivately:
                 Button(action: writePrivately) {
@@ -209,11 +273,11 @@ struct SelectTimelineMessage<Content: View>: View {
     /// Nobody when the user doesn't share their own receipts, like upstream.
     private var readers: [ReadReceipt] {
         guard item.isOutgoing, context.viewState.showReadReceipts else { return [] }
-        return SelectReadReceipts.readers(of: item, in: context.viewState.timelineState.itemViewStates)
+        return SelectReadReceiptsCache.receipts(in: context).readers(of: item)
     }
     
     private var showsReaders: Bool {
-        !isDM && status == .read && SelectReadReceipts.isLastOwnMessage(item, in: context.viewState.timelineState.itemViewStates)
+        !isDM && status == .read && SelectReadReceiptsCache.receipts(in: context).isLastOwnMessage(item)
     }
     
     /// The message a quote or a link led to.
@@ -247,6 +311,8 @@ struct SelectTimelineMessage<Content: View>: View {
             } label: {
                 SelectRemoteImage(url: item.sender.avatarURL, name: senderName, mediaProvider: context.mediaProvider,
                                   width: Self.avatarSide, height: Self.avatarSide, placeholderColor: .select.bgCard)
+                    // 44 pt to the touch without taking room from the bubble.
+                    .contentShape(Rectangle().inset(by: -Spacing.s6))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(SL10n.a11ySelectOpenProfile(senderName))
@@ -290,10 +356,12 @@ struct SelectTimelineMessage<Content: View>: View {
     }
     
     private func writePrivately() {
-        guard let runtime, let directChats = runtime.sessionContext?.directChats else { return }
+        guard !isOpeningDirectChat, let runtime, let directChats = runtime.sessionContext?.directChats else { return }
         let userID = item.sender.id
+        isOpeningDirectChat = true
         Task {
-            if let roomID = await directChats.roomID(with: userID) {
+            defer { isOpeningDirectChat = false }
+            if let roomID = await directChats.findOrCreateRoom(with: userID) {
                 runtime.openRoute?(.room(roomID: roomID, via: []))
             }
         }
@@ -378,9 +446,25 @@ struct SelectMessageReaders: View {
                     }
                 }
             }
-            .contentShape(Rectangle())
+            // 44 pt to the touch without moving the messages apart.
+            .contentShape(Rectangle().inset(by: -Spacing.s10))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// VoiceOver's way to the actions of the context menu.
+private struct SelectMessageMenuAction: ViewModifier {
+    let isEnabled: Bool
+    @Binding var isPresented: Bool
+    
+    func body(content: Content) -> some View {
+        content
+            .accessibilityActions {
+                if isEnabled {
+                    Button(SL10n.a11ySelectMessageMenu) { isPresented = true }
+                }
+            }
     }
 }
 

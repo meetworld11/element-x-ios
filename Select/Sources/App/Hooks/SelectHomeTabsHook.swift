@@ -30,14 +30,14 @@ struct SelectHomeTabsHook: HomeTabsHookProtocol {
         }
         
         let roots = SelectTabRoots(chats: chats, settings: settings, context: context, runtime: runtime)
-        tabCoordinator.setTabs(roots.tabs(for: context.role.value), animated: false)
+        tabCoordinator.setTabs(roots.updateTabs(for: context.role.value), animated: false)
         runtime.roleObserver = context.role
             .removeDuplicates()
             .dropFirst()
             .sink { [weak tabCoordinator] role in
                 guard let tabCoordinator else { return }
                 let selectedTab = tabCoordinator.selectedTab
-                let tabs = roots.tabs(for: role)
+                let tabs = roots.updateTabs(for: role)
                 tabCoordinator.setTabs(tabs, animated: false)
                 // `setTabs` selects the first tab.
                 if tabs.contains(where: { $0.details.tag == selectedTab }) {
@@ -147,7 +147,6 @@ private extension CompoundIcons {
 }
 
 /// The roots of the Select tabs: a role change keeps the ones that stay, with their state.
-@MainActor
 final class SelectTabRoots {
     typealias Tab = NavigationTabCoordinator<UserSessionFlowCoordinator.HomeTab>.Tab
     typealias TabDetails = NavigationTabCoordinator<UserSessionFlowCoordinator.HomeTab>.TabDetails
@@ -169,7 +168,7 @@ final class SelectTabRoots {
         Self.mirrorBadge(of: chats.details, to: chatsDetails)
     }
     
-    func tabs(for role: SelectPlatformRole) -> [Tab] {
+    func updateTabs(for role: SelectPlatformRole) -> [Tab] {
         let kinds = SelectTabKind.kinds(for: role)
         // The tab coordinator tears down a tab it no longer shows: it's made again when it returns.
         tabs = tabs.filter { kinds.contains($0.key) }

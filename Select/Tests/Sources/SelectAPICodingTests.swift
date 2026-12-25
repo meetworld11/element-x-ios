@@ -12,8 +12,8 @@ struct SelectAPICodingTests {
     @Test(arguments: [("userId", "userID"), ("cityIds", "cityIDs"), ("adminUserId", "adminUserID"), ("id", "id"),
                       ("identity", "identity"), ("Idea", "Idea"), ("otpPerIpPerHour", "otpPerIpPerHour")])
     func idIsSpelledTheSwiftWay(wire: String, swift: String) {
-        #expect(SelectAPICoding.wireKey(wire, from: "Id", to: "ID") == swift)
-        #expect(SelectAPICoding.wireKey(swift, from: "ID", to: "Id") == wire)
+        #expect(SelectAPICoding.convertedKey(wire, from: "Id", to: "ID") == swift)
+        #expect(SelectAPICoding.convertedKey(swift, from: "ID", to: "Id") == wire)
     }
     
     @Test

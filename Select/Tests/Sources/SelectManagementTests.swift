@@ -36,22 +36,44 @@ struct SelectManagementTests {
         #expect(model.users.first?.role == .admin)
     }
     
-    @Test("Blocking from a complaint blocks the target, then resolves the complaint")
+    @Test("Blocking from a complaint blocks the target with the confirmed reason, then resolves the complaint")
     func resolveByBlocking() async throws {
         let apiClient = SelectAPIClientMock(.existingUser)
         let model = SelectManagementModel(apiClient: apiClient)
         await model.loadComplaints()
         let complaint = try #require(model.complaints.first)
-        #expect(model.newComplaintCount == 1)
+        #expect(model.openComplaintCount == 1)
         apiClient.adminUpdateComplaintIdStatusResolutionReturnValue = .success(SelectContract.response(SelectComplaint.self, of: .adminUpdateComplaint).resolved)
         
-        await model.resolve(complaint, resolution: "blocked", blocksTarget: true)
+        await model.resolve(complaint, resolution: "blocked", blockReason: "Спам в группах")
         
         #expect(apiClient.adminBlockUserIdReasonReceivedArguments?.id == complaint.targetUserID)
-        // The user reads the reason, so it's the title, not the code.
-        #expect(apiClient.adminBlockUserIdReasonReceivedArguments?.reason == SelectReportModel.Reason(rawValue: complaint.reason)?.title)
+        #expect(apiClient.adminBlockUserIdReasonReceivedArguments?.reason == "Спам в группах")
         #expect(apiClient.adminUpdateComplaintIdStatusResolutionReceivedArguments?.status == .resolved)
-        #expect(model.newComplaintCount == 0)
+        #expect(model.openComplaintCount == 0)
+    }
+    
+    @Test("Declining a complaint resolves it without blocking anyone")
+    func resolveByDeclining() async throws {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadComplaints()
+        let complaint = try #require(model.complaints.first)
+        apiClient.adminUpdateComplaintIdStatusResolutionReturnValue = .success(SelectContract.response(SelectComplaint.self, of: .adminUpdateComplaint).resolved)
+        #expect(model.openComplaintCount == 1)
+        
+        await model.resolve(complaint, resolution: "dismissed")
+        
+        #expect(apiClient.adminBlockUserIdReasonCallsCount == 0)
+        #expect(apiClient.adminUpdateComplaintIdStatusResolutionReceivedArguments?.resolution == "dismissed")
+        #expect(model.openComplaintCount == 0)
+    }
+    
+    @Test("A complaint's reason shows in words, an unknown one as its code", arguments: [("spam", "Спам"), ("something_new", "something_new")])
+    func complaintReason(reason: String, title: String) {
+        let complaint = SelectComplaintSummary(complaintID: "1", status: .new, authorID: "@denis:select.test", targetUserID: "@olga:select.test", reason: reason, createdAt: .now)
+        
+        #expect(complaint.reasonTitle == title)
     }
 }
 
@@ -142,7 +164,7 @@ extension SelectManagementTests {
         await model.loadDashboard()
         
         #expect(model.auditEntries.map(\.action) == ["user.block"])
-        #expect(model.newComplaintCount == 1)
+        #expect(model.openComplaintCount == 1)
         #expect(model.groupCount == 12, "The groups of every city")
         #expect(model.cityName("moscow") == "Москва")
         #expect(model.cityName(nil) == nil)
@@ -158,14 +180,14 @@ extension SelectManagementTests {
         
         await model.loadDashboard()
         #expect(model.groupCount == nil)
-        #expect(model.newComplaintCount == nil)
+        #expect(model.openComplaintCount == nil)
         #expect(model.hasDashboardFailed)
         
         apiClient.adminCitiesReturnValue = cities
         apiClient.adminComplaintsStatusCursorLimitReturnValue = .success(SelectComplaintPage(complaints: []))
         await model.loadDashboard()
         #expect(model.groupCount == 12)
-        #expect(model.newComplaintCount == 0)
+        #expect(model.openComplaintCount == 0)
         #expect(!model.hasDashboardFailed)
     }
     
@@ -203,8 +225,9 @@ extension SelectManagementTests {
         
         #expect(apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReceivedArguments?.groupID == group.groupID)
         #expect(apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReceivedArguments?.userID == complaint.targetUserID)
+        #expect(apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReceivedArguments?.reason == "[rules]", "A code, not the moderator's language")
         #expect(apiClient.adminUpdateComplaintIdStatusResolutionReceivedArguments?.status == .resolved)
-        #expect(model.newComplaintCount == 0)
+        #expect(model.openComplaintCount == 0)
         #expect(model.actionFailure == nil)
     }
     
@@ -221,7 +244,7 @@ extension SelectManagementTests {
         #expect(await !model.removeFromGroup(complaint))
         
         #expect(model.actionFailure != nil)
-        #expect(model.newComplaintCount == 1)
+        #expect(model.openComplaintCount == 1)
         #expect(apiClient.adminUpdateComplaintIdStatusResolutionCallsCount == 0)
     }
     
@@ -235,13 +258,13 @@ extension SelectManagementTests {
         await model.loadDetails(of: complaint.complaintID)
         await model.loadGroups()
         #expect(await !model.removeFromGroup(complaint))
-        #expect(model.newComplaintCount == 1)
+        #expect(model.openComplaintCount == 1)
         
         apiClient.adminRemoveGroupMemberGroupIDUserIDReasonReturnValue = .failure(.server(SelectAPIServerError(status: 404, code: .notFound)))
         apiClient.adminUpdateComplaintIdStatusResolutionReturnValue = .success(SelectContract.response(SelectComplaint.self, of: .adminUpdateComplaint).resolved)
         
         #expect(await model.removeFromGroup(complaint))
-        #expect(model.newComplaintCount == 0)
+        #expect(model.openComplaintCount == 0)
     }
     
     @Test("A complaint whose messages or group didn't load says so until they load")
@@ -399,6 +422,34 @@ extension SelectManagementTests {
         #expect(apiClient.adminUpdateSettingsReceivedSettings?.otpResendSeconds == 90)
     }
     
+    @Test("Loading again keeps the limits being edited and takes the others; once saved, the server's values show")
+    func reloadWithEditedLimits() async {
+        let apiClient = SelectAPIClientMock(.existingUser)
+        apiClient.adminSettingsReturnValue = .success(SelectPlatformSettings(otpPerPhonePerHour: 5, otpResendSeconds: 60, otpMaxInvalidAttempts: 5))
+        let model = SelectManagementModel(apiClient: apiClient)
+        await model.loadSettings()
+        #expect(model.settings.otpPerPhonePerHour == 5)
+        model.settings.otpPerPhonePerHour = 775
+        model.settings.otpMaxInvalidAttempts = nil
+        
+        apiClient.adminSettingsReturnValue = .success(SelectPlatformSettings(otpPerPhonePerHour: 6, otpResendSeconds: 90, otpMaxInvalidAttempts: 5))
+        await model.loadSettings()
+        #expect(model.settings == SelectPlatformSettings(otpPerPhonePerHour: 775, otpResendSeconds: 90))
+        
+        apiClient.adminUpdateSettingsClosure = { [model] settings in
+            #expect(settings.otpPerPhonePerHour == 775)
+            // Typed before the answer.
+            model.settings.otpResendSeconds = 120
+            return .success(SelectPlatformSettings(otpPerPhonePerHour: 775, otpResendSeconds: 90, otpMaxInvalidAttempts: 5))
+        }
+        #expect(await model.saveSettings())
+        #expect(model.settings == SelectPlatformSettings(otpPerPhonePerHour: 775, otpResendSeconds: 120, otpMaxInvalidAttempts: 5))
+        
+        apiClient.adminSettingsReturnValue = .success(SelectPlatformSettings(otpPerPhonePerHour: 8, otpResendSeconds: 90, otpMaxInvalidAttempts: 5))
+        await model.loadSettings()
+        #expect(model.settings.otpPerPhonePerHour == 8, "Saved, so no longer edited")
+    }
+    
     @Test("A city with a taken code isn't added, and the code is named")
     func takenCity() async {
         let apiClient = SelectAPIClientMock(.existingUser)
@@ -415,6 +466,7 @@ extension SelectManagementTests {
     
     @Test("Phones and nicks are searched as the backend stores them, anything else as typed",
           arguments: [(" +7 916 555-01-27 ", "+79165550127"), ("+7 (916) 555\u{2011}01\u{2011}27", "+79165550127"), ("8 916 555-01-27", "+79165550127"), ("79165550127", "+79165550127"),
+                      ("+٧٩١٦٥٥٥٠١٢٧", "+79165550127"), ("٨٩١٦٥٥٥٠١٢٧", "+79165550127"),
                       ("89165550", "89165550"), ("olga_sokol", "olga_sokol"), ("@olga_sokol", "olga_sokol"), ("@", ""), ("ужин 21", "ужин 21"), ("", "")])
     func searchQuery(text: String, query: String) {
         #expect(SelectManagementModel.searchQuery(from: text) == query)

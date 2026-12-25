@@ -8,6 +8,9 @@ import SwiftUI
 
 /// The search field of chats, groups, members and cities (Figma `Search field`, 2011:54).
 struct SelectSearchField: View {
+    /// Works next to the caller's own `focused`: both follow the same field.
+    @FocusState private var isFocused: Bool
+    
     let prompt: String
     @Binding var text: String
     /// 44 pt in Figma «Новый чат: нет доступа к контактам» 1:2802, 48 pt in «Вход: выбор страны» 1:5312.
@@ -24,6 +27,7 @@ struct SelectSearchField: View {
                 .font(.select.body)
                 .foregroundStyle(.select.textPrimary)
                 .tint(.select.accent)
+                .focused($isFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             
@@ -34,6 +38,9 @@ struct SelectSearchField: View {
         .padding(.horizontal, horizontalPadding)
         .frame(minHeight: minHeight)
         .background(.select.bgInput, in: Capsule(style: .circular))
+        .contentShape(Rectangle())
+        // The field is shorter than its background.
+        .onTapGesture { isFocused = true }
         .selectKeepsKeyboard()
     }
     

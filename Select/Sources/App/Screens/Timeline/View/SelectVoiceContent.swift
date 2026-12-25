@@ -54,7 +54,10 @@ private struct SelectVoicePlayer: View {
                 
                 HStack(spacing: Spacing.s8) {
                     Text(SelectVoiceMessage.time(duration: playerState.duration, progress: playerState.progress))
-                        .accessibilityLabel(accessibilityLabel)
+                        .accessibilityLabel(L10n.a11yVoiceMessage(SelectVoiceMessage.format(playerState.duration)))
+                        .accessibilityValue(playerState.progress > 0 ? SelectVoiceMessage.format(playerState.duration * playerState.progress) : "")
+                        // In place of the waveform.
+                        .accessibilityAdjustableAction(adjustPosition)
                     speedButton
                 }
                 .font(.select.time)
@@ -84,7 +87,10 @@ private struct SelectVoicePlayer: View {
             Text(playerState.playbackSpeed.label)
                 .padding(.horizontal, Spacing.s6)
                 .padding(.vertical, Spacing.s2)
-                .background(secondaryColor.opacity(0.15), in: Capsule(style: .circular))
+                // Any stronger, and the text loses its contrast.
+                .background(secondaryColor.opacity(0.1), in: Capsule(style: .circular))
+                // Reaches over the edge of the waveform, so the bubble stays as tall as in the frame.
+                .contentShape(Rectangle().inset(by: -Spacing.s14))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.a11yPlaybackSpeed)
@@ -124,18 +130,20 @@ private struct SelectVoicePlayer: View {
         playerState.playerButtonPlaybackState == .loading
     }
     
-    private var accessibilityLabel: String {
-        let duration = SelectVoiceMessage.format(playerState.duration)
-        guard playerState.progress > 0 else { return L10n.a11yVoiceMessage(duration) }
-        return L10n.a11yPausedVoiceMessage(duration, SelectVoiceMessage.format(playerState.duration * playerState.progress))
-    }
-    
     private func playPause() {
         context.send(viewAction: .handleAudioPlayerAction(.playPause(itemID: item.id)))
     }
     
     private func seek(to progress: Double) {
         context.send(viewAction: .handleAudioPlayerAction(.seek(itemID: item.id, progress: progress)))
+    }
+    
+    private func adjustPosition(_ direction: AccessibilityAdjustmentDirection) {
+        switch direction {
+        case .increment: seek(to: SelectVoiceMessage.progress(after: playerState.progress, isForward: true))
+        case .decrement: seek(to: SelectVoiceMessage.progress(after: playerState.progress, isForward: false))
+        @unknown default: break
+        }
     }
     
     private func pauseForDragging() {

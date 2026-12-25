@@ -31,6 +31,8 @@ struct SelectTextField: View {
                 .focused($isFocused)
                 .accessibilityHint(errorMessage ?? "")
                 .selectInputField(size: size, isFocused: isFocused, hasError: errorMessage != nil)
+                // The field is shorter than its background.
+                .onTapGesture { isFocused = true }
             
             if let errorMessage {
                 Text(errorMessage)

@@ -206,7 +206,7 @@ screens:
     ui: [superuserManagement, superuserModeration, tabsByRole]
 
   - id: StartChatScreen
-    unit: [SelectStartChatModelTests, SelectContactsServiceTests]
+    unit: [SelectStartChatModelTests, SelectContactsServiceTests, SelectContactsStoreTests]
     previews: [SelectStartChatScreen]
     ui: [newChatContacts]
 
@@ -236,6 +236,6 @@ screens:
     previews: [SelectMyGroupsScreen, SelectGroupManagementScreen, SelectGroupManagementSheets, SelectGroupRequestsScreen]
     ui: [assignModerator]
   - id: JoinRoomScreen
-    unit: [SelectJoinRoomAutoActionTests]
+    unit: [SelectJoinRoomAutoActionTests, SelectJoinRoomModelTests]
     previews: [SelectJoinRoomScreen]
     ui: [strangerFirstMessage]

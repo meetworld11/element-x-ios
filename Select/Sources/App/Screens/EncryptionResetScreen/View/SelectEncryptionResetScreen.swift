@@ -61,7 +61,7 @@ struct SelectEncryptionResetScreen: View {
                 }
             }
         }
-        .toolbar(.visible, for: .navigationBar)
+        .toolbarVisibility(.visible, for: .navigationBar)
         .alert(item: $context.alertInfo)
     }
     

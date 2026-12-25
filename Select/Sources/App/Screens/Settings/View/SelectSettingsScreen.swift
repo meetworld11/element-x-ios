@@ -54,12 +54,12 @@ struct SelectSettingsScreen: View {
                 .padding(.vertical, Spacing.s8)
             }
         }
-        .background(Color.select.bgSecondary.ignoresSafeArea())
+        .background(Color.select.bgSecondary)
         // Only for the back button of the sections: the title on the screen is the one above.
         .navigationTitle(SL10n.screenSelectTabSettings)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .task { await loadProfile() }
         .sheet(item: $sheet) { sheet in
             if let session = runtime.sessionContext {
@@ -149,7 +149,7 @@ struct SelectDeleteAccountScreen: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let viewModel {
+                if let viewModel, !isDeleting {
                     SelectReauthCodeScreen(context: viewModel.context)
                 } else {
                     ProgressView()
@@ -158,12 +158,14 @@ struct SelectDeleteAccountScreen: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     SelectHeaderButton(title: SL10n.actionSelectCancel) { dismiss() }
+                        .disabled(isDeleting)
                 }
             }
             .alert(SL10n.screenSelectGroupManagementFailed, isPresented: .constant(model?.hasFailed == true)) {
                 Button(SL10n.actionSelectDone) { dismiss() }
             }
         }
+        .interactiveDismissDisabled(isDeleting)
         .task {
             let viewModel = SelectReauthCodeScreenViewModel(purpose: .deleteAccount, apiClient: apiClient, userID: userID)
             let model = SelectDeleteAccountModel(apiClient: apiClient)
@@ -177,11 +179,17 @@ struct SelectDeleteAccountScreen: View {
             }
         }
     }
+    
+    private var isDeleting: Bool {
+        model?.isDeleting == true
+    }
 }
 
 /// `DELETE /me` with the code from the reauthentication.
-@MainActor @Observable
+@Observable
 final class SelectDeleteAccountModel {
+    /// Stays so once the account is gone: there's nothing to go back to.
+    private(set) var isDeleting = false
     private(set) var hasFailed = false
     @ObservationIgnored private let apiClient: SelectAPIClientProtocol
     
@@ -191,12 +199,16 @@ final class SelectDeleteAccountModel {
     
     /// Whether the account is gone; the caller then signs out locally.
     func delete(reauthCode: String) async -> Bool {
-        guard !reauthCode.isEmpty else { return false }
-        switch await apiClient.deleteMe(reauthCode: reauthCode) {
+        guard !reauthCode.isEmpty, !isDeleting else { return false }
+        isDeleting = true
+        // In a task of its own: cancelling the caller would lose the answer of a server that has already deleted the account.
+        let request = Task { await apiClient.deleteMe(reauthCode: reauthCode) }
+        switch await request.value {
         case .success:
             return true
         case .failure(let error):
             MXLog.error("Failed deleting the account: \(error)")
+            isDeleting = false
             hasFailed = true
             return false
         }

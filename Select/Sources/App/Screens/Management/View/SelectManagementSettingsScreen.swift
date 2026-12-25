@@ -119,6 +119,7 @@ struct SelectManagementSettingsScreen: View {
 /// A limit with a field for its number, under the title at the accessibility text sizes.
 private struct SelectManagementLimitRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var isFocused: Bool
     
     let title: String
     @Binding var value: Int?
@@ -132,6 +133,7 @@ private struct SelectManagementLimitRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             TextField(title, value: $value, format: .number, prompt: Text(verbatim: "—"))
                 .foregroundStyle(.select.textSecondary)
+                .focused($isFocused)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(isStacked ? .leading : .trailing)
                 .frame(width: isStacked ? nil : 80)
@@ -140,6 +142,9 @@ private struct SelectManagementLimitRow: View {
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s12)
         .frame(minHeight: 52)
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+        .selectKeepsKeyboard()
     }
 }
 
@@ -159,7 +164,8 @@ private struct SelectManagementCityRow: View {
                 .font(.select.body)
                 .foregroundStyle(city.visible ? .select.textPrimary : .select.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Spacing.s12) {
+            // The space around the icons is a part of their 44 pt.
+            HStack(spacing: 0) {
                 Text(SL10n.screenSelectCityGroups(city.groupCount))
                     .font(.select.bodySecondary)
                     .foregroundStyle(.select.textSecondary)
@@ -170,6 +176,7 @@ private struct SelectManagementCityRow: View {
                            label: city.visible ? SL10n.a11ySelectCityHide(city.name) : SL10n.a11ySelectCityShow(city.name),
                            action: onToggleVisibility)
             }
+            .padding(.trailing, -Spacing.s12)
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, isStacked ? Spacing.s12 : 0)
@@ -180,7 +187,7 @@ private struct SelectManagementCityRow: View {
         Button(action: action) {
             SelectIconView(icon, size: 20)
                 .foregroundStyle(color)
-                .frame(minHeight: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

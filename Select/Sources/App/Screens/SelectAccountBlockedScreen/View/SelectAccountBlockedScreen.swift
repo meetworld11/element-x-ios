@@ -35,7 +35,7 @@ struct SelectAccountBlockedScreen: View {
                 .buttonStyle(.select(.secondary, size: .medium, fillsWidth: true))
                 .accessibilityIdentifier(SelectA11yIdentifiers.accountBlockedSignOut)
         }
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
     }
 }

@@ -50,8 +50,8 @@ class SelectPhoneLoginScreenViewModel: SelectPhoneLoginScreenViewModelType {
     /// Groups the digits; deleting a separator deletes the digit before it, otherwise formatting would put it back.
     private func reformatNumber() {
         let text = state.bindings.nationalNumber
-        var digits = text.filter(\.isNumber)
-        if digits == formattedNumber.filter(\.isNumber), text.count < formattedNumber.count {
+        var digits = text.selectASCIIDigits
+        if digits == formattedNumber.selectASCIIDigits, text.count < formattedNumber.count {
             digits = String(digits.dropLast())
         }
         formattedNumber = SelectPhoneNumber.format(digits, country: state.bindings.country)

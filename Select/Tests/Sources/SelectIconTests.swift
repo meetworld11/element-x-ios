@@ -9,17 +9,14 @@ import SwiftUI
 import Testing
 
 struct SelectIconTests {
-    @Test
-    func everyIconIsInTheAssetCatalog() {
-        for icon in SelectIcon.allCases {
-            let image = UIImage(named: "SelectIcons/\(icon.rawValue)")
-            #expect(image != nil, "\(icon.rawValue) is missing from SelectIcons.xcassets")
-            #expect(image?.renderingMode == .alwaysTemplate, "\(icon.rawValue) must be a template image")
-        }
+    @Test("Every icon is a template image in the asset catalogue", arguments: SelectIcon.allCases)
+    func assetCatalog(icon: SelectIcon) throws {
+        let image = try #require(UIImage(named: "SelectIcons/\(icon.rawValue)"))
+        #expect(image.renderingMode == .alwaysTemplate)
     }
     
-    @Test
-    func iconsMatchTheIconList() throws {
+    @Test("The icons are the ones listed in icons.txt")
+    func iconList() throws {
         let url = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../DesignSystem/icons.txt")
         let listed = try String(contentsOf: url, encoding: .utf8)
             .split(separator: "\n")

@@ -28,7 +28,7 @@ struct SelectRoomDetailsScreen: View {
             .padding(.top, Spacing.s8)
             .padding(.bottom, Spacing.s16)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .navigationBarTitleDisplayMode(.inline)
         .alert(item: $context.alertInfo)
         .alert(item: $context.ignoreUserRoomAlertItem) { item in

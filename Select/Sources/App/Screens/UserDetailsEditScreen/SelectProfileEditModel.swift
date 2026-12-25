@@ -140,7 +140,8 @@ final class SelectProfileEditModel {
             hasFailedLoading = hasFailedLoading || self.cities.isEmpty
         }
         
-        self.hasFailedLoading = hasFailedLoading
+        // A request cancelled with its screen didn't fail.
+        self.hasFailedLoading = hasFailedLoading && !Task.isCancelled
     }
     
     /// Loads again after a failure, which is no longer shown.

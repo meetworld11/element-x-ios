@@ -9,7 +9,6 @@ import Foundation
 import MatrixRustSDK
 
 /// The Matrix side of Select groups: whether the user is in a group's room, joining it, uploading a cover.
-@MainActor
 protocol SelectGroupRoomsProtocol {
     /// Whether the user is a member of `roomID` already.
     func isJoined(_ roomID: String) async -> Bool
@@ -28,6 +27,8 @@ protocol SelectGroupRoomsProtocol {
 struct SelectGroupRooms: SelectGroupRoomsProtocol {
     let clientProxy: ClientProxyProtocol
     let userSettings: UserSettings
+    /// The first pause before following the join requests again after a failure.
+    var joinRequestsRetryInterval: Duration = .seconds(10)
     
     func isJoined(_ roomID: String) async -> Bool {
         if case .joined = await clientProxy.roomForIdentifier(roomID) {
@@ -61,7 +62,7 @@ struct SelectGroupRooms: SelectGroupRoomsProtocol {
             // After a cold start the room list is still loading.
             for await rooms in roomList.values {
                 guard let room = rooms.first(where: { $0.id == roomID })?.room else { continue }
-                var retryInterval = Self.joinRequestsRetryInterval
+                var retryInterval = joinRequestsRetryInterval
                 while !Task.isCancelled {
                     await Self.forwardJoinRequests(of: room, to: onUpdate)
                     // The stream ends only with the task, so this is a failure, e.g. without a connection: wait longer each time.
@@ -74,7 +75,6 @@ struct SelectGroupRooms: SelectGroupRoomsProtocol {
         return AnyCancellable { task.cancel() }
     }
     
-    private static let joinRequestsRetryInterval: Duration = .seconds(10)
     private static let joinRequestsMaxRetryInterval: Duration = .seconds(300)
     
     /// Returns when the task is cancelled or the room can't be followed.

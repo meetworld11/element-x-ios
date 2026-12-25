@@ -37,12 +37,20 @@ final class SelectRuntime {
     @ObservationIgnored var pendingJoinRoomID: String?
     /// The message complaint the open chat shows.
     var reportTarget: SelectReportTarget?
+    @ObservationIgnored private var sessionTasks: [Task<Void, Never>] = []
     
     func startSession(_ context: SelectSessionContext) {
+        cancelSessionTasks()
         sessionContext = context
     }
     
+    /// Runs the operation until it ends or the session does.
+    func runInSession(_ operation: @escaping @MainActor () async -> Void) {
+        sessionTasks.append(Task { await operation() })
+    }
+    
     func endSession() {
+        cancelSessionTasks()
         sessionContext = nil
         selectTab = nil
         openRoute = nil
@@ -54,6 +62,11 @@ final class SelectRuntime {
         senderRoles = SelectSenderRoles()
         knownGroups = [:]
         pendingJoinRoomID = nil
+    }
+    
+    private func cancelSessionTasks() {
+        sessionTasks.forEach { $0.cancel() }
+        sessionTasks = []
     }
 }
 

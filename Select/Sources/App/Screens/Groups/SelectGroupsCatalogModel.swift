@@ -8,7 +8,7 @@ import Foundation
 import Observation
 
 /// The group catalogue (Figma «Каталог групп»): the groups of the chosen city matching the search, page by page.
-@MainActor @Observable
+@Observable
 final class SelectGroupsCatalogModel {
     enum State: Equatable {
         case loading
@@ -31,7 +31,8 @@ final class SelectGroupsCatalogModel {
     
     @ObservationIgnored private let apiClient: SelectAPIClientProtocol
     @ObservationIgnored private var nextCursor: String?
-    @ObservationIgnored private var isLoadingMore = false
+    /// The list whose next page is loading.
+    @ObservationIgnored private var loadingMoreRequest: Request?
     /// The city and the search `groups` are for: loading them again keeps the list instead of the spinner.
     @ObservationIgnored private var loadedRequest: Request?
     
@@ -72,11 +73,17 @@ final class SelectGroupsCatalogModel {
     }
     
     /// Loads the next page once `group`, the last one, shows.
-    func loadMore(after group: SelectGroupSummary, cityID: String?) async {
-        guard group.groupID == groups.last?.groupID, let cursor = nextCursor, !isLoadingMore else { return }
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-        guard case let .success(page) = await apiClient.groups(cityID: cityID, query: trimmedQuery, cursor: cursor, limit: Self.pageSize) else { return }
+    func loadMore(after group: SelectGroupSummary) async {
+        guard group.groupID == groups.last?.groupID, let request = loadedRequest, let cursor = nextCursor, loadingMoreRequest != request else { return }
+        loadingMoreRequest = request
+        defer {
+            if loadingMoreRequest == request {
+                loadingMoreRequest = nil
+            }
+        }
+        // The query on the screen may already be a newer one, which the cursor isn't for.
+        guard case let .success(page) = await apiClient.groups(cityID: request.cityID, query: request.query, cursor: cursor, limit: Self.pageSize),
+              loadedRequest == request, nextCursor == cursor else { return }
         groups += page.groups.filter { new in !groups.contains { $0.groupID == new.groupID } }
         nextCursor = page.nextCursor
     }

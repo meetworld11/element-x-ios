@@ -1,6 +1,5 @@
 /* Select strings. Upstream strings stay in L10n; our views use SL10n only. */
 
-"screen_select_home_placeholder_title" = "Select";
 
 "common_role_admin" = "Admin";
 "common_role_moderator" = "Moderator";
@@ -23,6 +22,7 @@
 "a11y_video_call" = "Video call";
 
 "common_select_error_title" = "Error";
+"common_select_error_photo" = "Couldn't load the photo. Try again.";
 "common_select_error_server_unavailable" = "Can't reach the server. Check your internet connection and try again.";
 "action_select_close" = "Close";
 "action_select_get_code" = "Get code";
@@ -36,8 +36,7 @@
 "screen_select_login_error_not_on_whatsapp" = "This number isn't registered on WhatsApp";
 "screen_select_login_error_invalid_number" = "Check the phone number";
 "screen_select_login_error_rate_limited" = "Too many attempts. Try again in %1$d min.";
-"screen_select_login_terms" = "By continuing you agree to the %1$@. Direct chats and private groups are end-to-end encrypted.";
-"screen_select_login_terms_link" = "terms of service";
+"screen_select_login_terms" = "By continuing you agree to the [terms of service](%1$@). Direct chats and private groups are end-to-end encrypted.";
 "screen_select_login_country_title" = "Country code";
 "screen_select_login_country_search" = "Search country or code";
 "common_select_country_us" = "United States";
@@ -74,8 +73,7 @@
 "screen_select_profile_error_nick_taken" = "This nick is taken";
 "screen_select_profile_error_underage" = "You're under 18. You can sign up from 18";
 "screen_select_profile_city_footnote" = "Your city decides which groups you see. You can change it in settings.";
-"screen_select_profile_terms_consent" = "I'm 18 or older and accept the %1$@";
-"screen_select_profile_terms_link" = "terms";
+"screen_select_profile_terms_consent" = "I'm 18 or older and accept the [terms](%1$@)";
 "screen_select_profile_personal_data_consent" = "I agree to the processing of my personal data and to showing my number to other users";
 "action_select_not_now" = "Not now";
 "action_select_start_verification" = "Start verification";
@@ -256,6 +254,7 @@
 "screen_select_groups_not_found_message" = "Try another word";
 "screen_select_groups_error_title" = "Couldn't load";
 "screen_select_groups_error_message" = "Check your connection and try again.";
+"screen_select_groups_error_refresh" = "Couldn't load. Check your connection and try again.";
 "screen_select_group_kind_open" = "Open";
 "screen_select_group_kind_closed" = "By request";
 "screen_select_group_kind_closed_title" = "Closed";
@@ -293,7 +292,6 @@
 "screen_select_group_leave_message" = "You'll stop seeing its messages. You can come back from the catalogue.";
 "action_select_leave" = "Leave";
 "action_select_leave_group" = "Leave group";
-"screen_select_group_management_title" = "Group management";
 "screen_select_group_management_members" = "Members";
 "screen_select_group_management_moderators" = "Moderators";
 "screen_select_group_management_settings" = "Settings";
@@ -324,7 +322,7 @@
 "screen_select_management_users_not_found_message" = "Change the search or the filter.";
 "screen_select_management_role_all" = "Role: all";
 "screen_select_management_change_role" = "Change role";
-"screen_select_management_current_role" = "%1$@: now «%2$@»";
+"screen_select_management_current_role" = "%1$@: now “%2$@”";
 "screen_select_management_block_title" = "Block the user?";
 "screen_select_management_blocked" = "Blocked";
 "screen_select_management_complaints_empty_title" = "No complaints";
@@ -336,6 +334,8 @@
 "screen_select_management_complaint_messages" = "Attached messages · %1$d";
 "screen_select_management_complaint_resolved" = "Resolved";
 "screen_select_management_complaint_incomplete" = "The complaint didn't load completely.";
+"a11y_select_complaint_decline" = "Decline the complaint: %1$@";
+"a11y_select_block" = "Block: %1$@";
 "screen_select_management_cities" = "Cities";
 "screen_select_management_limits" = "Limits";
 "screen_select_management_city_name" = "City name";
@@ -374,8 +374,10 @@
 "screen_select_dm_policy_everyone" = "Everyone";
 "screen_select_dm_policy_shared_groups" = "Everyone in my groups";
 "screen_select_dm_policy_contacts" = "Contacts only";
-"screen_select_dm_policy_footnote" = "For «Contacts only» your address book is matched with Select weekly, numbers sent as hashes.";
+"screen_select_dm_policy_footnote" = "For “Contacts only” your address book is matched with Select weekly, numbers sent as hashes.";
 "a11y_select_unblock" = "Unblock: %1$@";
+"a11y_select_write" = "Message: %1$@";
+"a11y_select_invite" = "Invite: %1$@";
 "screen_select_notification_settings_messages" = "Messages";
 "screen_select_notification_settings_direct" = "Direct chats";
 "screen_select_notification_settings_groups" = "Groups";
@@ -411,16 +413,15 @@
 "action_select_sign_out_now" = "Sign out now";
 "a11y_select_open_profile" = "Open the profile of %1$@";
 "screen_select_room_ongoing_call_title" = "Call in progress";
+"screen_select_room_ongoing_call_members" = "Call in progress · %1$@";
 "action_select_join_call" = "Join";
 "screen_select_room_keys_changed" = "%1$@: encryption keys changed";
 "screen_select_room_verified_keys_changed" = "%1$@: encryption keys changed after verification";
 "screen_select_room_blocked" = "You blocked this user";
-"screen_select_room_cant_write_title" = "You can't write here:";
-"screen_select_room_cant_write_blocked" = "you blocked this user";
+"screen_select_room_cant_write_blocked" = "**You can't write here:** you blocked this user";
 "screen_select_room_cant_write_direct" = "You can't write in this chat";
 "screen_select_room_cant_write_group" = "Only admins can write in this group";
-"screen_select_room_open_group_title" = "Open group · encrypted.";
-"screen_select_room_open_group_message" = "New members see messages from the moment they join.";
+"screen_select_room_open_group_notice" = "Open group · encrypted. New members see messages from the moment they join.";
 "screen_select_room_first_message" = "Write the first message";
 "screen_select_timeline_encryption_notice" = "Messages are encrypted and can't be deleted";
 "action_select_got_it" = "Got it";
@@ -441,6 +442,11 @@
 "screen_select_group_management_decline_reason_other" = "Another reason";
 "screen_select_group_management_comment" = "Comment";
 "screen_select_group_management_comment_placeholder" = "Optional";
+"a11y_select_accept" = "Accept: %1$@";
+"a11y_select_decline" = "Decline: %1$@";
+"a11y_select_remove" = "Remove: %1$@";
+"a11y_select_revoke" = "Revoke: %1$@";
+"a11y_select_assign" = "Assign: %1$@";
 "screen_select_management_filters_title" = "Filters";
 "screen_select_management_filters_role" = "Role";
 "screen_select_management_filters_all" = "All";
@@ -473,6 +479,7 @@
 "screen_select_audit_city_update" = "City changed";
 "screen_select_audit_settings_update" = "Platform settings changed";
 "screen_select_audit_room_shutdown" = "Room shut down";
+"screen_select_audit_with_target" = "%1$@: %2$@";
 "screen_select_profile_blocked_banner" = "You blocked this user";
 "screen_select_report_message" = "The report goes to the platform moderators. The user won’t know who sent it.";
 "screen_select_report_message_name" = "The report goes to the platform moderators. %1$@ won’t know who sent it.";
@@ -480,3 +487,4 @@
 "screen_select_settings_security_details" = "Key";
 "common_select_today" = "Today";
 "common_select_yesterday" = "Yesterday";
+"common_select_date_time" = "%1$@, %2$@";

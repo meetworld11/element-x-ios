@@ -24,6 +24,9 @@ struct SelectGroupManagementScreen: View {
     @State private var decliningRequest: SelectGroupManagementModel.Request?
     @State private var removingMember: SelectGroupManagementModel.Member?
     @State private var isAssigning = false
+    /// The picked cover while it loads, also under another section.
+    @State private var coverItem: PhotosPickerItem?
+    @State private var hasCoverFailed = false
     
     var body: some View {
         ScrollView {
@@ -36,13 +39,13 @@ struct SelectGroupManagementScreen: View {
                 switch section {
                 case .members: membersSection
                 case .moderators: moderatorsSection
-                case .settings: SelectGroupSettingsForm(model: model, cities: cities, mediaProvider: mediaProvider)
+                case .settings: SelectGroupSettingsForm(model: model, cities: cities, mediaProvider: mediaProvider, photoItem: $coverItem)
                 }
             }
             .padding(Spacing.s16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.select.bgSecondary.ignoresSafeArea())
+        .background(Color.select.bgSecondary)
         .selectPlainNavigationBar()
         .toolbar {
             SelectLeadingToolbarItem { header }
@@ -50,6 +53,18 @@ struct SelectGroupManagementScreen: View {
         .selectBottomBar(isPresented: section != .members, topPadding: section == .settings ? Spacing.s16 : Spacing.s12) { bottomButton }
         .disabled(model.isWorking)
         .task { await model.load() }
+        // Another pick cancels the load of the previous one.
+        .task(id: coverItem) {
+            guard let coverItem else { return }
+            let data = try? await coverItem.loadTransferable(type: Data.self)
+            guard !Task.isCancelled else { return }
+            if let data, UIImage(data: data) != nil {
+                model.coverData = data
+            } else {
+                hasCoverFailed = true
+            }
+            self.coverItem = nil
+        }
         .selectSheet(item: $decliningRequest) { request in
             SelectDeclineRequestSheet(name: request.name) { reason in
                 decliningRequest = nil
@@ -75,6 +90,9 @@ struct SelectGroupManagementScreen: View {
         .alert(SL10n.screenSelectGroupManagementFailed, isPresented: hasFailed) {
             Button(SL10n.actionSelectDone) { }
         }
+        .alert(SL10n.commonSelectErrorPhoto, isPresented: $hasCoverFailed) {
+            Button(SL10n.actionSelectDone) { }
+        }
     }
     
     private var hasFailed: Binding<Bool> {
@@ -96,6 +114,7 @@ struct SelectGroupManagementScreen: View {
                 Task { await model.saveSettings() }
             }
             .buttonStyle(.select(size: .medium, isLoading: model.isWorking, fillsWidth: true))
+            .disabled(coverItem != nil)
         }
     }
     
@@ -142,14 +161,14 @@ struct SelectGroupManagementScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 120)
                     .selectCard()
             } else {
-                SelectCardRows(data: model.requests, id: \.id, row: requestRow)
+                SelectCardRows(data: model.requests, id: \.id, isLazy: true, row: requestRow)
             }
         }
         SelectSearchField(prompt: SL10n.screenSelectGroupManagementSearch, text: $query)
-        SelectCardRows(data: model.members.filter(matching: query), id: \.id) { member in
+        SelectCardRows(data: model.members.filter(matching: query), id: \.id, isLazy: true) { member in
             SelectGroupMemberRow(member: member, subtitle: member.roleTitle, mediaProvider: mediaProvider) {
                 if !member.isAdmin {
-                    SelectRowActionButton(title: SL10n.actionSelectRemove) { removingMember = member }
+                    SelectRowActionButton(title: SL10n.actionSelectRemove, accessibilityLabel: SL10n.a11ySelectRemove(member.name)) { removingMember = member }
                 }
             }
         }
@@ -178,10 +197,12 @@ struct SelectGroupManagementScreen: View {
             SelectButtonRow {
                 Button(SL10n.actionSelectDecline) { decliningRequest = request }
                     .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
+                    .accessibilityLabel(SL10n.a11ySelectDecline(request.name))
                 Button(SL10n.actionSelectAccept) {
                     Task { await model.accept(request) }
                 }
                 .buttonStyle(.select(size: .compact, fillsWidth: true))
+                .accessibilityLabel(SL10n.a11ySelectAccept(request.name))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,9 +223,9 @@ struct SelectGroupManagementScreen: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         if !model.moderators.isEmpty {
-            SelectCardRows(data: model.moderators, id: \.id) { member in
+            SelectCardRows(data: model.moderators, id: \.id, isLazy: true) { member in
                 SelectGroupMemberRow(member: member, subtitle: SL10n.commonRoleModerator, mediaProvider: mediaProvider) {
-                    SelectRowActionButton(title: SL10n.actionSelectRevoke) {
+                    SelectRowActionButton(title: SL10n.actionSelectRevoke, accessibilityLabel: SL10n.a11ySelectRevoke(member.name)) {
                         Task { await model.revokeModerator(member) }
                     }
                 }
@@ -249,6 +270,8 @@ struct SelectGroupMemberRow<Trailing: View>: View {
 /// «Исключить», «Снять»: a dangerous text action at the end of a row.
 private struct SelectRowActionButton: View {
     let title: String
+    /// Says whose row it is.
+    let accessibilityLabel: String
     let action: () -> Void
     
     var body: some View {
@@ -261,6 +284,7 @@ private struct SelectRowActionButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
     }
 }
 
@@ -280,7 +304,7 @@ private struct SelectGroupSettingsForm: View {
     let cities: SelectCitiesModel
     let mediaProvider: MediaProviderProtocol?
     
-    @State private var photoItem: PhotosPickerItem?
+    @Binding var photoItem: PhotosPickerItem?
     @State private var newCover: Image?
     @State private var isPickingCity = false
     
@@ -288,6 +312,11 @@ private struct SelectGroupSettingsForm: View {
         VStack(alignment: .leading, spacing: Spacing.s16) {
             field(SL10n.screenSelectCreateGroupCover) {
                 cover
+                    .overlay {
+                        if photoItem != nil {
+                            ProgressView()
+                        }
+                    }
                 PhotosPicker(SL10n.actionSelectReplaceCover, selection: $photoItem, matching: .images)
                     .buttonStyle(.select(.secondary, size: .compact, fillsWidth: true))
             }
@@ -300,7 +329,7 @@ private struct SelectGroupSettingsForm: View {
             field(SL10n.screenSelectCreateGroupCity) {
                 Button { isPickingCity = true } label: {
                     HStack(spacing: Spacing.s8) {
-                        Text(model.cityID.flatMap(cities.city) ?? SL10n.screenSelectCreateGroupCityNone)
+                        Text(model.cityID.flatMap(cities.cityName) ?? SL10n.screenSelectCreateGroupCityNone)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         SelectIconView(.caretRight, size: 16)
                             .foregroundStyle(.select.textSecondary)
@@ -321,15 +350,13 @@ private struct SelectGroupSettingsForm: View {
                 model.cityID = cityID
             }
         }
-        .onChange(of: photoItem) { _, item in
-            Task {
-                guard let data = try? await item?.loadTransferable(type: Data.self), UIImage(data: data) != nil else { return }
-                model.coverData = data
-                showNewCover()
+        // Also back from another section: the picked cover waits in the model.
+        .onChange(of: model.coverData, initial: true) { _, coverData in
+            // Once saved it stays until the room has it.
+            if let image = coverData.flatMap(UIImage.init(data:)) {
+                newCover = Image(uiImage: image)
             }
         }
-        // Back from another section: the picked cover waits in the model.
-        .onAppear(perform: showNewCover)
         .task { await cities.load() }
     }
     
@@ -344,10 +371,6 @@ private struct SelectGroupSettingsForm: View {
         } else {
             SelectRemoteImage(url: model.coverURL, name: model.name, mediaProvider: mediaProvider, width: nil, height: 144, cornerRadius: Radius.card)
         }
-    }
-    
-    private func showNewCover() {
-        newCover = model.coverData.flatMap(UIImage.init(data:)).map(Image.init(uiImage:))
     }
     
     private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Combine
 @testable import ElementX
 import Foundation
 import Testing
@@ -21,28 +22,51 @@ struct SelectTimelineEventsTests {
         let second = text("И не один", from: Self.alice, readBy: [Self.igor])
         let reply = text("Жду", from: Self.olga, readBy: [Self.igor])
         let last = text("Выхожу", from: Self.alice)
-        let items = [first, second, reply, last].map(viewState)
+        let receipts = SelectReadReceipts(in: [first, second, reply, last].map(viewState))
         
-        #expect(SelectReadReceipts.readers(of: first, in: items).map(\.userID) == [Self.igor.id, Self.olga.id])
-        #expect(SelectReadReceipts.readers(of: last, in: items).isEmpty)
+        #expect(receipts.readers(of: first).map(\.userID) == [Self.igor.id, Self.olga.id])
+        #expect(receipts.readers(of: last).isEmpty)
     }
     
     @Test("Someone who joined later hasn't read anything by that")
     func stateEventIsNoReceipt() {
         let message = text("Буду в 21:00", from: Self.alice)
-        let items = [viewState(message), viewState(state("Игорь вступил", by: Self.igor))]
+        let receipts = SelectReadReceipts(in: [viewState(message), viewState(state("Игорь вступил", by: Self.igor))])
         
-        #expect(SelectReadReceipts.readers(of: message, in: items).isEmpty)
+        #expect(receipts.readers(of: message).isEmpty)
     }
     
     @Test("«Прочитали» belongs to the last of one's own messages, whoever writes after it")
     func lastOwnMessage() {
         let first = text("Буду в 21:00", from: Self.alice)
         let second = text("И не один", from: Self.alice)
-        let items = [first, second, text("Жду", from: Self.olga)].map(viewState)
+        let receipts = SelectReadReceipts(in: [first, second, text("Жду", from: Self.olga)].map(viewState))
         
-        #expect(!SelectReadReceipts.isLastOwnMessage(first, in: items))
-        #expect(SelectReadReceipts.isLastOwnMessage(second, in: items))
+        #expect(!receipts.isLastOwnMessage(first))
+        #expect(receipts.isLastOwnMessage(second))
+    }
+    
+    @Test("The receipts are counted once until the timeline changes, then again")
+    func receiptsCache() {
+        let message = text("Буду в 21:00", from: Self.alice)
+        let changes = PassthroughSubject<Void, Never>()
+        let cache = SelectReadReceiptsCache(changes: changes)
+        var items = [viewState(message)]
+        var countingCount = 0
+        func timeline() -> [RoomTimelineItemViewState] {
+            countingCount += 1
+            return items
+        }
+        
+        #expect(cache.receipts(in: timeline()).readers(of: message).isEmpty)
+        #expect(cache.receipts(in: timeline()).isLastOwnMessage(message))
+        #expect(countingCount == 1)
+        
+        items.append(viewState(text("Жду", from: Self.olga)))
+        changes.send()
+        
+        #expect(cache.receipts(in: timeline()).readers(of: message).map(\.userID) == [Self.olga.id])
+        #expect(countingCount == 2)
     }
     
     // MARK: - Events

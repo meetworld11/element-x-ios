@@ -9,7 +9,7 @@ import Observation
 
 /// The join requests of every closed group the admin runs (Figma «Запросы на вступление» 1:2516): the count on the
 /// cards of «Мои группы» and the list with a filter by group. Each group answers them as on its own management screen.
-@MainActor @Observable
+@Observable
 final class SelectGroupRequestsModel {
     struct Group: Identifiable {
         let summary: SelectGroupSummary

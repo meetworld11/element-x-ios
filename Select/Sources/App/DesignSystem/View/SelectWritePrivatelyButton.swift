@@ -9,12 +9,22 @@ import SwiftUI
 /// The button under someone's group message that opens a direct chat with the author
 /// (Figma `Write privately`, 2014:40; 1:560, dark 1:626).
 struct SelectWritePrivatelyButton: View {
+    /// The chat is being found or created.
+    var isLoading = false
     let action: () -> Void
     
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.s8) {
                 SelectIconView(.chatCircleText, size: 18, relativeTo: .subheadline)
+                    .opacity(isLoading ? 0 : 1)
+                    .overlay {
+                        if isLoading {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.select.accent)
+                        }
+                    }
                 Text(SL10n.actionWritePrivately)
                     .font(.select.bodySecondaryEmphasis)
                     .multilineTextAlignment(.leading)
@@ -30,6 +40,7 @@ struct SelectWritePrivatelyButton: View {
             }
         }
         .buttonStyle(.plain)
+        .disabled(isLoading)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

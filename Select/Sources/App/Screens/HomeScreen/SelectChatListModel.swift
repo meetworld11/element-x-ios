@@ -24,6 +24,19 @@ struct SelectChatListRow: Identifiable, Equatable {
 /// confirms them (the upstream list catches up through the room list), and the groups of one city.
 @Observable
 final class SelectChatListModel {
+    typealias Sections = (pinned: [SelectChatListRow], others: [SelectChatListRow])
+    
+    /// Everything the sections depend on.
+    private struct SectionsInput: Equatable {
+        let rooms: [HomeScreenRoom]
+        let isSearching: Bool
+        let cityID: String?
+        let groups: [String: SelectGroupSummary]
+        let hiddenRooms: [String: String]
+        let pinnedOverrides: [String: Bool]
+        let mutedOverrides: [String: Bool]
+    }
+    
     /// The `UserDefaults` suite of the chat list, cleared by the UI test root before each scenario.
     static let suiteName = "io.select.chats"
     
@@ -33,8 +46,15 @@ final class SelectChatListModel {
     
     /// Hidden chats and what their last message was when hidden: a new message brings a chat back.
     private(set) var hiddenRooms: [String: String]
-    private var pinnedOverrides: [String: Bool] = [:]
+    /// What a swipe changed and the room list doesn't show yet.
+    private(set) var pinnedOverrides: [String: Bool] = [:]
     private var mutedOverrides: [String: Bool] = [:]
+    /// The bells the server took and the room list doesn't show yet: where a failed change goes back to.
+    @ObservationIgnored private var savedMutes: [String: Bool] = [:]
+    @ObservationIgnored private var pinTimeoutTasks: [String: Task<Void, Never>] = [:]
+    private let pinTimeout: Duration
+    /// The last sections: the screen asks for them at every update, the keyboard and the focus included.
+    @ObservationIgnored private var lastSections: (input: SectionsInput, sections: Sections)?
     
     @ObservationIgnored private var hasLoadedGroups = false
     @ObservationIgnored private var isLoadingGroups = false
@@ -45,8 +65,10 @@ final class SelectChatListModel {
     
     init(userID: String,
          userDefaults: UserDefaults = UserDefaults(suiteName: SelectChatListModel.suiteName) ?? .standard,
-         notificationSettings: NotificationSettingsProxyProtocol?) {
+         notificationSettings: NotificationSettingsProxyProtocol?,
+         pinTimeout: Duration = .seconds(30)) {
         self.userDefaults = userDefaults
+        self.pinTimeout = pinTimeout
         hiddenRoomsKey = "select.hiddenRooms.\(userID)"
         self.notificationSettings = notificationSettings
         hiddenRooms = userDefaults.dictionary(forKey: hiddenRoomsKey) as? [String: String] ?? [:]
@@ -59,16 +81,27 @@ final class SelectChatListModel {
     func sections(of rooms: [HomeScreenRoom],
                   isSearching: Bool = false,
                   cityID: String? = nil,
-                  groups: [String: SelectGroupSummary] = [:]) -> (pinned: [SelectChatListRow], others: [SelectChatListRow]) {
-        let rows = rooms
-            .filter { room in isSearching || (!isHidden(room) && Self.isRoom(room, in: cityID, groups: groups)) }
+                  groups: [String: SelectGroupSummary] = [:]) -> Sections {
+        let input = SectionsInput(rooms: rooms, isSearching: isSearching, cityID: cityID, groups: groups,
+                                  hiddenRooms: hiddenRooms, pinnedOverrides: pinnedOverrides, mutedOverrides: mutedOverrides)
+        if let lastSections, lastSections.input == input {
+            return lastSections.sections
+        }
+        let sections = makeSections(input)
+        lastSections = (input, sections)
+        return sections
+    }
+    
+    private func makeSections(_ input: SectionsInput) -> Sections {
+        let rows = input.rooms
+            .filter { room in input.isSearching || (!isHidden(room) && Self.isRoom(room, in: input.cityID, groups: input.groups)) }
             .map { room in
                 SelectChatListRow(room: room,
                                   isPinned: pinnedOverrides[room.id] ?? room.isFavourite,
                                   isMuted: mutedOverrides[room.id] ?? room.badges.isMuteShown,
-                                  groupType: room.isDirect ? nil : groups[room.id].map { $0.kind == .open ? .open : .closed })
+                                  groupType: room.isDirect ? nil : input.groups[room.id].map { $0.kind == .open ? .open : .closed })
             }
-        guard !isSearching else { return ([], rows) }
+        guard !input.isSearching else { return ([], rows) }
         return (rows.filter(\.isPinned), rows.filter { !$0.isPinned })
     }
     
@@ -93,8 +126,31 @@ final class SelectChatListModel {
     }
     
     /// Pinning is the upstream favourite: the caller sends `.markRoomAsFavourite`.
+    ///
+    /// Upstream only logs a failure, so a pin the room list doesn't confirm within `pinTimeout` goes back.
     func setPinned(_ isPinned: Bool, roomID: String) {
         pinnedOverrides[roomID] = isPinned
+        pinTimeoutTasks[roomID]?.cancel()
+        pinTimeoutTasks[roomID] = Task { [weak self, pinTimeout] in
+            try? await Task.sleep(for: pinTimeout)
+            guard !Task.isCancelled else { return }
+            self?.dropPinnedOverride(roomID: roomID)
+        }
+    }
+    
+    /// Forgets the local pins and bells the room list has caught up with, so later changes made elsewhere show.
+    func dropConfirmedOverrides(for rooms: [HomeScreenRoom]) {
+        for room in rooms {
+            if pinnedOverrides[room.id] == room.isFavourite {
+                dropPinnedOverride(roomID: room.id)
+            }
+            if mutedOverrides[room.id] == room.badges.isMuteShown {
+                mutedOverrides[room.id] = nil
+            }
+            if savedMutes[room.id] == room.badges.isMuteShown {
+                savedMutes[room.id] = nil
+            }
+        }
     }
     
     func setMuted(_ isMuted: Bool, roomID: String) async {
@@ -105,15 +161,27 @@ final class SelectChatListModel {
             } else {
                 try await notificationSettings?.restoreDefaultNotificationMode(roomId: roomID)
             }
+            // The room list may have shown the change already: then nothing would drop it here.
+            if mutedOverrides[roomID] == isMuted {
+                savedMutes[roomID] = isMuted
+            }
         } catch {
             MXLog.error("Changing the notification mode failed: \(error)")
-            mutedOverrides[roomID] = !isMuted
+            // Unless another swipe has changed it since.
+            if mutedOverrides[roomID] == isMuted {
+                mutedOverrides[roomID] = savedMutes[roomID]
+            }
         }
     }
     
     func hide(_ room: HomeScreenRoom) {
         hiddenRooms[room.id] = Self.fingerprint(of: room)
         userDefaults.set(hiddenRooms, forKey: hiddenRoomsKey)
+    }
+    
+    private func dropPinnedOverride(roomID: String) {
+        pinnedOverrides[roomID] = nil
+        pinTimeoutTasks.removeValue(forKey: roomID)?.cancel()
     }
     
     /// Every page of `GET /groups`, for all cities; `false` when one of them failed.

@@ -7,7 +7,6 @@
 import SwiftUI
 
 /// The «Группы» and «Мои группы» tabs: the catalogue and the admin's groups, with the new group over them.
-@MainActor
 enum SelectGroupsTab {
     static func makeRoot(runtime: SelectRuntime, context: SelectSessionContext, role: SelectPlatformRole) -> NavigationStackCoordinator {
         let stack = NavigationStackCoordinator()

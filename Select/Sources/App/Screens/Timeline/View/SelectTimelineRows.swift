@@ -15,12 +15,12 @@ struct SelectTimelineEvents: View {
     
     init(_ item: StateRoomTimelineItem) {
         id = item.id
-        texts = [item.body]
+        texts = [SelectModerationReason.localizedCodes(in: item.body)]
     }
     
     init(_ group: CollapsibleTimelineItem) {
         id = group.id
-        texts = group.items.compactMap { ($0 as? StateRoomTimelineItem)?.body }
+        texts = group.items.compactMap { ($0 as? StateRoomTimelineItem).map { SelectModerationReason.localizedCodes(in: $0.body) } }
     }
     
     var body: some View {

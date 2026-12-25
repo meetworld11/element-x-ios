@@ -27,7 +27,11 @@ struct SelectPendingAvatar {
         }
     }
     
-    /// Uploads the pending photo, if any, and forgets it once the avatar is set.
+    func forget() {
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+    
+    /// Uploads the pending photo, if any, and forgets it once the avatar is set. A cancelled upload leaves the file alone.
     func upload(using userSession: UserSessionProtocol) async {
         guard isPending else { return }
         let clientProxy = userSession.clientProxy
@@ -36,6 +40,7 @@ struct SelectPendingAvatar {
             MXLog.error("The pending avatar waits: no upload size.")
             return
         }
+        guard !Task.isCancelled else { return }
         // The preprocessor reads the type from the extension.
         let imageURL = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).jpg")
         do {
@@ -46,15 +51,20 @@ struct SelectPendingAvatar {
         }
         
         let preprocessor = MediaUploadingPreprocessor(userSettings: userSession.userSettings)
-        guard case let .success(media) = await preprocessor.processMedia(at: imageURL, maxUploadSize: maxUploadSize) else {
+        let processedMedia = await preprocessor.processMedia(at: imageURL, maxUploadSize: maxUploadSize)
+        // By now the file may hold the photo of the next user.
+        guard !Task.isCancelled else { return }
+        guard case let .success(media) = processedMedia else {
             MXLog.error("The pending avatar isn't a usable image, dropping it.")
-            try? FileManager.default.removeItem(at: fileURL)
+            forget()
             return
         }
         
-        switch await clientProxy.setUserAvatar(media: media) {
+        let result = await clientProxy.setUserAvatar(media: media)
+        guard !Task.isCancelled else { return }
+        switch result {
         case .success:
-            try? FileManager.default.removeItem(at: fileURL)
+            forget()
         case .failure(let error):
             MXLog.error("Uploading the pending avatar failed, retrying at the next start: \(error)")
         }

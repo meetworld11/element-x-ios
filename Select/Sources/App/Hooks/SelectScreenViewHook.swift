@@ -17,15 +17,21 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
         let deletedAccount = SelectDeletedAccount()
         replacements = Dictionary(uniqueKeysWithValues: [
             Self.replacement(of: HomeScreen.self) { original in
-                SelectHomeScreen(context: original.context,
-                                 runtime: runtime,
-                                 listModel: SelectChatListModel(userID: runtime.sessionContext?.userID ?? "",
-                                                                notificationSettings: runtime.sessionContext?.notificationSettings),
-                                 cities: runtime.sessionContext.map { SelectCitiesModel(apiClient: $0.apiClient, userID: $0.userID) },
-                                 contactsAccess: runtime.sessionContext.map {
-                                     SelectContactsAccessModel(userID: $0.userID, apiClient: $0.apiClient, contactsStore: contactsStore,
-                                                               pendingContactsAccess: pendingContactsAccess)
-                                 })
+                SelectModelOwner {
+                    (list: SelectChatListModel(userID: runtime.sessionContext?.userID ?? "",
+                                               notificationSettings: runtime.sessionContext?.notificationSettings),
+                     cities: runtime.sessionContext.map { SelectCitiesModel(apiClient: $0.apiClient, userID: $0.userID) },
+                     contactsAccess: runtime.sessionContext.map {
+                         SelectContactsAccessModel(userID: $0.userID, apiClient: $0.apiClient, contactsStore: contactsStore,
+                                                   pendingContactsAccess: pendingContactsAccess)
+                     })
+                } content: { models in
+                    SelectHomeScreen(context: original.context,
+                                     runtime: runtime,
+                                     listModel: models.list,
+                                     cities: models.cities,
+                                     contactsAccess: models.contactsAccess)
+                }
             },
             Self.replacement(of: RemoteLogoutScreen.self) { original in
                 SelectRemoteLogoutScreen(context: original.context, termsURL: links.terms)
@@ -46,20 +52,10 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                 Self.roomScreen(replacing: original, runtime: runtime)
             },
             Self.replacement(of: JoinRoomScreen.self) { original in
-                SelectJoinRoomScreen(context: original.context,
-                                     original: original,
-                                     autoAction: SelectJoinRoomAutoAction(userID: runtime.sessionContext?.userID ?? ""),
-                                     runtime: runtime)
+                Self.joinRoomScreen(replacing: original, runtime: runtime)
             },
             Self.replacement(of: RoomDetailsScreen.self) { original in
-                // Members see the group's info, its admin runs it.
-                if original.context.viewState.isDirect {
-                    AnyView(SelectRoomDetailsScreen(context: original.context, runtime: runtime))
-                } else if original.context.viewState.canEditBaseInfo {
-                    AnyView(SelectGroupManagementLoader(original: original, runtime: runtime))
-                } else {
-                    Self.groupInfoScreen(context: original.context, runtime: runtime)
-                }
+                SelectRoomDetailsSwitch(original: original, runtime: runtime)
             },
             Self.replacement(of: RoomMemberDetailsScreen.self) { original in
                 SelectRoomMemberProfile(context: original.context, runtime: runtime)
@@ -89,7 +85,11 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                 SelectLogoutScreen(context: original.context, deletedAccount: deletedAccount)
             },
             Self.replacement(of: MediaUploadPreviewScreen.self) { original in
-                SelectMediaUploadPreviewScreen(context: original.context)
+                SelectModelOwner {
+                    SelectMediaUploadPreviewModel(urls: original.context.viewState.mediaURLs)
+                } content: { model in
+                    SelectMediaUploadPreviewScreen(context: original.context, model: model)
+                }
             },
             Self.replacement(of: StartChatScreen.self) { original in
                 Self.startChatScreen(replacing: original, runtime: runtime, contactsStore: contactsStore)
@@ -99,8 +99,11 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             },
             Self.replacement(of: EncryptionResetPasswordScreen.self) { original in
                 if let session = runtime.sessionContext {
-                    AnyView(SelectEncryptionResetPasswordScreen(context: original.context,
-                                                                reauthViewModel: .init(purpose: .resetKeys, apiClient: session.apiClient, userID: session.userID)))
+                    AnyView(SelectModelOwner {
+                        SelectReauthCodeScreenViewModel(purpose: .resetKeys, apiClient: session.apiClient, userID: session.userID)
+                    } content: { reauthViewModel in
+                        SelectEncryptionResetPasswordScreen(context: original.context, reauthViewModel: reauthViewModel)
+                    })
                 } else {
                     AnyView(original)
                 }
@@ -112,16 +115,14 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
                                                    runtime: SelectRuntime,
                                                    contactsStore: SelectContactsStoreProtocol) -> AnyView {
         guard let session = runtime.sessionContext else { return AnyView(original) }
-        return AnyView(SelectStartChatScreen(context: original.context,
-                                             model: SelectStartChatModel(apiClient: session.apiClient,
-                                                                         contactsStore: contactsStore,
-                                                                         defaultCountry: .current,
-                                                                         userProfiles: session.userProfiles)))
-    }
-    
-    @MainActor private static func groupInfoScreen(context: RoomDetailsScreenViewModel.Context, runtime: SelectRuntime) -> AnyView {
-        let group = runtime.knownGroups[context.viewState.details.id]
-        return AnyView(SelectGroupInfoScreen(context: context, runtime: runtime, group: group, cityName: group.flatMap { runtime.cityNames[$0.cityID] }))
+        return AnyView(SelectModelOwner {
+            SelectStartChatModel(apiClient: session.apiClient,
+                                 contactsStore: contactsStore,
+                                 defaultCountry: .current,
+                                 userProfiles: session.userProfiles)
+        } content: { model in
+            SelectStartChatScreen(context: original.context, model: model)
+        })
     }
     
     /// The Select room screen on the upstream view models, read from the upstream view.
@@ -131,31 +132,56 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
             MXLog.error("RoomScreen's view models moved, showing the upstream room screen.")
             return AnyView(original)
         }
-        return AnyView(SelectRoomScreen(context: context,
-                                        timelineContext: timelineContext,
-                                        composerContext: original.composerToolbar.context,
-                                        runtime: runtime,
-                                        blockedUsers: runtime.sessionContext?.blockedUsers))
+        return AnyView(SelectModelOwner {
+            SelectRoomModel(roomID: timelineContext.viewState.roomID, runtime: runtime, blockedUsers: runtime.sessionContext?.blockedUsers)
+        } content: { model in
+            SelectRoomScreen(context: context,
+                             timelineContext: timelineContext,
+                             composerContext: original.composerToolbar.context,
+                             runtime: runtime,
+                             model: model)
+        })
+    }
+    
+    @MainActor private static func joinRoomScreen(replacing original: JoinRoomScreen, runtime: SelectRuntime) -> AnyView {
+        AnyView(SelectModelOwner {
+            SelectJoinRoomModel(context: original.context,
+                                autoAction: SelectJoinRoomAutoAction(userID: runtime.sessionContext?.userID ?? ""),
+                                runtime: runtime)
+        } content: { model in
+            SelectJoinRoomScreen(context: original.context, original: original, runtime: runtime, model: model)
+        })
     }
     
     @MainActor private static func privacyScreen(replacing original: ModerationAndSafetySettingsScreen, runtime: SelectRuntime, contactsStore: SelectContactsStoreProtocol) -> AnyView {
         guard let session = runtime.sessionContext else { return AnyView(original) }
-        return AnyView(SelectPrivacyScreen(context: original.context,
-                                           policyModel: SelectDMPolicyModel(apiClient: session.apiClient, contactsStore: contactsStore, userID: session.userID),
-                                           blockedUsers: session.blockedUsers.map { SelectBlockedUsersModel(blockedUsers: $0, userProfiles: session.userProfiles) },
-                                           mediaProvider: session.mediaProvider))
+        return AnyView(SelectModelOwner {
+            (policy: SelectDMPolicyModel(apiClient: session.apiClient, contactsStore: contactsStore, userID: session.userID),
+             blockedUsers: session.blockedUsers.map { SelectBlockedUsersModel(blockedUsers: $0, userProfiles: session.userProfiles) })
+        } content: { models in
+            SelectPrivacyScreen(context: original.context,
+                                policyModel: models.policy,
+                                blockedUsers: models.blockedUsers,
+                                mediaProvider: session.mediaProvider)
+        })
     }
     
     @MainActor private static func notificationSettingsScreen(replacing original: NotificationSettingsScreen, runtime: SelectRuntime) -> AnyView {
         guard let notificationSettings = runtime.sessionContext?.notificationSettings else { return AnyView(original) }
-        return AnyView(SelectNotificationSettingsScreen(context: original.context,
-                                                        model: SelectDefaultNotificationsModel(notificationSettings: notificationSettings)))
+        return AnyView(SelectModelOwner {
+            SelectDefaultNotificationsModel(notificationSettings: notificationSettings)
+        } content: { model in
+            SelectNotificationSettingsScreen(context: original.context, model: model)
+        })
     }
     
     @MainActor private static func userDetailsEditScreen(replacing original: UserDetailsEditScreen, runtime: SelectRuntime) -> AnyView {
         guard let session = runtime.sessionContext else { return AnyView(original) }
-        return AnyView(SelectUserDetailsEditScreen(context: original.context,
-                                                   model: SelectProfileEditModel(apiClient: session.apiClient, userID: session.userID)))
+        return AnyView(SelectModelOwner {
+            SelectProfileEditModel(apiClient: session.apiClient, userID: session.userID)
+        } content: { model in
+            SelectUserDetailsEditScreen(context: original.context, model: model)
+        })
     }
     
     /// A typed replacement factory for the upstream view `Original`.
@@ -171,5 +197,60 @@ struct SelectScreenViewHook: ScreenViewHookProtocol {
     
     func view(for original: any View) -> AnyView? {
         replacements[ObjectIdentifier(type(of: original))]?(original)
+    }
+}
+
+/// Makes the models of a screen once, when it first shows: the navigation asks for the screen again on each of its updates.
+struct SelectModelOwner<Models, Content: View>: View {
+    private let makeModels: () -> Models
+    private let content: (Models) -> Content
+    // A box, as the models can't be made before the first `body`: every update of the navigation makes this view again.
+    @State private var storage = SelectModelStorage<Models>()
+    
+    init(makeModels: @escaping () -> Models, @ViewBuilder content: @escaping (Models) -> Content) {
+        self.makeModels = makeModels
+        self.content = content
+    }
+    
+    var body: some View {
+        content(storage.models(or: makeModels))
+    }
+}
+
+private final class SelectModelStorage<Models> {
+    private var models: Models?
+    
+    func models(or makeModels: () -> Models) -> Models {
+        if let models {
+            return models
+        }
+        let models = makeModels()
+        self.models = models
+        return models
+    }
+}
+
+/// The details of a direct chat, or of a group: members see its info, its admin runs it.
+struct SelectRoomDetailsSwitch: View {
+    let original: RoomDetailsScreen
+    let runtime: SelectRuntime
+    /// By the rights at the opening: rights that change later don't replace the open screen, with its sheets.
+    @State private var isManaging: Bool
+    
+    init(original: RoomDetailsScreen, runtime: SelectRuntime) {
+        self.original = original
+        self.runtime = runtime
+        _isManaging = State(initialValue: original.context.viewState.canEditBaseInfo)
+    }
+    
+    var body: some View {
+        if original.context.viewState.isDirect {
+            SelectRoomDetailsScreen(context: original.context, runtime: runtime)
+        } else if isManaging {
+            SelectGroupManagementLoader(original: original, runtime: runtime)
+        } else {
+            let group = runtime.knownGroups[original.context.viewState.details.id]
+            SelectGroupInfoScreen(context: original.context, runtime: runtime, group: group, cityName: group.flatMap { runtime.cityNames[$0.cityID] })
+        }
     }
 }

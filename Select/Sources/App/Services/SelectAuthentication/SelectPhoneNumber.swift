@@ -46,7 +46,7 @@ nonisolated struct SelectCountry: Hashable, Identifiable, Sendable {
     func matches(_ query: String) -> Bool {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return true }
-        let digits = query.filter(\.isNumber)
+        let digits = query.selectASCIIDigits
         return [name, systemName].contains { $0.localizedCaseInsensitiveContains(query) } || (!digits.isEmpty && dialCode.hasPrefix(digits))
     }
 }
@@ -59,7 +59,7 @@ nonisolated struct SelectPhoneNumber: Equatable, Sendable {
     
     init(country: SelectCountry, nationalNumber: String) {
         self.country = country
-        self.nationalNumber = nationalNumber.filter(\.isNumber)
+        self.nationalNumber = nationalNumber.selectASCIIDigits
     }
     
     /// A number from the backend (`+79161234567`); `nil` for a calling code Select doesn't offer.
@@ -96,7 +96,7 @@ nonisolated struct SelectPhoneNumber: Equatable, Sendable {
     
     /// Groups the digits of a national number as the user types: `916 123-45-67` for +7, otherwise unchanged digits.
     static func format(_ text: String, country: SelectCountry) -> String {
-        let digits = String(text.filter(\.isNumber).prefix(country.dialCode == "7" ? 10 : 12))
+        let digits = String(text.selectASCIIDigits.prefix(country.dialCode == "7" ? 10 : 12))
         guard country.dialCode == "7" else { return digits }
         
         var result = ""

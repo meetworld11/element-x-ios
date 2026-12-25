@@ -42,6 +42,12 @@ targets:
       properties:
         NSContactsUsageDescription: $(APP_DISPLAY_NAME) uses your contacts to find people you know. Phone numbers are hashed before they leave the device.
         SelectServerName: $(SELECT_SERVER_NAME)
+        # Upstream's modes without `location`: Select can't share a location (App Review 2.5.4).
+        UIBackgroundModes:REPLACE:
+          - audio
+          - fetch
+          - processing
+          - voip
         # Portrait only: the screens are designed for an upright iPhone. Arrays are appended without :REPLACE.
         UISupportedInterfaceOrientations:REPLACE:
           - UIInterfaceOrientationPortrait
@@ -54,10 +60,8 @@ targets:
         # Xcode turns it into `production` when it exports for App Store Connect.
         aps-environment: development
         com.apple.developer.usernotifications.communication: true
-        com.apple.security.app-sandbox: true
         com.apple.security.application-groups:
           - $(APP_GROUP_IDENTIFIER)
-        com.apple.security.network.client: true
         keychain-access-groups:
           - $(KEYCHAIN_ACCESS_GROUP_IDENTIFIER)
     settings:
@@ -67,6 +71,9 @@ targets:
         PRODUCT_MODULE_NAME: ElementX
         # iPhone only. XcodeGen sets "1,2" on every iOS target, so the extensions repeat it.
         TARGETED_DEVICE_FAMILY: "1"
+        # The compiler part of Enhanced Security (Docs/enhanced-security.md): most binary SDKs have no arm64e slice.
+        ENABLE_ENHANCED_SECURITY: YES
+        ENABLE_POINTER_AUTHENTICATION: NO
       configs:
         Release:
           SELECT_SERVER_NAME: selectmessenger.com
@@ -107,6 +114,13 @@ targets:
           else
               echo "warning: Sourcery not installed"
           fi
+    postBuildScripts:
+      - name: 🌍 Select languages, permission texts and privacy manifest
+        runOnlyWhenInstalling: false
+        basedOnDependencyAnalysis: false
+        shell: /bin/sh
+        script: |
+          "$SRCROOT/Select/Tools/localize-app.sh"
 
   NSE:
     # Replaces the upstream entitlements: com.apple.developer.usernotifications.filtering needs Apple's approval.
@@ -121,6 +135,8 @@ targets:
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_ENHANCED_SECURITY: YES
+        ENABLE_POINTER_AUTHENTICATION: NO
     sources:
       - path: Sources/Shared
         excludes: ["**/.omc/**"]
@@ -129,6 +145,11 @@ targets:
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_ENHANCED_SECURITY: YES
+        ENABLE_POINTER_AUTHENTICATION: NO
     sources:
       - path: Sources/Shared
         excludes: ["**/.omc/**"]
+      # Upstream has none for this extension, though it reads UserDefaults and file dates.
+      - path: SupportingFiles/ShareExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources

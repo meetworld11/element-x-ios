@@ -17,7 +17,7 @@ struct SelectBottomSheet<Content: View>: View {
     var icon: SelectIcon?
     /// Centres the title and the message (Figma «Профиль: подтверждение блокировки» 1:3781).
     var isCentered = false
-    /// `titleSection` over a form (Figma 1:880, 1:1311, 1:3906), `bodyEmphasis` in «Отклонить заявку» (1:4220).
+    /// `titleSection` over a form (Figma 1:880, 1:1311, 1:3906), `bodyEmphasis` in «Отклонить запрос» (1:4220).
     var titleFont: Font = .select.titleSheet
     /// `body` in «Покинуть группу?» (Figma 1:3291).
     var messageFont: Font = .select.bodySecondary

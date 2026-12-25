@@ -24,13 +24,22 @@ final class SelectContactsStore: SelectContactsStoreProtocol {
     }
     
     func contacts() async -> [SelectDeviceContact] {
-        let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactPhoneNumbersKey] as [CNKeyDescriptor]
+        await Self.readContacts()
+    }
+    
+    /// The name in the order of the iOS settings, the company of a contact without one; `nil` when both are empty.
+    nonisolated static func name(of contact: CNContact) -> String? {
+        CNContactFormatter.string(from: contact, style: .fullName)
+    }
+    
+    /// Reads and sorts off the main actor, with a store of its own: `CNContactStore` isn't `Sendable`.
+    @concurrent private nonisolated static func readContacts() async -> [SelectDeviceContact] {
+        let keys = [CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactPhoneNumbersKey as CNKeyDescriptor]
         var contacts: [SelectDeviceContact] = []
-        try? store.enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
+        try? CNContactStore().enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
             let phones = contact.phoneNumbers.map(\.value.stringValue)
             guard !phones.isEmpty else { return }
-            let name = [contact.givenName, contact.familyName].filter { !$0.isEmpty }.joined(separator: " ")
-            contacts.append(SelectDeviceContact(id: contact.identifier, name: name.isEmpty ? phones[0] : name, phones: phones))
+            contacts.append(SelectDeviceContact(id: contact.identifier, name: name(of: contact) ?? phones[0], phones: phones))
         }
         return contacts.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
     }

@@ -9,11 +9,17 @@ import Compound
 import SwiftUI
 import Testing
 
-struct SelectThemeTests {
-    @Test
-    func applyReplacesTheCompoundColors() {
-        defer { SelectTheme.reset() }
-        
+final class SelectThemeTests {
+    init() {
+        SelectHooks.reset()
+    }
+    
+    isolated deinit {
+        SelectHooks.reset()
+    }
+    
+    @Test("Applying the theme replaces the Compound colours")
+    func apply() {
         SelectTheme.apply()
         
         #expect(Color.compound.textPrimary == Color("Select/textPrimary"))
@@ -23,7 +29,6 @@ struct SelectThemeTests {
     
     @Test("The UIKit canvas is the screen's background, and the timeline's where the trait is set", arguments: [UIUserInterfaceStyle.light, .dark])
     func canvasColor(style: UIUserInterfaceStyle) {
-        defer { SelectTheme.reset() }
         let screen = UITraitCollection(userInterfaceStyle: style)
         let timeline = screen.modifyingTraits { $0[SelectTimelineBackgroundTrait.self] = true }
         
@@ -34,19 +39,16 @@ struct SelectThemeTests {
         #expect(color.resolvedColor(with: timeline) == UIColor(named: "Select/bgTimeline")?.resolvedColor(with: timeline))
     }
     
-    @Test("The windows' tint is the accent, the labels of upstream buttons stay dark, the other tabs are grey")
+    @Test("The windows' tint is the accent, the labels of upstream buttons stay dark")
     func tint() {
-        defer { SelectTheme.reset() }
-        
         SelectTheme.apply()
         
         #expect(UIColor.compound.textActionPrimary == UIColor(named: "Select/accent"))
         #expect(Color.compound.textActionPrimary == Color("Select/textPrimary"))
-        #expect(UITabBar.appearance().unselectedItemTintColor == UIColor(named: "Select/textSecondary"))
     }
     
-    @Test
-    func resetRestoresTheCompoundColors() {
+    @Test("Resetting brings the Compound colours back")
+    func reset() {
         SelectTheme.apply()
         
         SelectTheme.reset()
@@ -54,24 +56,17 @@ struct SelectThemeTests {
         #expect(Color.compound.textPrimary == CompoundColorTokens().textPrimary)
         #expect(UIColor.compound.bgCanvasDefault == CompoundUIColorTokens().bgCanvasDefault)
         #expect(UIColor.compound.textActionPrimary == CompoundUIColorTokens().textActionPrimary)
-        #expect(UITabBar.appearance().unselectedItemTintColor == nil)
     }
     
-    @Test
-    func everyOverrideUsesASelectColor() {
+    @Test("Every override has its colour in the asset catalogue")
+    func overrideColors() {
         for override in SelectTheme.overrides {
             #expect(UIColor(named: "Select/\(override.selectColor)") != nil, "\(override.selectColor)")
         }
     }
     
-    @Test
-    func setUpAppliesTheTheme() {
-        defer {
-            ScreenViewHooks.reset()
-            TimelineItemViewHooks.reset()
-            SelectTheme.reset()
-        }
-        
+    @Test("`setUp()` applies the theme")
+    func setUp() {
         AppHooks().setUp()
         
         #expect(Color.compound.textSecondary == Color("Select/textSecondary"))

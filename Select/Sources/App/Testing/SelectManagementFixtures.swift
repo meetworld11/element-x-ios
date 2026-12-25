@@ -7,7 +7,6 @@
 import Foundation
 
 /// The data of the «Управление» Figma frames, for previews.
-@MainActor
 enum SelectManagementFixtures {
     static let cities = [SelectAdminCity(id: "moscow", name: "Москва", groupCount: 12, visible: true),
                          SelectAdminCity(id: "spb", name: "Санкт-Петербург", groupCount: 7, visible: true),

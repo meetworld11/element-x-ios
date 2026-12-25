@@ -9,8 +9,8 @@ import Foundation
 import Testing
 
 struct SelectServiceDiscoveryTests {
-    @Test
-    func backendURLComesFromWellKnownAndIsCached() async throws {
+    @Test("The backend URL comes from `.well-known`, asked for once")
+    func backendURL() async throws {
         let transport = SelectHTTPTransportMock.answering(status: 200, body: Self.wellKnown(baseURL: "https://api.select.test"))
         let discovery = SelectServiceDiscovery(serverName: "select.test", transport: transport)
         
@@ -23,8 +23,25 @@ struct SelectServiceDiscoveryTests {
         #expect(transport.responseForReceivedRequest?.url?.absoluteString == "https://select.test/.well-known/matrix/client")
     }
     
-    @Test
-    func missingBackendKeyIsServerUnavailableAndRetried() async {
+    @Test("Calls at the same time share one request")
+    func simultaneousCalls() async {
+        let transport = SelectHTTPTransportMock.answering(status: 200, body: Self.wellKnown(baseURL: "https://api.select.test"))
+        let discovery = SelectServiceDiscovery(serverName: "select.test", transport: transport)
+        
+        await withTaskGroup(of: Result<URL, SelectAPIError>.self) { group in
+            for _ in 0..<10 {
+                group.addTask { await discovery.backendBaseURL() }
+            }
+            for await result in group {
+                #expect(result == .success("https://api.select.test"))
+            }
+        }
+        
+        #expect(transport.responseForCallsCount == 1)
+    }
+    
+    @Test("A `.well-known` without the backend's key is a server failure, asked for again next time")
+    func missingBackendKey() async {
         let transport = SelectHTTPTransportMock.answering(status: 200, body: Data(#"{"m.homeserver":{"base_url":"https://matrix.select.test"}}"#.utf8))
         let discovery = SelectServiceDiscovery(serverName: "select.test", transport: transport)
         
@@ -33,8 +50,8 @@ struct SelectServiceDiscoveryTests {
         #expect(transport.responseForCallsCount == 2)
     }
     
-    @Test
-    func unreachableServerIsServerUnavailable() async {
+    @Test("No `.well-known`, no connection or a wrong URL is a server failure")
+    func unreachableServer() async {
         let notFound = SelectHTTPTransportMock.answering(status: 404, body: Data())
         let offline = SelectHTTPTransportMock()
         offline.responseForThrowableError = URLError(.cannotFindHost)
@@ -45,8 +62,8 @@ struct SelectServiceDiscoveryTests {
         #expect(await SelectServiceDiscovery(serverName: "select.test", transport: badURL).backendBaseURL() == .failure(.serverUnavailable))
     }
     
-    @Test
-    func invalidServerNameIsServerUnavailable() async {
+    @Test("An invalid server name is a server failure")
+    func invalidServerName() async {
         let transport = SelectHTTPTransportMock.answering(status: 200, body: Data())
         
         #expect(await SelectServiceDiscovery(serverName: "bad host/name", transport: transport).backendBaseURL() == .failure(.serverUnavailable))

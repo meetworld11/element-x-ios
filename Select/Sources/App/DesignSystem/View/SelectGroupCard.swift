@@ -31,33 +31,41 @@ struct SelectGroupCard: View {
     var coverURL: URL?
     var mediaProvider: MediaProviderProtocol?
     let status: Status
+    /// The button for the status.
     var action: () -> Void = { }
+    /// A tap on the group itself.
+    var onOpen: () -> Void = { }
     
     var body: some View {
         // At accessibility sizes the cover would leave no room for the text beside it.
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s12)) : AnyLayout(HStackLayout(spacing: Spacing.s12))
         VStack(alignment: .trailing, spacing: Spacing.s12) {
-            layout {
-                SelectRemoteImage(url: coverURL, name: title, mediaProvider: mediaProvider, width: 88, height: 104, cornerRadius: Radius.card)
-                
-                VStack(alignment: .leading, spacing: Spacing.s8) {
-                    Text(title)
-                        .font(.select.bodyEmphasis)
-                        .foregroundStyle(.select.textPrimary)
-                        .lineLimit(isStacked ? nil : 1)
-                    if !description.isEmpty {
-                        Text(description)
-                            .font(.select.bodySecondary)
+            Button(action: onOpen) {
+                layout {
+                    SelectRemoteImage(url: coverURL, name: title, mediaProvider: mediaProvider, width: 88, height: 104, cornerRadius: Radius.card)
+                    
+                    VStack(alignment: .leading, spacing: Spacing.s8) {
+                        Text(title)
+                            .font(.select.bodyEmphasis)
+                            .foregroundStyle(.select.textPrimary)
+                            .lineLimit(isStacked ? nil : 1)
+                        if !description.isEmpty {
+                            Text(description)
+                                .font(.select.bodySecondary)
+                                .foregroundStyle(.select.textSecondary)
+                                .lineLimit(isStacked ? nil : 2)
+                        }
+                        Text(details)
+                            .font(.select.caption)
                             .foregroundStyle(.select.textSecondary)
-                            .lineLimit(isStacked ? nil : 2)
                     }
-                    Text(details)
-                        .font(.select.caption)
-                        .foregroundStyle(.select.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             
             statusButton
         }

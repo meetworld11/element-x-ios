@@ -26,10 +26,7 @@ struct SelectOTPScreenViewModelTests {
         enterCode("000000")
         let action = try await deferred.fulfill()
         
-        guard case .signedIn(let signedInSession) = action else {
-            Issue.record("Unexpected action \(action)")
-            return
-        }
+        let signedInSession = try #require(action.signedInSession)
         #expect(signedInSession.clientProxy.userID == "@alice:select.test")
         #expect(sessionLoginService.loginJwtReceivedJwt == "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln")
         #expect(apiClient.verifyOTPRequestIDCodeReceivedArguments?.code == "000000")
@@ -43,10 +40,7 @@ struct SelectOTPScreenViewModelTests {
         enterCode("000000")
         let action = try await deferred.fulfill()
         
-        guard case .register(let token) = action else {
-            Issue.record("Unexpected action \(action)")
-            return
-        }
+        let token = try #require(action.registrationToken)
         #expect(token.registrationToken == "rt_9W1cQ0b6m3Jx2fYkzS7dLp4vNh8aE5uT")
         #expect(!sessionLoginService.loginJwtCalled)
     }
@@ -64,14 +58,53 @@ struct SelectOTPScreenViewModelTests {
         #expect(context.viewState.error == nil)
     }
     
-    @Test("Too many wrong codes show the wait in minutes")
-    mutating func rateLimited() async throws {
+    @Test("An expired code and too many wrong ones show their own error, the latter with the wait in minutes",
+          arguments: [(SelectAPIServerError(status: 400, code: .codeExpired), SelectOTPScreenError.codeExpired),
+                      (SelectAPIServerError(status: 429, code: .rateLimited, retryAfter: 900), .rateLimited(minutes: 15))])
+    mutating func verifyFailure(serverError: SelectAPIServerError, expected: SelectOTPScreenError) async throws {
         setupViewModel(.existingUser)
-        apiClient.verifyOTPRequestIDCodeReturnValue = .failure(SelectContract.error(of: .verifyOTP, status: 429, example: "otpRateLimited"))
+        apiClient.verifyOTPRequestIDCodeReturnValue = .failure(.server(serverError))
+        #expect(context.viewState.error == nil)
         
-        let deferred = deferFulfillment(context.observe(\.viewState.error)) { $0 == .rateLimited(minutes: 15) }
+        let deferred = deferFulfillment(context.observe(\.viewState.error)) { $0 == expected }
         enterCode("111111")
         try await deferred.fulfill()
+        #expect(context.alertInfo == nil)
+    }
+    
+    @Test("Without the server the check ends in an alert", arguments: [SelectAPIError.serverUnavailable, .network, .invalidResponse])
+    mutating func serverUnavailable(error: SelectAPIError) async throws {
+        setupViewModel(.existingUser)
+        apiClient.verifyOTPRequestIDCodeReturnValue = .failure(error)
+        
+        let deferred = deferFulfillment(context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
+        enterCode("111111")
+        try await deferred.fulfill()
+        #expect(context.alertInfo?.id == .serverUnavailable)
+        #expect(context.viewState.error == nil)
+    }
+    
+    @Test("A failed Matrix login ends in an alert")
+    mutating func signInFailure() async throws {
+        setupViewModel(.existingUser)
+        sessionLoginService.loginJwtReturnValue = .failure(.failedLoggingIn)
+        
+        let deferred = deferFulfillment(context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
+        enterCode("000000")
+        try await deferred.fulfill()
+        #expect(context.alertInfo?.id == .signInFailed)
+    }
+    
+    @Test("Digits of another script are sent as 0–9")
+    mutating func nonASCIIDigits() async throws {
+        setupViewModel(.newUser)
+        
+        let deferred = deferFulfillment(viewModel.actionsPublisher) { _ in true }
+        enterCode("٠١٢٣٤٥")
+        try await deferred.fulfill()
+        
+        #expect(context.code == "012345")
+        #expect(apiClient.verifyOTPRequestIDCodeReceivedArguments?.code == "012345")
     }
     
     @Test("A blocked account is reported by the backend and by the Matrix login")
@@ -93,15 +126,52 @@ struct SelectOTPScreenViewModelTests {
         setupViewModel(.existingUser, resendAfter: 45)
         #expect(context.viewState.resendCountdownString == "0:45")
         
-        context.send(viewAction: .resend)
+        let screen = context
+        await expectNoCodeRequest { screen.send(viewAction: .resend) }
         #expect(context.viewState.resendCountdown == 45)
-        #expect(!apiClient.requestOTPPhoneCalled)
         
         viewModel.state.resendCountdown = 0
         let deferred = deferFulfillment(context.observe(\.viewState.resendCountdown)) { $0 == 60 }
         context.send(viewAction: .resend)
         try await deferred.fulfill()
         #expect(apiClient.requestOTPPhoneReceivedPhone == "+79161234567")
+    }
+    
+    @Test("A second tap before the answer doesn't request another code")
+    mutating func resendTwice() async throws {
+        setupViewModel(.existingUser, resendAfter: 0)
+        let screen = context
+        let client = try #require(apiClient)
+        
+        await waitForConfirmation(expectedCount: 1) { confirmation in
+            client.requestOTPPhoneClosure = { _ in
+                confirmation()
+                // The answer never comes.
+                return await withUnsafeContinuation { _ in }
+            }
+            screen.send(viewAction: .resend)
+        }
+        
+        await expectNoCodeRequest { screen.send(viewAction: .resend) }
+    }
+    
+    @Test("A failed new code shows the error and can be requested again",
+          arguments: [(.server(SelectAPIServerError(status: 429, code: .rateLimited, retryAfter: 900)), .rateLimited(minutes: 15)),
+                      (.serverUnavailable, nil)] as [(SelectAPIError, SelectOTPScreenError?)])
+    mutating func resendFailure(error: SelectAPIError, expected: SelectOTPScreenError?) async throws {
+        setupViewModel(.existingUser, resendAfter: 0)
+        apiClient.requestOTPPhoneReturnValue = .failure(error)
+        
+        let deferred = deferFulfillment(context.observe(\.viewState)) { $0.error != nil || $0.bindings.alertInfo != nil }
+        context.send(viewAction: .resend)
+        try await deferred.fulfill()
+        #expect(context.viewState.error == expected)
+        #expect((context.alertInfo?.id == .serverUnavailable) == (expected == nil))
+        
+        apiClient.requestOTPPhoneReturnValue = .success(SelectOTPChallenge(requestID: "new", resendAfter: 60))
+        let deferredResend = deferFulfillment(context.observe(\.viewState.resendCountdown)) { $0 == 60 }
+        context.send(viewAction: .resend)
+        try await deferredResend.fulfill()
     }
     
     // MARK: - Helpers
@@ -116,8 +186,36 @@ struct SelectOTPScreenViewModelTests {
                                              tick: nil)
     }
     
+    private func expectNoCodeRequest(_ action: @escaping () -> Void) async {
+        let client = apiClient!
+        await waitForConfirmation(expectedCount: 0, timeout: .seconds(1)) { confirmation in
+            client.requestOTPPhoneClosure = { _ in
+                confirmation()
+                return .failure(.network)
+            }
+            action()
+        }
+        client.requestOTPPhoneClosure = nil
+    }
+    
     private func enterCode(_ code: String) {
         context.code = code
         context.send(viewAction: .codeChanged)
+    }
+}
+
+private extension SelectOTPScreenViewModelAction {
+    var signedInSession: UserSessionProtocol? {
+        switch self {
+        case .signedIn(let userSession): userSession
+        default: nil
+        }
+    }
+    
+    var registrationToken: SelectRegistrationToken? {
+        switch self {
+        case .register(let token): token
+        default: nil
+        }
     }
 }

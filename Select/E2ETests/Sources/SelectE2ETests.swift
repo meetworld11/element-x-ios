@@ -86,13 +86,13 @@ final class SelectE2ETests: XCTestCase {
         let app = XCUIApplication.launchSignedOut()
         try await app.signIn(phone: stand.seed.users.user.phone, to: stand)
         app.openChat(SelectStandSeed.openGroupName)
-        XCTAssertTrue(app.staticTexts[SelectStandSeed.managerMessage].firstMatch.waitForExistence(timeout: 60), "The Manager's message is decrypted")
+        XCTAssertTrue(app.message(SelectStandSeed.managerMessage).waitForExistence(timeout: 60), "The Manager's message is decrypted")
         app.buttons["Написать лично"].firstMatch.tapWhenSettled()
-        XCTAssertTrue(app.staticTexts[SelectStandSeed.managerMessage].waitForNonExistence(timeout: 30), "The direct chat is open")
+        XCTAssertTrue(app.message(SelectStandSeed.managerMessage).waitForNonExistence(timeout: 30), "The direct chat is open")
         
         let text = "Добрый день \(UUID().uuidString.prefix(8))"
         app.send(text)
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.message(text).waitForExistence(timeout: 20))
         
         let (roomID, eventID) = try await eventually("the message reached the server") {
             for roomID in try await stand.directRoomIDs(with: manager.userID, as: user) {
@@ -105,7 +105,7 @@ final class SelectE2ETests: XCTestCase {
         let refusal = try await stand.redact(eventID, in: roomID, as: user)
         XCTAssertEqual(refusal.status, 403)
         XCTAssertEqual(refusal.errorCode, "M_FORBIDDEN")
-        XCTAssertTrue(app.staticTexts[text].exists)
+        XCTAssertTrue(app.message(text).exists)
     }
     
     /// The first message of a stranger is an open chat at once: the server accepts the invite for the user.
@@ -122,7 +122,7 @@ final class SelectE2ETests: XCTestCase {
         try await peer.send(text, to: roomID)
         
         app.openChat(stranger.name)
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 30), "The message is decrypted")
+        XCTAssertTrue(app.message(text).waitForExistence(timeout: 30), "The message is decrypted")
         XCTAssertFalse(app.buttons["Принять"].exists)
         XCTAssertFalse(app.buttons["Отклонить"].exists)
         try await peer.signOut()
@@ -172,13 +172,13 @@ final class SelectE2ETests: XCTestCase {
         let after = "После вступления \(UUID().uuidString.prefix(8))"
         try await peer.send(after, to: group.roomID)
         
-        XCTAssertTrue(app.staticTexts[after].waitForExistence(timeout: 30), "A new message is decrypted")
+        XCTAssertTrue(app.message(after).waitForExistence(timeout: 30), "A new message is decrypted")
         let visibleEventIDs = try await stand.encryptedEventIDs(from: member.userID, in: group.roomID, as: stand.signIn(phone: newcomer.phone))
         XCTAssertEqual(visibleEventIDs.count, 1, "The server gives the newcomer only the message after joining")
         // Older events would come with the back-pagination, after the new message.
         try await Task.sleep(for: .seconds(5))
-        XCTAssertFalse(app.staticTexts[before].exists)
-        XCTAssertFalse(app.staticTexts[Self.undecryptable].exists)
+        XCTAssertFalse(app.message(before).exists)
+        XCTAssertFalse(app.message(Self.undecryptable).exists)
         try await peer.signOut()
     }
     
@@ -193,7 +193,7 @@ final class SelectE2ETests: XCTestCase {
         let text = "Реклама, которую никто не ждал"
         try await peer.send(text, to: peer.startDirectChat(with: reporter.userID))
         app.openChat(spammer.name)
-        let message = app.staticTexts[text]
+        let message = app.message(text)
         XCTAssertTrue(message.waitForExistence(timeout: 30))
         
         message.press(forDuration: 1.2)

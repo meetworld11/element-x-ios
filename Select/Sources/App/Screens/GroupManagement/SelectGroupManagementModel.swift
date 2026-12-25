@@ -14,24 +14,23 @@ enum SelectDeclineReason: CaseIterable {
     case profile
     case other
     
-    var title: String {
+    /// `nil` for «Другая причина», which says nothing by itself: only the comment goes out.
+    var code: SelectModerationReason.Code? {
         switch self {
-        case .city: SL10n.screenSelectGroupManagementDeclineReasonCity
-        case .profile: SL10n.screenSelectGroupManagementDeclineReasonProfile
-        case .other: SL10n.screenSelectGroupManagementDeclineReasonOther
+        case .city: .city
+        case .profile: .profile
+        case .other: nil
         }
     }
     
-    /// What the user reads: the picked reason and the comment; «Другая причина» says nothing by itself.
-    static func text(_ reason: SelectDeclineReason?, comment: String) -> String {
-        let comment = comment.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [reason == .other ? nil : reason?.title, comment.isEmpty ? nil : comment].compactMap(\.self).joined(separator: ". ")
+    var title: String {
+        code?.title ?? SL10n.screenSelectGroupManagementDeclineReasonOther
     }
 }
 
 /// Running a group as its admin (Figma «Управление группой», «Модераторы группы», «Настройки группы»): join
 /// requests, members, moderators and the group's details. Matrix does the work: knocks, kicks, power levels.
-@MainActor @Observable
+@Observable
 final class SelectGroupManagementModel {
     /// A member as the admin's lists show them; the bot is never one (AC-C18).
     struct Member: Identifiable, Equatable {

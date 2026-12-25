@@ -19,6 +19,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `Sources/Shared/` | код для `ElementX`, `NSE`, `ShareExtension` |
 | `Sources/App/Services/SelectAPI/` | клиент backend: `SelectAPIClient`, `SelectServiceDiscovery`, модели контракта |
 | `Resources/{en,ru}.lproj/Select.strings` | наши строки → `SL10n` |
+| `SupportingFiles/` | тексты разрешений и манифесты приватности приложения и `ShareExtension` |
 | `Generated/` | наши генераты (SwiftGen, Sourcery); `Generated/App/` — моки, словарь превью, примеры контракта |
 | `Generated/SupportingFiles/` | Info.plist приложения и права подписи (приложение, NSE) от XcodeGen, в git не хранятся |
 | `Sources/App/Testing/` | корни тестов: `SelectTestRoot`, `SelectUITestsAppCoordinator`, `SelectAccessibilityTestsAppCoordinator`, `SelectMockFactory` (только DEBUG-путь) |
@@ -32,6 +33,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 | `replaced-views.yml` | заменённые upstream-View → `SelectReplacedViews.expectedTypes`, `drift-report` |
 | `Tools/` | `bootstrap.sh`, `test.sh`, `sync-upstream.sh`, `sync-contract.sh`, конфиги Sourcery/SwiftGen, пакет проверок `Package.swift` |
 | `Sync/` | отчёты синков `<tag>.md` |
+| `FINDINGS.md` | находки тестирования: таблица со статусами, разбор каждой. Нашёл баг — запиши туда |
 | `Docs/` | спайки, дизайн-документы; `testflight.md` — выпуск в TestFlight; `figma-coverage.md` — кадр Figma → View → превью → статус сверки (AC-C1); копия контракта сервера `backend-api.yaml` + `backend-api.lock` |
 | `TestEnv/` | стенд e2e: `docker-compose.yml` (стенд из `$SELECT_SERVER_DIR`), копия `test-api.yaml` (маршруты `/test/*`) |
 | `DesignSystem/tokens.json` | токены из Figma (переменные, текстовые стили, тени) → `generate-tokens` → `Generated/App/SelectTokens.swift` + `SelectColors.xcassets` |
@@ -52,6 +54,8 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Права подписи приложения и NSE — `entitlements:REPLACE` в `project.yml`: обычное слияние дописало бы домены и группы Element. Новое право upstream само не появится — сверять после синка.
 - Иконка — `Resources/SelectAppIcon.icon` (Icon Composer, логотип из Figma). TestFlight, export compliance, фильтрация уведомлений — `Docs/testflight.md`.
 - Только iPhone и портрет (решение 2026-12-24): `TARGETED_DEVICE_FAMILY` и `UISupportedInterfaceOrientations` в `project.yml`, плюс `AppDelegate` (его ответ важнее `Info.plist`).
+- Языки, тексты разрешений и `PrivacyInfo.xcprivacy` приложения — `SupportingFiles/ElementX/`; фаза сборки `Tools/localize-app.sh` кладёт их поверх файлов Element и убирает из приложения все `.lproj`, кроме en и ru. Новое право с `…UsageDescription` — добавить текст в оба `InfoPlist.strings`, `SelectBrandingTests` это проверяет.
+- Enhanced Security — `Docs/enhanced-security.md`.
 - `PRODUCT_NAME` = `Select`, но `PRODUCT_MODULE_NAME` = `ElementX` (`@testable import ElementX`); наши тестовые таргеты задают `TEST_HOST` на `$(APP_NAME).app`. Upstream-тесты в проекте обёртки не запускаем — для них `test.sh upstream`.
 - Новых SPM-пакетов в приложении нет (v1): upstream `Package.resolved` остаётся валидным.
 
@@ -78,6 +82,8 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Регистрация — одна функция `SelectHooks.register(on:dependencies:)`. Её вызывает `AppHooks.setUp()` (witness, `Sources/Shared/AppHooks+Select.swift`) с живыми зависимостями и корни тестов — с моками.
 - Замена View: строка `.screenOverridable()` в `toPresentable()` координатора + запись в `replaced-views.yml` + фабрика в `SelectScreenViewHook`. `SelectReplacedViews.swift` генерирует `generate-replaced-views`; в DEBUG отсутствие замены у ожидаемого типа — `assertionFailure`.
 - Каталог экрана: `Sources/App/Screens/<UpstreamType>/` — id в матрице тестов = имя upstream-типа.
+- Скрывать от VoiceOver по условию — только `.accessibilityHidden(true, isEnabled: условие)`: `.accessibilityHidden(false)` на родителе раскрывает скрытые значки внутри.
+- Модели заменённого экрана создавай внутри `SelectModelOwner { … } content: { … }`: навигация вызывает фабрику при каждом своём обновлении.
 - Свои данные — `SelectRuntime` (заполняет наш `RootFlowHook`).
 - Свои экраны: `Sources/App/Screens/Select<Name>Screen/` — `Models`, `ViewModel` (`StateStoreViewModelV2`), `Coordinator`, `View/`; файла `ViewModelProtocol` нет. `viewModel` координатора не `private`: флоу-тесты ведут экран через него. Флоу — `Sources/App/Flows/`.
 - Вход: `AuthenticationFlowHook` (upstream-style, §3.1 плана) → `SelectAuthenticationFlowCoordinator`: номер → код из WhatsApp → JWT (`AuthenticationService.login(customLogin:homeserver:)`) или регистрация. Ссылки на правила и поддержку — `SelectLinks(serverName:)`.
@@ -89,6 +95,7 @@ Upstream-файл не трогаем, если правки нет в `Select/u
 - Неотправленное своё сообщение — «Не отправлено · Подробнее» под пузырём (`SelectNotSentButton`) → upstream `.itemSendInfoTapped`: повторить, удалить или решить, что делать с неподтверждённым устройством.
 - «Написать лично» — под последним сообщением серии любого собеседника в группе и в меню его сообщения, при любой роли (решение пользователя 2026-12-17, AC-C10). Метка — по уровню прав в группе, затем по роли платформы: Менеджер (`SelectSenderRoles`, `GET /roles` пачками).
 - Имя и фото человека, которого backend отдаёт только ником или ID, — `SelectSessionContext.userProfiles` (`SelectUserProfiles`: Matrix-профиль, один запрос на человека за сессию): `load(_:)`, потом `name(of:)`; нет имени — показывай ник.
+- Причина отказа или исключения уходит на сервер кодом и комментарием, `[city] текст` (`SelectModerationReason`), и показывается на языке читателя. Контракт о кодах не знает: `reason` — свободная строка.
 - Аналитики нет: `SelectRootFlowHook` ставит `.optedOut` на каждую сессию, запрос upstream не показывается.
 - Гейт обязательного ключа — `selectRecoveryGate(_:perform:)` на заменённых экранах; таб-бар прячется через `setTabBarHidden` у контроллера вкладок (спайк `Docs/spikes/p4.1c.md`).
 - Ключ восстановления — существующий upstream `RecoveryKeyScreenHook` через наш `SelectUserSessionHook` (upstream-VM, наш View).

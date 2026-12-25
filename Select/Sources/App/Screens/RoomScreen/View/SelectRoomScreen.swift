@@ -21,7 +21,7 @@ struct SelectRoomScreen: View {
     @State private var newMessages = SelectNewMessagesCounter()
     @State private var isAttaching: Bool
     
-    /// `blockedUsers` is `nil` without a session. `model` and `isAttaching` are for previews.
+    /// `blockedUsers` is `nil` without a session. Previews set `model` and `isAttaching`.
     init(context: RoomScreenViewModelType.Context,
          timelineContext: TimelineViewModelType.Context,
          composerContext: ComposerToolbarViewModel.Context,
@@ -50,13 +50,13 @@ struct SelectRoomScreen: View {
                     .padding(.bottom, Spacing.s4)
                 }
             }
-            .background(Color.select.bgTimeline.ignoresSafeArea())
+            .background(Color.select.bgTimeline)
             .safeAreaInset(edge: .top, spacing: 0) { banners }
             .safeAreaInset(edge: .bottom, spacing: 0) { composer.selectKeepsKeyboard() }
             .overlay(alignment: .top) { SelectDivider() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color.select.bgCard, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbarRole(RoomHeaderView.toolbarRole)
             .fixesTitleViewOnCancelledPop()
             .toolbar { toolbar }
@@ -156,7 +156,7 @@ struct SelectRoomScreen: View {
     @ViewBuilder
     private var composer: some View {
         if let restriction {
-            SelectComposerNotice(title: restriction.title, text: restriction.text)
+            SelectComposerNotice(text: restriction.text)
         } else {
             SelectComposerToolbar(context: composerContext,
                                   timelineContext: timelineContext,

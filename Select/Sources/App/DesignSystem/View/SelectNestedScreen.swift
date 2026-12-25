@@ -32,7 +32,7 @@ struct SelectNestedScreen<Content: View>: View {
             .padding(.bottom, Spacing.s24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background((style == .cards ? Color.select.bgSecondary : Color.select.bgScreen).ignoresSafeArea())
+        .background(style == .cards ? Color.select.bgSecondary : Color.select.bgScreen)
         .selectPlainNavigationBar()
         .selectNavigationTitle(title)
     }
@@ -69,7 +69,7 @@ extension View {
     func selectPlainNavigationBar() -> some View {
         navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .overlay(alignment: .top) { SelectDivider() }
     }
     
@@ -138,6 +138,7 @@ private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {
 
 /// A text button of a toolbar or a sheet header in the accent, e.g. «Готово», «Отмена».
 struct SelectHeaderButton: View {
+    @Environment(\.isEnabled) private var isEnabled
     let title: String
     /// `bodyEmphasis` in «Мои города» (Figma 1:4963), `body` in «Создание группы» (1:1079).
     var font: Font = .select.bodyMedium
@@ -147,7 +148,9 @@ struct SelectHeaderButton: View {
         Button(action: action) {
             Text(title)
                 .font(font)
-                .foregroundStyle(.select.accent)
+                .foregroundStyle(isEnabled ? .select.accent : .select.textSecondary)
+                // Taller to the touch without moving what's around the button.
+                .contentShape(Rectangle().inset(by: -Spacing.s12))
         }
     }
 }

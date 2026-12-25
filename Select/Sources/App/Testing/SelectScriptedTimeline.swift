@@ -28,7 +28,6 @@ final class SelectScriptedTimeline: Sendable {
         state.withLock { $0.items = items.map { (UUID().uuidString, $0) } }
     }
     
-    @MainActor
     func install(on timeline: TimelineProxyMock) {
         let sdkTimeline = TimelineSDKMock()
         sdkTimeline.addListenerListenerClosure = { [self] listener in

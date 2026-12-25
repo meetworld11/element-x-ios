@@ -34,6 +34,4 @@
 | `borderCriticalPrimary` | `danger` | рамка ошибки |
 | `separatorPrimary`, `separatorSecondary` | `borderDivider` | разделители |
 
-Невыбранные вкладки — `textSecondary` через `UITabBar.appearance().unselectedItemTintColor` (ставит `apply()`, снимает `reset()`).
-
 Не подменяем: декоративные цвета аватаров (`bgDecorative*`, `textDecorative*`), бейджи, градиенты, `info`/`success`/`warning` — у Select для них нет токенов. Пузыри сообщений upstream (`_bgBubbleIncoming`, `_bgBubbleOutgoing`) не переопределяются через `override`: ленту рисуют наши View (P4.3).

@@ -32,9 +32,9 @@ final class SelectGroupsUITests: XCTestCase {
         app.buttons["Изменить"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Добавить город"].waitForExistence(timeout: 5))
         try await app.assertScreenshot(step: 3)
-        app.buttons["Убрать Дубай из моих городов"].firstMatch.tap()
+        app.buttons["Убрать из моих городов: Дубай"].firstMatch.tap()
         app.buttons["Добавить город"].tap()
-        XCTAssertTrue(app.buttons["Добавить Дубай в мои города"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Добавить в мои города: Дубай"].firstMatch.waitForExistence(timeout: 5))
         app.staticTexts["Дубай"].firstMatch.tap()
         
         XCTAssertTrue(app.staticTexts["Дубай — выходные"].waitForExistence(timeout: 10))
@@ -51,7 +51,7 @@ final class SelectGroupsUITests: XCTestCase {
         join.tap()
         
         // In the group's chat, then its info.
-        XCTAssertTrue(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.message("Сбор в 19:00 у входа").waitForExistence(timeout: 20))
         app.buttons[SelectA11yIdentifiers.roomHeader].tap()
         let leave = app.buttons["Покинуть группу"]
         XCTAssertTrue(leave.waitForExistence(timeout: 10))
@@ -69,7 +69,12 @@ final class SelectGroupsUITests: XCTestCase {
         leave.tap()
         XCTAssertTrue(app.staticTexts["Покинуть группу?"].waitForExistence(timeout: 5))
         app.buttons["Покинуть"].tap()
-        XCTAssertFalse(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 5))
+        // Out of the group: neither its info nor its chat, the tabs are back.
+        XCTAssertTrue(leave.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons[SelectA11yIdentifiers.roomHeader].waitForNonExistence(timeout: 5))
+        let tab = app.buttons[SelectA11yIdentifiers.tabGroups]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        XCTAssertTrue(tab.isHittable)
     }
     
     func testClosedGroupKnock() async throws {
@@ -126,7 +131,7 @@ final class SelectGroupsUITests: XCTestCase {
         try await app.assertScreenshot(step: 1)
         app.buttons[SelectA11yIdentifiers.createGroupSubmit].tap()
         
-        XCTAssertTrue(app.staticTexts["Сбор в 19:00 у входа"].waitForExistence(timeout: 20), "The new group's chat opens")
+        XCTAssertTrue(app.message("Сбор в 19:00 у входа").waitForExistence(timeout: 20), "The new group's chat opens")
     }
     
     func testAssignModerator() async throws {
@@ -146,8 +151,8 @@ final class SelectGroupsUITests: XCTestCase {
         app.buttons["Модераторы"].tap()
         app.buttons[SelectA11yIdentifiers.assignModerator].tap()
         XCTAssertTrue(app.staticTexts["Назначить модератором"].waitForExistence(timeout: 10))
-        app.buttons["Назначить"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Снять"].waitForExistence(timeout: 10), "Мария is a moderator")
+        app.buttons["Назначить: Мария"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Снять: Мария"].waitForExistence(timeout: 10), "Мария is a moderator")
         try await app.assertScreenshot(step: 2)
     }
     

@@ -144,7 +144,7 @@ struct SelectRecoveryKeyScreen: View {
         // Scrolled to the key above the keyboard, the title goes under the bar, not through the back button.
         // Only then: an empty bar with a background would take its height and lower the title of the frame.
         .toolbarBackground(Color.select.bgScreen, for: .navigationBar)
-        .toolbarBackground(isKeyFocused ? .visible : .automatic, for: .navigationBar)
+        .toolbarBackgroundVisibility(isKeyFocused ? .visible : .automatic, for: .navigationBar)
     }
     
     private var keyField: some View {
@@ -182,6 +182,7 @@ struct SelectRecoveryKeyScreen: View {
             }
         }
         .id(Self.keyFieldID)
+        .selectAnnouncesError(context.viewState.keyValidity == .invalid ? SL10n.screenSelectRecoveryKeyInvalid : nil)
     }
     
     private func scrollToKeyEnd(_ scrollView: ScrollViewProxy) {

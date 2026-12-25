@@ -13,8 +13,16 @@ import SwiftUI
 struct SelectRegistrationProfileScreen: View {
     @Bindable var context: SelectRegistrationProfileScreenViewModel.Context
     @State private var photoItem: PhotosPickerItem?
+    /// `context.avatar` at the size of the screen.
+    @State private var photoThumbnail: UIImage?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isAboveHomeIndicator = true
+    @FocusState private var focusedField: Field?
+    
+    private enum Field {
+        case name
+        case nick
+    }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -55,14 +63,16 @@ struct SelectRegistrationProfileScreen: View {
             }
         }
         .selectReadHomeIndicator($isAboveHomeIndicator)
-        .background(Color.select.bgScreen.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .background(Color.select.bgScreen)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .selectSheet(isPresented: $context.isCityPickerPresented) { cityPicker }
         .selectSheet(isPresented: $context.isBirthDatePickerPresented) {
             SelectBirthDatePicker(birthDate: $context.birthDate, today: context.viewState.today)
         }
         .alert(item: $context.alertInfo)
-        .onChange(of: photoItem) { Task { await loadPhoto() } }
+        .selectAnnouncesError(context.viewState.isNickTaken ? SL10n.screenSelectProfileErrorNickTaken : nil)
+        .selectAnnouncesError(context.viewState.isUnderage ? SL10n.screenSelectProfileErrorUnderage : nil)
+        .task(id: photoItem) { await loadPhoto() }
     }
     
     private var continueButton: some View {
@@ -85,8 +95,8 @@ struct SelectRegistrationProfileScreen: View {
         // Smaller at accessibility sizes, so that the errors stay on the first screen.
         let size: CGFloat = dynamicTypeSize.isAccessibilitySize ? 88 : 112
         return Group {
-            if let data = context.avatar, let image = UIImage(data: data) {
-                Image(uiImage: image)
+            if let photoThumbnail {
+                Image(uiImage: photoThumbnail)
                     .resizable()
                     .scaledToFill()
                     .frame(width: size, height: size)
@@ -103,6 +113,13 @@ struct SelectRegistrationProfileScreen: View {
                     .frame(width: size, height: size)
                     .background(.select.bgSecondary, in: shape)
                     .overlay { shape.strokeBorder(.select.borderDivider, lineWidth: 1) }
+            }
+        }
+        .overlay {
+            if context.isLoadingPhoto {
+                ProgressView()
+                    .frame(width: 44, height: 44)
+                    .background(.select.bgScreen, in: Circle())
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -125,16 +142,22 @@ struct SelectRegistrationProfileScreen: View {
                 ProfileFieldRow(title: SL10n.screenSelectProfileName) {
                     TextField(SL10n.screenSelectProfileName, text: $context.displayName, prompt: prompt(SL10n.screenSelectProfileName))
                         .textContentType(.name)
+                        .focused($focusedField, equals: .name)
                         .accessibilityIdentifier(SelectA11yIdentifiers.profileName)
                 }
+                .onTapGesture { focusedField = .name }
+                .selectKeepsKeyboard()
                 SelectDivider()
                 ProfileFieldRow(title: SL10n.screenSelectProfileNick, isError: context.viewState.isNickTaken) {
                     TextField(SL10n.screenSelectProfileNick, text: $context.nickText, prompt: prompt("@nick"))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .focused($focusedField, equals: .nick)
                         .accessibilityIdentifier(SelectA11yIdentifiers.profileNick)
                         .onChange(of: context.nick) { context.send(viewAction: .nickChanged) }
                 }
+                .onTapGesture { focusedField = .nick }
+                .selectKeepsKeyboard()
                 if context.viewState.isNickTaken {
                     SelectDivider()
                     errorText(SL10n.screenSelectProfileErrorNickTaken)
@@ -209,10 +232,10 @@ struct SelectRegistrationProfileScreen: View {
     }
     
     private var termsText: AttributedString {
-        var text = AttributedString(SL10n.screenSelectProfileTermsConsent(SL10n.screenSelectProfileTermsLink))
-        if let range = text.range(of: SL10n.screenSelectProfileTermsLink) {
-            text[range].link = context.viewState.termsURL
-            text[range].font = .select.bodySecondaryMedium
+        let markdown = SL10n.screenSelectProfileTermsConsent(context.viewState.termsURL.absoluteString)
+        var text = (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
+        for run in text.runs where run.link != nil {
+            text[run.range].font = .select.bodySecondaryMedium
         }
         return text
     }
@@ -242,11 +265,53 @@ struct SelectRegistrationProfileScreen: View {
             }
             .selectCard()
         }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                context.isCityPickerPresented = false
+            } label: {
+                SelectIconView(.x, size: 22)
+                    .foregroundStyle(.select.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(SL10n.actionSelectClose)
+            .padding(.trailing, Spacing.s8)
+            // On the line of the title, below the handle.
+            .padding(.top, Spacing.s20)
+        }
     }
     
     private func loadPhoto() async {
-        guard let photoItem, let data = try? await photoItem.loadTransferable(type: Data.self) else { return }
+        guard let photoItem else {
+            context.isLoadingPhoto = false
+            return
+        }
+        context.isLoadingPhoto = true
+        let data = try? await photoItem.loadTransferable(type: Data.self)
+        let thumbnail = await data.flatMap(UIImage.init(data:))?.selectThumbnail(filling: 336)
+        // Another photo has been picked, and it's loading now.
+        guard !Task.isCancelled else { return }
+        context.isLoadingPhoto = false
+        
+        guard let data, let thumbnail else {
+            // So that the same photo can be picked again.
+            self.photoItem = nil
+            context.alertInfo = AlertInfo(id: .photoFailed,
+                                          title: SL10n.commonSelectErrorTitle,
+                                          message: SL10n.commonSelectErrorPhoto)
+            return
+        }
         context.avatar = data
+        photoThumbnail = thumbnail
+    }
+}
+
+private extension UIImage {
+    /// The image scaled down so that its short side has `side` pixels.
+    func selectThumbnail(filling side: CGFloat) async -> UIImage? {
+        let ratio = min(1, side / max(1, min(size.width, size.height)))
+        return await byPreparingThumbnail(ofSize: CGSize(width: size.width * ratio, height: size.height * ratio))
     }
 }
 

@@ -46,7 +46,7 @@ struct SelectRegistrationProfileScreenViewState: BindableState {
     }
     
     var canContinue: Bool {
-        !isSubmitting
+        !isSubmitting && !bindings.isLoadingPhoto
             && !bindings.displayName.trimmingCharacters(in: .whitespaces).isEmpty
             && isNickValid && !isNickTaken
             && city != nil
@@ -61,6 +61,8 @@ struct SelectRegistrationProfileScreenViewStateBindings {
     var cityID: String?
     var birthDate: SelectCalendarDate?
     var avatar: Data?
+    /// The picked photo isn't in `avatar` yet.
+    var isLoadingPhoto = false
     var acceptsTerms = false
     var acceptsPersonalData = false
     var isCityPickerPresented = false
@@ -76,6 +78,7 @@ struct SelectRegistrationProfileScreenViewStateBindings {
 
 enum SelectRegistrationProfileScreenAlert {
     case failed
+    case photoFailed
 }
 
 enum SelectRegistrationProfileScreenViewAction {
@@ -84,7 +87,8 @@ enum SelectRegistrationProfileScreenViewAction {
 }
 
 extension SelectCalendarDate {
-    init(_ date: Date, calendar: Calendar = .current) {
+    /// Gregorian, as the backend counts: the phone's calendar can be in another era, e.g. the Buddhist 2540 for 1997.
+    init(_ date: Date, calendar: Calendar = Calendar(identifier: .gregorian)) {
         let components = calendar.dateComponents([.year, .month, .day], from: date)
         self.init(year: components.year ?? 0, month: components.month ?? 1, day: components.day ?? 1)
     }
@@ -93,12 +97,12 @@ extension SelectCalendarDate {
         SelectCalendarDate(year: year + years, month: month, day: day)
     }
     
-    /// `14.03.1997`.
+    /// `14 марта 1997 г.`, `March 14, 1997`.
     var displayString: String {
-        String(format: "%02d.%02d.%04d", day, month, year)
+        date().formatted(Date.FormatStyle(date: .long, time: .omitted, calendar: Calendar(identifier: .gregorian)))
     }
     
-    func date(calendar: Calendar = .current) -> Date {
+    func date(calendar: Calendar = Calendar(identifier: .gregorian)) -> Date {
         calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? .now
     }
 }

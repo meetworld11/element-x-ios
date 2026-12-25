@@ -27,7 +27,7 @@ private struct SelectRecoveryGateModifier: ViewModifier {
     
     func body(content: Content) -> some View {
         gatedContent(content)
-            .toolbar(state == .hidden ? .automatic : .hidden, for: .navigationBar)
+            .toolbarVisibility(state == .hidden ? .automatic : .hidden, for: .navigationBar)
             // The tab root sets the tab bar's visibility and wins over `.toolbar(_:for: .tabBar)` from here,
             // so the gate hides it on the tab bar controller itself (spike P4.1c).
             .introspect(.tabView, on: .supportedVersions, scope: .ancestor) { tabBarController in

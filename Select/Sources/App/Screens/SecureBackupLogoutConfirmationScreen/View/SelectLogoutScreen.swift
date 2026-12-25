@@ -28,7 +28,7 @@ struct SelectLogoutScreen: View {
         }
         .containerBackground(.clear, for: .navigation)
         .presentationBackground(.clear)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .alert(item: $context.alertInfo)
     }
     

@@ -24,13 +24,7 @@ enum SelectComposerRestriction {
         }
     }
     
-    var title: String? {
-        switch self {
-        case .blocked: SL10n.screenSelectRoomCantWriteTitle
-        case .directChat, .group: nil
-        }
-    }
-    
+    /// Markdown.
     var text: String {
         switch self {
         case .blocked: SL10n.screenSelectRoomCantWriteBlocked

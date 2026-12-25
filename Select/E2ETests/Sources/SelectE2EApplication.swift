@@ -103,6 +103,10 @@ extension XCUIApplication {
     /// Opens a group the user isn't in from the catalogue.
     func openGroupPreview(_ name: String) {
         buttons[SelectA11yIdentifiers.tabGroups].tap()
+        // The groups of the earlier runs push it off the screen.
+        let search = textFields["Поиск групп"]
+        search.tapWhenSettled()
+        search.typeText(name)
         let card = staticTexts[name]
         XCTAssertTrue(card.waitForExistence(timeout: 20), "«\(name)» is in the catalogue")
         card.tap()
@@ -113,6 +117,11 @@ extension XCUIApplication {
         textViews[SelectA11yIdentifiers.composerField].firstMatch.tapWhenSettled()
         typeText(text)
         buttons[SelectA11yIdentifiers.composerSend].tap()
+    }
+    
+    /// The message with the text in the timeline: VoiceOver reads it with the author, the time and the status.
+    func message(_ text: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
     
     // MARK: - Waiting

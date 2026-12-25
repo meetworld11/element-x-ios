@@ -9,8 +9,8 @@ import Combine
 import Testing
 
 struct SelectRootFlowHookTests {
-    @Test
-    func userSessionFillsTheContextWithTheUsersClient() {
+    @Test("A session fills the context with the user's client")
+    func userSession() {
         let runtime = SelectRuntime()
         let apiClient = SelectAPIClientMock(.existingUser)
         var requestedUserIDs: [String?] = []
@@ -26,8 +26,8 @@ struct SelectRootFlowHookTests {
         #expect(requestedUserIDs == ["@alice:select.test"])
     }
     
-    @Test
-    func analyticsIsOffWithoutAsking() {
+    @Test("The analytics is off without asking")
+    func analytics() {
         let userSession = makeUserSession(userID: "@alice:select.test")
         userSession.userSettings.app.analyticsConsentState = .unknown
         
@@ -36,8 +36,8 @@ struct SelectRootFlowHookTests {
         #expect(userSession.userSettings.app.analyticsConsentState == .optedOut)
     }
     
-    @Test
-    func authenticationClearsTheContext() {
+    @Test("Going back to authentication clears the context")
+    func authentication() {
         let runtime = SelectRuntime()
         let hook = SelectRootFlowHook(runtime: runtime, apiClientFactory: .mock(SelectAPIClientMock(.existingUser)))
         hook.configure(for: .userSession(makeUserSession(userID: "@alice:select.test")))
@@ -47,8 +47,33 @@ struct SelectRootFlowHookTests {
         #expect(runtime.sessionContext == nil)
     }
     
-    @Test
-    func emptyRoomListIsPublishedOnceLoaded() async {
+    @Test("The tasks of a session are cancelled when it ends or another one starts", arguments: [true, false])
+    func sessionTasks(isReplaced: Bool) async throws {
+        let runtime = SelectRuntime()
+        let context = SelectSessionContext(userID: "@alice:select.test", apiClient: SelectAPIClientMock(.existingUser))
+        runtime.startSession(context)
+        let events = PassthroughSubject<Void, Never>()
+        let isCancelled = CurrentValueSubject<Bool?, Never>(nil)
+        let started = deferFulfillment(isCancelled) { $0 == false }
+        runtime.runInSession {
+            isCancelled.send(Task.isCancelled)
+            // Ends only with the cancellation.
+            for await _ in events.values { }
+            isCancelled.send(Task.isCancelled)
+        }
+        try await started.fulfill()
+        
+        let cancelled = deferFulfillment(isCancelled) { $0 == true }
+        if isReplaced {
+            runtime.startSession(context)
+        } else {
+            runtime.endSession()
+        }
+        try await cancelled.fulfill()
+    }
+    
+    @Test("An empty room list is published once it has loaded")
+    func emptyRoomList() async {
         let provider = RoomSummaryProviderMock(.init(state: .loading))
         let state = CurrentValueSubject<RoomSummaryProviderState, Never>(.notLoaded)
         provider.statePublisher = state.asCurrentValuePublisher()
@@ -60,8 +85,8 @@ struct SelectRootFlowHookTests {
         #expect(provider.setFilterReceivedInvocations == [.excludeAll, .all(filters: [])])
     }
     
-    @Test
-    func roomListWithRoomsIsLeftAlone() async {
+    @Test("A room list with rooms is left alone")
+    func roomListWithRooms() async {
         let provider = RoomSummaryProviderMock(.init(state: .loaded(.mockRooms)))
         
         await SelectRootFlowHook.publishEmptyRoomList(of: provider)

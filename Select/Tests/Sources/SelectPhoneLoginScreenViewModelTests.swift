@@ -60,6 +60,23 @@ struct SelectPhoneLoginScreenViewModelTests {
         try await deferred.fulfill()
     }
     
+    @Test("Other refusals show an error under the field or an alert",
+          arguments: [(.server(SelectAPIServerError(status: 400, code: .validationFailed)), .invalidNumber),
+                      (.serverUnavailable, nil),
+                      (.network, nil)] as [(SelectAPIError, SelectPhoneLoginScreenError?)])
+    mutating func requestFailure(error: SelectAPIError, expected: SelectPhoneLoginScreenError?) async throws {
+        setupViewModel(.existingUser)
+        apiClient.requestOTPPhoneReturnValue = .failure(error)
+        enterNumber("9161234567")
+        #expect(context.viewState.error == nil)
+        
+        let deferred = deferFulfillment(context.observe(\.viewState)) { $0.error != nil || $0.bindings.alertInfo != nil }
+        context.send(viewAction: .requestCode)
+        try await deferred.fulfill()
+        #expect(context.viewState.error == expected)
+        #expect((context.alertInfo?.id == .serverUnavailable) == (expected == nil))
+    }
+    
     @Test("A short number can't request a code")
     mutating func incompleteNumber() {
         setupViewModel(.existingUser)

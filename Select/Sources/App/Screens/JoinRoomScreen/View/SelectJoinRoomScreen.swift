@@ -17,14 +17,9 @@ import SwiftUI
 struct SelectJoinRoomScreen: View {
     @ObservedObject var context: JoinRoomScreenViewModel.Context
     let original: JoinRoomScreen
-    let autoAction: SelectJoinRoomAutoAction
     let runtime: SelectRuntime
-    /// Set from the start only in previews, otherwise by `loadGroup()`.
-    @State var group: SelectGroupPreviewModel?
+    let model: SelectJoinRoomModel
     
-    /// The automatic action goes out once per screen; the upstream view model ignores a second join anyway.
-    @State private var hasSentAction = false
-    @State private var hasFailed = false
     @State private var hasLookedUpGroup = false
     /// The chat's name outlives its inviter: upstream drops the inviter as soon as the user is in.
     @State private var lastName: String?
@@ -33,9 +28,9 @@ struct SelectJoinRoomScreen: View {
     
     var body: some View {
         Group {
-            if let group, mode != .loading, !isAutomatic || !hasFailed {
-                SelectGroupPreview(context: context, model: group, runtime: runtime, isJoining: isAutomatic)
-            } else if mode == .loading || isAutomatic || isLookingUpGroup {
+            if let group = model.group, mode != .loading, !model.isAutomatic || !model.hasFailed {
+                SelectGroupPreview(context: context, model: group, runtime: runtime, isJoining: model.isAutomatic)
+            } else if mode == .loading || model.isAutomatic || isLookingUpGroup {
                 joining
             } else {
                 original
@@ -44,8 +39,8 @@ struct SelectJoinRoomScreen: View {
         .onChange(of: Self.name(in: context.viewState), initial: true) { _, name in
             lastName = name ?? lastName
         }
-        .task(id: AutomaticActionID(mode: mode, isAutomatic: isAutomatic)) {
-            await sendAutomaticAction()
+        .task(id: AutomaticJoinID(mode: mode, isAutomatic: model.isAutomatic, retryCount: model.retryCount)) {
+            await model.joinAutomatically()
         }
         .task(id: mode) {
             await loadGroup()
@@ -53,33 +48,30 @@ struct SelectJoinRoomScreen: View {
         }
         .task(id: isRequestWaiting) {
             if isRequestWaiting {
-                await group?.waitForAnswer()
+                await model.group?.waitForAnswer()
             }
         }
     }
     
     /// An invite becomes automatic once its group is found, with the mode the same.
-    private struct AutomaticActionID: Equatable {
+    private struct AutomaticJoinID: Equatable {
         let mode: JoinRoomScreenMode
         let isAutomatic: Bool
+        let retryCount: Int
     }
     
     private var joining: some View {
         SelectStatusLayout(icon: .chatCircleText,
                            title: title,
                            message: message) {
-            if !hasFailed {
+            if !model.hasFailed {
                 ProgressView()
                     .accessibilityLabel(SL10n.screenSelectJoinOpening)
             }
         } buttons: {
-            if hasFailed {
-                Button(SL10n.actionSelectRetry) {
-                    hasFailed = false
-                    context.send(viewAction: .acceptInvite)
-                    Task { await waitForJoin() }
-                }
-                .buttonStyle(.select(fillsWidth: true))
+            if model.hasFailed {
+                Button(SL10n.actionSelectRetry) { model.retry() }
+                    .buttonStyle(.select(fillsWidth: true))
                 Button(SL10n.actionSelectDecline) {
                     context.send(viewAction: .declineInvite)
                 }
@@ -92,7 +84,7 @@ struct SelectJoinRoomScreen: View {
     
     /// `nil` until the name is known.
     private var name: String? {
-        group?.name ?? Self.name(in: context.viewState) ?? lastName
+        model.group?.name ?? Self.name(in: context.viewState) ?? lastName
     }
     
     /// Without a name upstream's title is «Предпросмотр недоступен», so here it's `nil`.
@@ -103,17 +95,17 @@ struct SelectJoinRoomScreen: View {
     }
     
     private var title: String {
-        name ?? (hasFailed ? SL10n.screenSelectJoinFailed : SL10n.screenSelectJoinOpening)
+        name ?? (model.hasFailed ? SL10n.screenSelectJoinFailed : SL10n.screenSelectJoinOpening)
     }
     
     /// Empty when the title says it all. A group that joins by itself says so in its card.
     private var message: String {
         if name == nil {
             ""
-        } else if hasFailed {
+        } else if model.hasFailed {
             SL10n.screenSelectJoinFailed
         } else {
-            group == nil ? SL10n.screenSelectJoinOpening : ""
+            model.group == nil ? SL10n.screenSelectJoinOpening : ""
         }
     }
     
@@ -125,26 +117,13 @@ struct SelectJoinRoomScreen: View {
         context.viewState.roomID
     }
     
-    private var inviterID: String? {
-        context.viewState.roomDetails?.inviter?.id
-    }
-    
-    /// Every Select group is created by the bot.
-    private var roomCreator: String? {
-        group == nil ? nil : autoAction.botUserID
-    }
-    
-    private var isAutomatic: Bool {
-        autoAction.isAutomatic(mode, roomCreator: roomCreator, inviter: inviterID, myStatus: group?.myStatus)
-    }
-    
     private var isRequestWaiting: Bool {
-        mode == .knocked && group != nil
+        mode == .knocked && model.group != nil
     }
     
     /// A group the lists haven't met, from a push or a link, is searched in the catalogue by its name.
     private var isLookingUpGroup: Bool {
-        group == nil && !hasLookedUpGroup && runtime.sessionContext != nil && groupName != nil
+        model.group == nil && !hasLookedUpGroup && runtime.sessionContext != nil && groupName != nil
     }
     
     /// `nil` for a direct chat and until the room's details load.
@@ -153,17 +132,17 @@ struct SelectJoinRoomScreen: View {
     }
     
     private func loadGroup() async {
-        guard group == nil, let session = runtime.sessionContext else { return }
+        guard model.group == nil, let session = runtime.sessionContext else { return }
         if runtime.knownGroups[roomID] == nil, let groupName {
             await SelectRoomModel(roomID: roomID, runtime: runtime).loadGroup(named: groupName)
             guard !Task.isCancelled else { return }
             hasLookedUpGroup = true
         }
         guard let summary = runtime.knownGroups[roomID] else { return }
-        let model = SelectGroupPreviewModel(summary: summary, apiClient: session.apiClient, userProfiles: session.userProfiles)
-        group = model
+        let group = SelectGroupPreviewModel(summary: summary, apiClient: session.apiClient, userProfiles: session.userProfiles)
+        model.group = group
         // Not a part of this task, which a change of the mode cancels.
-        Task { await model.load() }
+        Task { await group.load() }
     }
     
     /// Asks for the group again when the mode changes under the open screen: the admin declined or the server refused.
@@ -173,36 +152,7 @@ struct SelectJoinRoomScreen: View {
         let previousMode = settledMode
         settledMode = mode
         if let previousMode, previousMode != mode {
-            await group?.membershipDidChange(to: mode)
-        }
-    }
-    
-    private func sendAutomaticAction() async {
-        // «Вступить» on the catalogue card: join once the screen can.
-        if mode == .joinable, runtime.pendingJoinRoomID == roomID, group?.isBlocked != true {
-            runtime.pendingJoinRoomID = nil
-            context.send(viewAction: .join)
-            return
-        }
-        guard !hasSentAction, isAutomatic else { return }
-        let start = Date.now
-        while !Task.isCancelled {
-            if let action = autoAction.action(for: mode, roomCreator: roomCreator, inviter: inviterID, myStatus: group?.myStatus,
-                                              elapsed: Date.now.timeIntervalSince(start)) {
-                hasSentAction = true
-                context.send(viewAction: action)
-                await waitForJoin()
-                return
-            }
-            try? await Task.sleep(for: .seconds(1))
-        }
-    }
-    
-    /// A join that hasn't left the screen after the grace period failed: the upstream toast is gone by then.
-    private func waitForJoin() async {
-        try? await Task.sleep(for: .seconds(SelectJoinRoomAutoAction.groupGracePeriod))
-        if !Task.isCancelled, mode.isInvite {
-            hasFailed = true
+            await model.group?.membershipDidChange(to: mode)
         }
     }
 }
@@ -262,7 +212,7 @@ private struct SelectGroupPreview: View {
             .padding(.horizontal, Spacing.s16)
             .padding(.bottom, Spacing.s8)
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         .selectBottomBar(isPresented: !dynamicTypeSize.isAccessibilitySize, topPadding: Spacing.s16) {
             status
             actions
@@ -369,8 +319,10 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
         NavigationStack {
             SelectJoinRoomScreen(context: directChat.viewModel.context,
                                  original: JoinRoomScreen(context: directChat.viewModel.context),
-                                 autoAction: .init(userID: "@alice:select.test"),
-                                 runtime: runtime)
+                                 runtime: runtime,
+                                 model: SelectJoinRoomModel(context: directChat.viewModel.context,
+                                                            autoAction: .init(userID: "@alice:select.test"),
+                                                            runtime: runtime))
         }
         .previewDisplayName("Direct chat")
         // The inviter's name becomes the title once the room is known to be a direct chat.
@@ -379,8 +331,10 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
         NavigationStack {
             SelectJoinRoomScreen(context: group.viewModel.context,
                                  original: JoinRoomScreen(context: group.viewModel.context),
-                                 autoAction: .init(userID: "@alice:select.test"),
-                                 runtime: runtime)
+                                 runtime: runtime,
+                                 model: SelectJoinRoomModel(context: group.viewModel.context,
+                                                            autoAction: .init(userID: "@alice:select.test"),
+                                                            runtime: runtime))
         }
         .previewDisplayName("Not a Select group")
         .snapshotPreferences(expect: group.viewModel.context.$viewState.map { $0.mode == .joinable && $0.roomDetails != nil })
@@ -397,9 +351,11 @@ struct SelectJoinRoomScreen_Previews: PreviewProvider, TestablePreview {
         NavigationStack {
             SelectJoinRoomScreen(context: invitedGroup.viewModel.context,
                                  original: JoinRoomScreen(context: invitedGroup.viewModel.context),
-                                 autoAction: .init(userID: "@alice:select.test"),
                                  runtime: groupRuntime,
-                                 group: model(.invited))
+                                 model: SelectJoinRoomModel(context: invitedGroup.viewModel.context,
+                                                            autoAction: .init(userID: "@alice:select.test"),
+                                                            runtime: groupRuntime,
+                                                            group: model(.invited)))
         }
         .previewDisplayName("Group joining")
         .snapshotPreferences(expect: invitedGroup.viewModel.context.$viewState.map { $0.mode == .invited(isDM: false) })

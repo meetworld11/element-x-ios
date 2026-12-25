@@ -11,7 +11,7 @@ nonisolated enum SelectAPICoding {
     static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .custom { codingPath in
-            SwiftKey(wireKey(codingPath[codingPath.count - 1].stringValue, from: "Id", to: "ID"))
+            SwiftKey(convertedKey(codingPath[codingPath.count - 1].stringValue, from: "Id", to: "ID"))
         }
         decoder.dateDecodingStrategy = .custom { decoder in
             let string = try decoder.singleValueContainer().decode(String.self)
@@ -26,7 +26,7 @@ nonisolated enum SelectAPICoding {
     static func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .custom { codingPath in
-            SwiftKey(wireKey(codingPath[codingPath.count - 1].stringValue, from: "ID", to: "Id"))
+            SwiftKey(convertedKey(codingPath[codingPath.count - 1].stringValue, from: "ID", to: "Id"))
         }
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -44,7 +44,7 @@ nonisolated enum SelectAPICoding {
     }
     
     /// Replaces `from` where it ends a word: at the end of the key, before an uppercase letter or a final `s`.
-    static func wireKey(_ key: String, from: String, to: String) -> String {
+    static func convertedKey(_ key: String, from: String, to: String) -> String {
         var result = ""
         var index = key.startIndex
         while index < key.endIndex {

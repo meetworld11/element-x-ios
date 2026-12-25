@@ -10,7 +10,7 @@ import XCTest
 final class SelectProfileUITests: XCTestCase {
     func testReportMessage() async throws {
         let app = SelectApplication.launch(.reportMessage)
-        let message = app.staticTexts["Привет! Ты в пятницу на ужине в центре?"]
+        let message = app.message("Привет! Ты в пятницу на ужине в центре?")
         XCTAssertTrue(message.waitForExistence(timeout: 30))
         message.press(forDuration: 1.2)
         app.buttons["Пожаловаться"].tap()
@@ -21,7 +21,7 @@ final class SelectProfileUITests: XCTestCase {
         app.buttons["Спам"].tap()
         try await app.assertScreenshot(step: 1)
         app.buttons[SelectA11yIdentifiers.reportSend].tap()
-        XCTAssertFalse(title.waitForExistence(timeout: 3), "The complaint went out and the sheet closed")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 10), "The complaint went out and the sheet closed")
     }
     
     func testProfileView() async throws {
@@ -50,6 +50,7 @@ final class SelectProfileUITests: XCTestCase {
         let confirm = app.buttons[SelectA11yIdentifiers.profileBlockConfirm]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
+        XCTAssertTrue(app.buttons["Разблокировать"].waitForExistence(timeout: 10), "The person is blocked")
     }
     
     func testWhoCanDmMe() async throws {

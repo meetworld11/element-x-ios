@@ -49,7 +49,7 @@ struct SelectIdentityConfirmationScreen: View {
         .interactiveDismissDisabled()
         .toolbar {
             ToolbarItem(placement: .destructiveAction) {
-                Button(SL10n.actionSelectCancel) {
+                Button(SL10n.actionSelectSignOut) {
                     context.send(viewAction: .logout)
                 }
                 .tint(.select.accent)

@@ -19,7 +19,7 @@ struct SelectManagementHomeScreen: View {
                     // Figma also counts models and admins: the backend has no such numbers.
                     HStack(spacing: Spacing.s12) {
                         tile(SL10n.screenSelectManagementGroups, value: model.groupCount)
-                        tile(SL10n.screenSelectManagementComplaints, value: model.newComplaintCount)
+                        tile(SL10n.screenSelectManagementComplaints, value: model.openComplaintCount)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     if model.hasDashboardFailed {
@@ -38,12 +38,12 @@ struct SelectManagementHomeScreen: View {
                 .padding(.vertical, Spacing.s8)
             }
         }
-        .background(Color.select.bgScreen.ignoresSafeArea())
+        .background(Color.select.bgScreen)
         // Only for the back button of the sections: the title on the screen is the bar above.
         .navigationTitle(SL10n.screenSelectTabManagement)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .navigationBar)
         .task { await model.loadDashboard() }
     }
     
@@ -80,7 +80,7 @@ struct SelectManagementHomeScreen: View {
     }
     
     private func accessory(of section: SelectManagementSection) -> SelectListRow.Accessory {
-        if section == .complaints, let count = model.newComplaintCount, count > 0 {
+        if section == .complaints, let count = model.openComplaintCount, count > 0 {
             .detail(count.formatted())
         } else {
             .chevron
@@ -271,7 +271,6 @@ struct SelectManagementScreens_Previews: PreviewProvider, TestablePreview {
 }
 
 /// The texts and numbers of the «Управление» Figma frames, for previews.
-@MainActor
 enum SelectManagementFrames {
     static let cities = [SelectAdminCity(id: "moscow", name: "Москва", groupCount: 12, visible: true),
                          SelectAdminCity(id: "spb", name: "Санкт-Петербург", groupCount: 7, visible: true),
@@ -364,7 +363,6 @@ enum SelectManagementFrames {
 }
 
 /// The «Управление» tab: the home with its sections pushed.
-@MainActor
 enum SelectManagementTab {
     static func makeRoot(context: SelectSessionContext) -> NavigationStackCoordinator {
         let stack = NavigationStackCoordinator()

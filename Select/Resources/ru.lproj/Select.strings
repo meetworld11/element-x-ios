@@ -1,6 +1,5 @@
 /* Строки Select. Upstream-строки остаются в L10n; наши View используют только SL10n. */
 
-"screen_select_home_placeholder_title" = "Select";
 
 "common_role_admin" = "Админ";
 "common_role_moderator" = "Модератор";
@@ -23,6 +22,7 @@
 "a11y_video_call" = "Видеозвонок";
 
 "common_select_error_title" = "Ошибка";
+"common_select_error_photo" = "Не удалось загрузить фото. Попробуйте ещё раз.";
 "common_select_error_server_unavailable" = "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.";
 "action_select_close" = "Закрыть";
 "action_select_get_code" = "Получить код";
@@ -36,8 +36,7 @@
 "screen_select_login_error_not_on_whatsapp" = "Номер не зарегистрирован в WhatsApp";
 "screen_select_login_error_invalid_number" = "Проверьте номер телефона";
 "screen_select_login_error_rate_limited" = "Слишком много попыток. Повторите через %1$d мин.";
-"screen_select_login_terms" = "Продолжая, вы соглашаетесь с %1$@. Переписка в личных чатах и закрытых группах защищена сквозным шифрованием.";
-"screen_select_login_terms_link" = "правилами сервиса";
+"screen_select_login_terms" = "Продолжая, вы соглашаетесь с [правилами сервиса](%1$@). Переписка в личных чатах и закрытых группах защищена сквозным шифрованием.";
 "screen_select_login_country_title" = "Код страны";
 "screen_select_login_country_search" = "Поиск страны или кода";
 "common_select_country_us" = "США";
@@ -64,7 +63,7 @@
 "screen_select_role_message" = "От роли зависит, что вы увидите в приложении. Выберите один вариант.";
 "screen_select_role_model_summary" = "Вы вступаете в группы и отвечаете на встречи.";
 "screen_select_role_manager_summary" = "Вы предлагаете встречи в группах и общаетесь лично.";
-"screen_select_role_admin_summary" = "Вы создаёте группы, одобряете заявки и назначаете модераторов.";
+"screen_select_role_admin_summary" = "Вы создаёте группы, одобряете запросы и назначаете модераторов.";
 "screen_select_profile_title" = "Ваш профиль";
 "screen_select_profile_photo_a11y" = "Фото профиля";
 "screen_select_profile_name" = "Имя";
@@ -74,8 +73,7 @@
 "screen_select_profile_error_nick_taken" = "Этот ник уже занят";
 "screen_select_profile_error_underage" = "Вам нет 18 лет. Зарегистрироваться можно с 18 лет";
 "screen_select_profile_city_footnote" = "Город определяет, какие группы вы увидите. Сменить его можно в настройках.";
-"screen_select_profile_terms_consent" = "Мне есть 18 лет, соглашаюсь с %1$@";
-"screen_select_profile_terms_link" = "правилами";
+"screen_select_profile_terms_consent" = "Мне есть 18 лет, соглашаюсь с [правилами](%1$@)";
 "screen_select_profile_personal_data_consent" = "Соглашаюсь на обработку персональных данных и на показ моего номера другим пользователям";
 "action_select_not_now" = "Не сейчас";
 "action_select_start_verification" = "Начать проверку";
@@ -100,7 +98,7 @@
 "screen_select_notifications_message" = "Сообщения из ваших групп и личных чатов приходят сразу, даже когда приложение закрыто.";
 "screen_select_notifications_new_messages" = "Новые сообщения";
 "screen_select_notifications_replies" = "Ответы в личных чатах";
-"screen_select_notifications_join_requests" = "Заявки на вступление";
+"screen_select_notifications_join_requests" = "Запросы на вступление";
 "screen_select_recovery_key_title" = "Ключ восстановления";
 "screen_select_recovery_key_save_message" = "Без ключа на новом телефоне не будет старой переписки. Запишите 12 групп символов и храните их в надёжном месте.";
 "screen_select_recovery_key_warning" = "Никто из Select не попросит ключ. Не отправляйте его в переписку.";
@@ -148,7 +146,7 @@
 "screen_select_groups_empty_title" = "Групп пока нет";
 "screen_select_groups_empty_message" = "Когда в ваших городах появятся группы, они будут здесь.";
 "screen_select_my_groups_empty_message" = "У вас пока нет групп. Создайте первую группу для своего города";
-"screen_select_my_groups_requests" = "Заявки на вступление: %1$d";
+"screen_select_my_groups_requests" = "Запросы на вступление: %1$d";
 "screen_select_group_requests_title" = "Запросы";
 "screen_select_group_requests_all" = "Все группы";
 "common_select_search" = "Поиск";
@@ -249,13 +247,14 @@
 "screen_select_city_all" = "Все города";
 "screen_select_city_mine" = "Мои города";
 "screen_select_city_no_groups" = "Нет групп";
-"a11y_select_city_add_mine" = "Добавить %1$@ в мои города";
-"a11y_select_city_remove_mine" = "Убрать %1$@ из моих городов";
+"a11y_select_city_add_mine" = "Добавить в мои города: %1$@";
+"a11y_select_city_remove_mine" = "Убрать из моих городов: %1$@";
 "screen_select_groups_search" = "Поиск групп";
 "screen_select_groups_not_found_title" = "Ничего не найдено";
 "screen_select_groups_not_found_message" = "Попробуйте другое слово";
 "screen_select_groups_error_title" = "Не удалось загрузить";
 "screen_select_groups_error_message" = "Проверьте интернет и попробуйте ещё раз.";
+"screen_select_groups_error_refresh" = "Не удалось загрузить. Проверьте интернет и попробуйте ещё раз.";
 "screen_select_group_kind_open" = "Открытая";
 "screen_select_group_kind_closed" = "По запросу";
 "screen_select_group_kind_closed_title" = "Закрытая";
@@ -273,11 +272,11 @@
 "screen_select_create_group_description_placeholder" = "О чём группа";
 "screen_select_create_group_kind" = "Тип группы";
 "screen_select_create_group_kind_open_hint" = "Открытая: вступают сразу, без одобрения.";
-"screen_select_create_group_kind_closed_hint" = "Закрытая: вступают по заявке.";
+"screen_select_create_group_kind_closed_hint" = "Закрытая: вступают по запросу.";
 "screen_select_create_group_failed" = "Не удалось создать группу. Попробуйте ещё раз.";
 "screen_select_my_requests_title" = "Мои запросы";
 "screen_select_my_requests_empty_title" = "Запросов нет";
-"screen_select_my_requests_empty_message" = "Здесь будут ваши заявки в закрытые группы.";
+"screen_select_my_requests_empty_message" = "Здесь будут ваши запросы в закрытые группы.";
 "screen_select_group_request_waiting" = "Запрос отправлен, ждём ответа админа";
 "screen_select_group_request_approved" = "Запрос одобрен";
 "screen_select_group_rejected_until" = "Отклонён · повторно после %1$@";
@@ -293,14 +292,13 @@
 "screen_select_group_leave_message" = "Вы перестанете видеть сообщения. Вернуться можно из каталога групп.";
 "action_select_leave" = "Покинуть";
 "action_select_leave_group" = "Покинуть группу";
-"screen_select_group_management_title" = "Управление группой";
 "screen_select_group_management_members" = "Участники";
 "screen_select_group_management_moderators" = "Модераторы";
 "screen_select_group_management_settings" = "Настройки";
-"screen_select_group_management_requests" = "Заявки на вступление";
+"screen_select_group_management_requests" = "Запросы на вступление";
 "screen_select_group_management_search" = "Найти участника";
 "screen_select_group_management_search_groups" = "Поиск";
-"screen_select_group_management_decline_title" = "Отклонить заявку";
+"screen_select_group_management_decline_title" = "Отклонить запрос";
 "screen_select_group_management_decline_reason" = "Причина (её увидит пользователь)";
 "screen_select_group_management_remove_title" = "Исключить участника?";
 "screen_select_group_management_remove_message" = "%1$@ перестанет видеть группу. Вернуться можно не раньше чем через сутки.";
@@ -336,6 +334,8 @@
 "screen_select_management_complaint_messages" = "Приложенные сообщения · %1$d";
 "screen_select_management_complaint_resolved" = "Решено";
 "screen_select_management_complaint_incomplete" = "Не удалось загрузить жалобу полностью.";
+"a11y_select_complaint_decline" = "Отклонить жалобу: %1$@";
+"a11y_select_block" = "Заблокировать: %1$@";
 "screen_select_management_cities" = "Города";
 "screen_select_management_limits" = "Лимиты";
 "screen_select_management_city_name" = "Название города";
@@ -343,8 +343,8 @@
 "screen_select_management_limit_otp_resend" = "Повтор кода, сек";
 "screen_select_management_limit_otp_attempts" = "Неверных кодов до блокировки";
 "screen_select_management_limit_contacts" = "Сверок контактов в сутки";
-"a11y_select_city_hide" = "Скрыть %1$@";
-"a11y_select_city_show" = "Показать %1$@";
+"a11y_select_city_hide" = "Скрыть город: %1$@";
+"a11y_select_city_show" = "Показать город: %1$@";
 "action_select_add_city" = "Добавить город";
 "action_select_hide_city" = "Скрыть город";
 "action_select_add" = "Добавить";
@@ -353,7 +353,7 @@
 "screen_select_report_title_name" = "Пожаловаться: %1$@";
 "screen_select_report_reason_spam" = "Спам";
 "screen_select_report_reason_abuse" = "Оскорбления";
-"screen_select_report_reason_minor" = "Возможно, несовершеннолетняя";
+"screen_select_report_reason_minor" = "Возможно, младше 18 лет";
 "screen_select_report_reason_fraud" = "Мошенничество";
 "screen_select_report_reason_other" = "Другое";
 "screen_select_report_comment" = "Что произошло? Например, в переписке упомянут возраст 15 лет";
@@ -376,12 +376,14 @@
 "screen_select_dm_policy_contacts" = "Только контакты";
 "screen_select_dm_policy_footnote" = "Для «Только контакты» адресная книга сверяется с Select: номера уходят хешами, раз в неделю.";
 "a11y_select_unblock" = "Разблокировать: %1$@";
+"a11y_select_write" = "Написать: %1$@";
+"a11y_select_invite" = "Пригласить: %1$@";
 "screen_select_notification_settings_messages" = "Сообщения";
 "screen_select_notification_settings_direct" = "Личные чаты";
 "screen_select_notification_settings_groups" = "Группы";
 "screen_select_notification_settings_mentions" = "Упоминания всей группы";
 "screen_select_notification_settings_messages_footnote" = "В выключенных чатах придут только уведомления об упоминаниях.";
-"screen_select_notification_settings_requests" = "Заявки и приглашения";
+"screen_select_notification_settings_requests" = "Запросы и приглашения";
 "screen_select_notification_settings_invites" = "Приглашения в группы и чаты";
 "screen_select_notification_settings_sound" = "Звук";
 "screen_select_notification_settings_sound_default" = "Стандартный";
@@ -411,16 +413,15 @@
 "action_select_sign_out_now" = "Выйти сейчас";
 "a11y_select_open_profile" = "Открыть профиль: %1$@";
 "screen_select_room_ongoing_call_title" = "Идёт звонок";
+"screen_select_room_ongoing_call_members" = "Идёт звонок · %1$@";
 "action_select_join_call" = "Присоединиться";
 "screen_select_room_keys_changed" = "%1$@: ключи шифрования изменились";
 "screen_select_room_verified_keys_changed" = "%1$@: ключи шифрования изменились после подтверждения";
 "screen_select_room_blocked" = "Вы заблокировали этого пользователя";
-"screen_select_room_cant_write_title" = "Нельзя написать:";
-"screen_select_room_cant_write_blocked" = "вы заблокировали этого пользователя";
+"screen_select_room_cant_write_blocked" = "**Нельзя написать:** вы заблокировали этого пользователя";
 "screen_select_room_cant_write_direct" = "Вы не можете писать в этот чат";
 "screen_select_room_cant_write_group" = "Писать в этой группе могут только админы";
-"screen_select_room_open_group_title" = "Открытая группа · с шифрованием.";
-"screen_select_room_open_group_message" = "Новые участники видят сообщения с момента вступления.";
+"screen_select_room_open_group_notice" = "Открытая группа · с шифрованием. Новые участники видят сообщения с момента вступления.";
 "screen_select_room_first_message" = "Напишите первое сообщение";
 "screen_select_timeline_encryption_notice" = "Переписка защищена шифрованием и не удаляется";
 "action_select_got_it" = "Понятно";
@@ -433,14 +434,19 @@
 "screen_select_my_requests_status_rejected_until" = "Отклонён\nдо %1$@";
 "screen_select_my_requests_status_joined" = "Вы в группе";
 "screen_select_my_requests_status_withdrawn" = "Отозван";
-"screen_select_group_management_requests_empty" = "Новых заявок нет";
-"screen_select_group_management_request_time" = "Заявка: %1$@";
+"screen_select_group_management_requests_empty" = "Новых запросов нет";
+"screen_select_group_management_request_time" = "Запрос: %1$@";
 "screen_select_group_management_decline_message" = "%1$@. Выберите причину, участник увидит её в уведомлении.";
 "screen_select_group_management_decline_reason_city" = "Не подходит город";
 "screen_select_group_management_decline_reason_profile" = "Нет заполненного профиля";
 "screen_select_group_management_decline_reason_other" = "Другая причина";
 "screen_select_group_management_comment" = "Комментарий";
 "screen_select_group_management_comment_placeholder" = "Необязательно";
+"a11y_select_accept" = "Принять: %1$@";
+"a11y_select_decline" = "Отклонить: %1$@";
+"a11y_select_remove" = "Исключить: %1$@";
+"a11y_select_revoke" = "Снять: %1$@";
+"a11y_select_assign" = "Назначить: %1$@";
 "screen_select_management_filters_title" = "Фильтры";
 "screen_select_management_filters_role" = "Роль";
 "screen_select_management_filters_all" = "Все";
@@ -455,7 +461,7 @@
 "screen_select_management_city_visible" = "Показывать в каталоге";
 "action_select_reset" = "Сбросить";
 "action_select_show" = "Показать";
-"a11y_select_city_edit" = "Изменить %1$@";
+"a11y_select_city_edit" = "Изменить город: %1$@";
 "screen_select_audit_user_block" = "Пользователь заблокирован";
 "screen_select_audit_user_unblock" = "Пользователь разблокирован";
 "screen_select_audit_user_role" = "Роль изменена";
@@ -473,6 +479,7 @@
 "screen_select_audit_city_update" = "Город изменён";
 "screen_select_audit_settings_update" = "Настройки платформы изменены";
 "screen_select_audit_room_shutdown" = "Комната закрыта";
+"screen_select_audit_with_target" = "%1$@: %2$@";
 "screen_select_profile_blocked_banner" = "Вы заблокировали пользователя";
 "screen_select_report_message" = "Жалоба уйдёт модераторам платформы. Пользователь не узнает, кто отправил.";
 "screen_select_report_message_name" = "Жалоба уйдёт модераторам платформы. %1$@ не узнает, кто отправил.";
@@ -480,3 +487,4 @@
 "screen_select_settings_security_details" = "Ключ";
 "common_select_today" = "Сегодня";
 "common_select_yesterday" = "Вчера";
+"common_select_date_time" = "%1$@, %2$@";
