@@ -23,7 +23,7 @@ struct SelectOTPScreen: View {
             context.send(viewAction: .resend)
         }
         .onChange(of: context.code) { context.send(viewAction: .codeChanged) }
-        .safeAreaInset(edge: .top, spacing: 0) { backButton }
+        .selectTopBar(background: .select.bgScreen) { backButton }
         .toolbarVisibility(.hidden, for: .navigationBar)
         // Turns the back swipe off too.
         .navigationBarBackButtonHidden(context.viewState.isVerifying)

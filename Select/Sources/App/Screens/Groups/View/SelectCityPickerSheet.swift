@@ -20,7 +20,34 @@ struct SelectCityPickerSheet: View {
     @State private var draggedLetter: String?
     
     var body: some View {
-        VStack(spacing: 0) {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: Spacing.s16) {
+                    if query.isEmpty {
+                        allCitiesRow
+                        myCities
+                    }
+                    ForEach(sections) { section in
+                        VStack(spacing: Spacing.s8) {
+                            SelectSectionHeader(title: section.letter)
+                            card(section.cities)
+                        }
+                        .id(section.letter)
+                    }
+                }
+                .padding(.leading, Spacing.s16)
+                // The index takes the space on the right.
+                .padding(.trailing, query.isEmpty ? Spacing.s24 : Spacing.s16)
+                .padding(.vertical, Spacing.s8)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .overlay(alignment: .trailing) {
+                if query.isEmpty {
+                    letterIndex(proxy)
+                }
+            }
+        }
+        .selectTopBar(background: .select.bgGrouped) {
             SelectCitySheetHeader(title: SL10n.screenSelectCityTitle) {
                 Button { dismiss() } label: {
                     SelectIconView(.x, size: 22)
@@ -33,33 +60,6 @@ struct SelectCityPickerSheet: View {
             SelectSearchField(prompt: SL10n.screenSelectCitySearch, text: $query, fill: .select.bgCard)
                 .padding(.horizontal, Spacing.s16)
                 .padding(.bottom, Spacing.s8)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: Spacing.s16) {
-                        if query.isEmpty {
-                            allCitiesRow
-                            myCities
-                        }
-                        ForEach(sections) { section in
-                            VStack(spacing: Spacing.s8) {
-                                SelectSectionHeader(title: section.letter)
-                                card(section.cities)
-                            }
-                            .id(section.letter)
-                        }
-                    }
-                    .padding(.leading, Spacing.s16)
-                    // The index takes the space on the right.
-                    .padding(.trailing, query.isEmpty ? Spacing.s24 : Spacing.s16)
-                    .padding(.vertical, Spacing.s8)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .overlay(alignment: .trailing) {
-                    if query.isEmpty {
-                        letterIndex(proxy)
-                    }
-                }
-            }
         }
         .background(Color.select.bgGrouped)
         .selectSheet(isPresented: $isEditingMyCities, height: Self.height, background: .select.bgGrouped) {

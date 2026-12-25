@@ -30,34 +30,34 @@ struct SelectSettingsScreen: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SelectNavigationBar(style: .title(SL10n.screenSelectTabSettings, action: nil))
-            ScrollView {
-                VStack(spacing: Spacing.s20) {
-                    profile
-                    VStack(spacing: 0) {
-                        row(SL10n.screenSelectSettingsPrivacy, icon: .handPalm, tint: .blue, identifier: SelectA11yIdentifiers.settingsDMPolicy) { context.send(viewAction: .moderationAndSafety) }
-                        row(SL10n.screenSelectSettingsNotifications, icon: .bell, tint: .pink) { context.send(viewAction: .notifications) }
-                        row(SL10n.screenSelectSettingsSecurity, icon: .shieldCheck, tint: .green, detail: SL10n.screenSelectSettingsSecurityDetails) { context.send(viewAction: .secureBackup) }
-                    }
-                    .selectCard()
-                    VStack(spacing: 0) {
-                        row(SL10n.screenSelectMyRequestsTitle, icon: .userPlus, tint: .purple, identifier: SelectA11yIdentifiers.myRequests) { runtime.openMyRequests?() }
-                        row(SL10n.actionSelectTerms, icon: .fileText, tint: .orange) { openURL(termsURL) }
-                        row(SL10n.screenSelectSettingsAbout, icon: .info, tint: .grey) { context.send(viewAction: .about) }
-                    }
-                    .selectCard()
-                    VStack(spacing: 0) {
-                        SelectListRow(title: SL10n.actionSelectSignOut, style: .danger) { context.send(viewAction: .logout) }
-                            .accessibilityIdentifier(SelectA11yIdentifiers.settingsLogout)
-                        SelectListRow(title: SL10n.actionSelectDeleteAccount, style: .danger) { sheet = .deleteAccount }
-                            .accessibilityIdentifier(SelectA11yIdentifiers.settingsDeleteAccount)
-                    }
-                    .selectCard()
+        ScrollView {
+            VStack(spacing: Spacing.s20) {
+                profile
+                VStack(spacing: 0) {
+                    row(SL10n.screenSelectSettingsPrivacy, icon: .handPalm, tint: .blue, identifier: SelectA11yIdentifiers.settingsDMPolicy) { context.send(viewAction: .moderationAndSafety) }
+                    row(SL10n.screenSelectSettingsNotifications, icon: .bell, tint: .pink) { context.send(viewAction: .notifications) }
+                    row(SL10n.screenSelectSettingsSecurity, icon: .shieldCheck, tint: .green, detail: SL10n.screenSelectSettingsSecurityDetails) { context.send(viewAction: .secureBackup) }
                 }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s8)
+                .selectCard()
+                VStack(spacing: 0) {
+                    row(SL10n.screenSelectMyRequestsTitle, icon: .userPlus, tint: .purple, identifier: SelectA11yIdentifiers.myRequests) { runtime.openMyRequests?() }
+                    row(SL10n.actionSelectTerms, icon: .fileText, tint: .orange) { openURL(termsURL) }
+                    row(SL10n.screenSelectSettingsAbout, icon: .info, tint: .grey) { context.send(viewAction: .about) }
+                }
+                .selectCard()
+                VStack(spacing: 0) {
+                    SelectListRow(title: SL10n.actionSelectSignOut, style: .danger) { context.send(viewAction: .logout) }
+                        .accessibilityIdentifier(SelectA11yIdentifiers.settingsLogout)
+                    SelectListRow(title: SL10n.actionSelectDeleteAccount, style: .danger) { sheet = .deleteAccount }
+                        .accessibilityIdentifier(SelectA11yIdentifiers.settingsDeleteAccount)
+                }
+                .selectCard()
             }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s8)
+        }
+        .selectTopBar(background: .select.bgGrouped) {
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabSettings, action: nil))
         }
         .background(Color.select.bgGrouped)
         // Only for the back button of the sections: the title on the screen is the one above.

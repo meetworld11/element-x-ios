@@ -24,6 +24,9 @@ struct SelectHomeScreen: View {
     
     var body: some View {
         VStack(spacing: 0) {
+            content
+        }
+        .selectTopBar(background: .select.bgScreen) {
             if !showsSearchOnly {
                 header
             }
@@ -33,7 +36,6 @@ struct SelectHomeScreen: View {
                 cityFilter
                     .padding(.top, Spacing.s6)
             }
-            content
         }
         .background(Color.select.bgScreen)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.

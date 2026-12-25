@@ -13,28 +13,28 @@ struct SelectManagementHomeScreen: View {
     let onOpen: (SelectManagementSection) -> Void
     
     var body: some View {
-        VStack(spacing: 0) {
-            SelectNavigationBar(style: .title(SL10n.screenSelectTabManagement, action: nil))
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s16) {
-                    // The backend has no other numbers.
-                    HStack(spacing: Spacing.s12) {
-                        tile(SL10n.screenSelectManagementGroups, value: model.groupCount)
-                        tile(SL10n.screenSelectManagementComplaints, value: model.openComplaintCount, isWaiting: (model.openComplaintCount ?? 0) > 0)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    if model.hasDashboardFailed {
-                        SelectWarningBanner(text: SL10n.screenSelectGroupsErrorTitle, style: .card(),
-                                            action: .init(title: SL10n.actionSelectRetry) { Task { await model.loadDashboard() } })
-                    }
-                    sections
-                    if !model.auditEntries.isEmpty {
-                        latestActions
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s16) {
+                // The backend has no other numbers.
+                HStack(spacing: Spacing.s12) {
+                    tile(SL10n.screenSelectManagementGroups, value: model.groupCount)
+                    tile(SL10n.screenSelectManagementComplaints, value: model.openComplaintCount, isWaiting: (model.openComplaintCount ?? 0) > 0)
                 }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.vertical, Spacing.s8)
+                .fixedSize(horizontal: false, vertical: true)
+                if model.hasDashboardFailed {
+                    SelectWarningBanner(text: SL10n.screenSelectGroupsErrorTitle, style: .card(),
+                                        action: .init(title: SL10n.actionSelectRetry) { Task { await model.loadDashboard() } })
+                }
+                sections
+                if !model.auditEntries.isEmpty {
+                    latestActions
+                }
             }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.vertical, Spacing.s8)
+        }
+        .selectTopBar(background: .select.bgGrouped) {
+            SelectNavigationBar(style: .title(SL10n.screenSelectTabManagement, action: nil))
         }
         .background(Color.select.bgGrouped)
         // Only for the back button of the sections: the title on the screen is the bar above.

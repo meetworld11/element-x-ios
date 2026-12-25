@@ -74,6 +74,11 @@ extension View {
         modifier(SelectBottomBarModifier(isPresented: isPresented, topPadding: topPadding, background: background, buttons: buttons()))
     }
     
+    /// A header pinned above the content, which fades out under it into `background`: the system's soft edge, a gradient before iOS 26 and in snapshots.
+    func selectTopBar(background: Color, @ViewBuilder _ header: () -> some View) -> some View {
+        modifier(SelectTopBarModifier(background: background, header: header()))
+    }
+    
     /// Tells whether the view ends right above the home indicator, which is enough space below the buttons (Figma «Вход» 1:2).
     ///
     /// On a phone with a home button, above the keyboard or a tab bar the buttons need a padding of their own.
@@ -114,6 +119,38 @@ private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {
                 }
             }
             .selectReadHomeIndicator($isAboveHomeIndicator)
+    }
+}
+
+private struct SelectTopBarModifier<Header: View>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    
+    let background: Color
+    let header: Header
+    
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !ProcessInfo.isRunningUnitTests {
+            content
+                .safeAreaBar(edge: .top, spacing: 0) { bar }
+                .scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    bar.background { fade.ignoresSafeArea(edges: .top).allowsHitTesting(false) }
+                }
+        }
+    }
+    
+    private var bar: some View {
+        VStack(spacing: 0) { header }
+            .frame(maxWidth: .infinity)
+    }
+    
+    /// Solid behind the title, see-through at the lower edge.
+    private var fade: some View {
+        LinearGradient(stops: [.init(color: background, location: reduceTransparency ? 1 : 0.5), .init(color: background.opacity(0), location: 1)],
+                       startPoint: .top,
+                       endPoint: .bottom)
     }
 }
 

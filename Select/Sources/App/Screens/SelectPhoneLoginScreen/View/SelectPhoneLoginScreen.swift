@@ -174,6 +174,17 @@ private struct SelectCountryPicker: View {
     @Bindable var context: SelectPhoneLoginScreenViewModel.Context
     
     var body: some View {
+        ScrollView {
+            SelectCardRows(data: context.viewState.countries, id: \.id) { row($0) }
+                .padding(.horizontal, Spacing.s16)
+                .padding(.bottom, Spacing.s16)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .selectTopBar(background: .select.bgGrouped) { header }
+        .background(Color.select.bgGrouped)
+    }
+    
+    private var header: some View {
         VStack(spacing: Spacing.s16) {
             Capsule(style: .circular)
                 .fill(.select.borderDivider)
@@ -191,16 +202,10 @@ private struct SelectCountryPicker: View {
                 .overlay(alignment: .trailing) { closeButton }
             
             SelectSearchField(prompt: SL10n.screenSelectLoginCountrySearch, text: $context.countrySearch, fill: .select.bgCard)
-            
-            ScrollView {
-                SelectCardRows(data: context.viewState.countries, id: \.id) { row($0) }
-                    .padding(.bottom, Spacing.s16)
-            }
-            .scrollDismissesKeyboard(.interactively)
         }
         .padding(.horizontal, Spacing.s16)
         .padding(.top, Spacing.s8)
-        .background(Color.select.bgGrouped)
+        .padding(.bottom, Spacing.s16)
     }
     
     private var closeButton: some View {

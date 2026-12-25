@@ -20,7 +20,8 @@ struct SelectRoomHeader: View {
     
     var body: some View {
         HStack(spacing: Spacing.s8) {
-            SelectRemoteImage(url: avatarURL, name: title, mediaProvider: mediaProvider, width: 36, height: 36, isGroup: !isDirect)
+            // Round for groups too, to follow the end of the capsule.
+            SelectRemoteImage(url: avatarURL, name: title, mediaProvider: mediaProvider, width: 36, height: 36)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
                     .font(.select.bodySecondaryEmphasis)

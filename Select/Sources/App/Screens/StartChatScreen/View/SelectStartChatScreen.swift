@@ -17,7 +17,14 @@ struct SelectStartChatScreen: View {
     @State private var isOpeningChat = false
     
     var body: some View {
-        VStack(spacing: 0) {
+        // The rows are as wide as the screen, for the lines between them.
+        ScrollView {
+            content
+                .padding(.bottom, Spacing.s16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .selectTopBar(background: .select.bgScreen) {
             SelectNavigationBar(style: .title(SL10n.actionSelectNewChat,
                                               action: .init(icon: .x, label: SL10n.actionSelectCancel) {
                                                   context.send(viewAction: .close)
@@ -26,13 +33,6 @@ struct SelectStartChatScreen: View {
             SelectSearchField(prompt: SL10n.screenSelectNewChatSearch, text: $model.query)
                 .accessibilityIdentifier(SelectA11yIdentifiers.newChatSearch)
                 .padding(.horizontal, Spacing.s16)
-            // The rows are as wide as the screen, for the lines between them.
-            ScrollView {
-                content
-                    .padding(.bottom, Spacing.s16)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
         }
         .background(Color.select.bgScreen)
         .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.top == 0 } action: { isInSheet = $0 }

@@ -19,16 +19,16 @@ struct SelectGroupsCatalogScreen: View {
     @State private var isPickingCity = false
     
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    filters
-                    content
-                }
-                .padding(.bottom, Spacing.s16)
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                filters
+                content
             }
-            .scrollDismissesKeyboard(.interactively)
+            .padding(.bottom, Spacing.s16)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .selectTopBar(background: .select.bgScreen) {
+            header
         }
         .background(Color.select.bgScreen)
         // Only for the back button of the next screen: the title on the screen is the header.

@@ -18,7 +18,7 @@ struct SelectMentionSuggestions: View {
     
     /// Four rows and a part of the next one, so that the list looks scrollable; at the accessibility sizes two and a part.
     private var maxRowsHeight: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 300 : 260
+        dynamicTypeSize.isAccessibilitySize ? 300 : 270
     }
     
     var body: some View {
@@ -26,6 +26,10 @@ struct SelectMentionSuggestions: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(items) { item in
+                        if item.id != items.first?.id {
+                            SelectDivider()
+                                .padding(.leading, Spacing.s16 + 44 + Spacing.s12)
+                        }
                         row(item)
                     }
                 }
@@ -34,10 +38,11 @@ struct SelectMentionSuggestions: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: min(rowsHeight, maxRowsHeight))
         }
-        .padding(.vertical, Spacing.s4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .selectGlass(in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        // Not glass: the messages behind would show through the names.
+        .background(Color.select.bgCard)
         .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .selectShadow(SelectShadow.menu)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(SL10n.screenSelectGroupManagementMembers)
     }
@@ -53,7 +58,7 @@ struct SelectMentionSuggestions: View {
                 layout {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(item.displayName)
-                            .font(.select.bodyEmphasis)
+                            .font(.select.body)
                             .foregroundStyle(.select.textPrimary)
                         if let nick = item.selectNick {
                             Text(highlightingMatch(in: nick, of: item))
@@ -69,7 +74,7 @@ struct SelectMentionSuggestions: View {
                 }
             }
             .padding(.horizontal, Spacing.s16)
-            .padding(.vertical, Spacing.s6)
+            .padding(.vertical, Spacing.s8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

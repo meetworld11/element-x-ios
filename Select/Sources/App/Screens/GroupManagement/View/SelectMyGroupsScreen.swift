@@ -24,21 +24,21 @@ struct SelectMyGroupsScreen: View {
     @State private var query = ""
     
     var body: some View {
-        VStack(spacing: 0) {
+        ScrollView {
+            VStack(spacing: Spacing.s16) {
+                content
+            }
+            .padding(.horizontal, Spacing.s16)
+            .padding(.bottom, Spacing.s16)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .selectTopBar(background: .select.bgGrouped) {
             SelectNavigationBar(style: .title(SL10n.screenSelectTabMyGroups,
                                               action: .init(icon: .plus,
                                                             label: SL10n.actionSelectCreateGroup,
                                                             // An empty list has it on the button below the text.
                                                             accessibilityIdentifier: groups?.isEmpty == true ? "" : SelectA11yIdentifiers.createGroup,
                                                             perform: onCreateGroup)))
-            ScrollView {
-                VStack(spacing: Spacing.s16) {
-                    content
-                }
-                .padding(.horizontal, Spacing.s16)
-                .padding(.bottom, Spacing.s16)
-            }
-            .scrollDismissesKeyboard(.interactively)
         }
         .background(Color.select.bgGrouped)
         // Only for the back button of the next screen: the title on the screen is the bar above.
