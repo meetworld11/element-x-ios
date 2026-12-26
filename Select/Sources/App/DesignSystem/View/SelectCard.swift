@@ -11,10 +11,12 @@ extension View {
     ///
     /// `bg/card` stands out on `bg/grouped`; on `bg/screen` pass `bgGrouped`.
     func selectCard(fill: Color = .select.bgCard) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         // Cuts the divider under the last row.
-        padding(.bottom, -SelectDivider.height)
-            .background(fill)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        return padding(.bottom, -SelectDivider.height)
+            // Rounded by itself too: inside a sheet, which rounds only its top corners, the clip loses the lower ones.
+            .background(fill, in: shape)
+            .clipShape(shape)
     }
 }
 

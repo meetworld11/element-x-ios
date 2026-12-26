@@ -118,7 +118,7 @@ struct SelectTimelineItem<Content: View>: View {
     
     var body: some View {
         content
-            .padding(.bottom, context.viewState.timelineState.uniqueIDs.last == id.uniqueID ? Spacing.s16 : 0)
+            .padding(.bottom, context.viewState.timelineState.uniqueIDs.last == id.uniqueID ? Spacing.s6 : 0)
     }
 }
 

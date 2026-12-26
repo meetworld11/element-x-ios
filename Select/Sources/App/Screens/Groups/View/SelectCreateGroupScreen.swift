@@ -18,6 +18,7 @@ struct SelectCreateGroupScreen: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var cover: Image?
     @State private var hasPhotoFailed = false
+    @State private var isPickingCity = false
     
     var body: some View {
         ScrollView {
@@ -51,6 +52,7 @@ struct SelectCreateGroupScreen: View {
                     .disabled(model.state == .creating)
             }
         }
+        .selectSheet(isPresented: $isPickingCity, background: .select.bgGrouped) { cityPicker }
         .onChange(of: cities.selectedCityID, initial: true) { _, cityID in
             model.cityID = cityID
         }
@@ -116,10 +118,8 @@ struct SelectCreateGroupScreen: View {
                             accessibilityIdentifier: SelectA11yIdentifiers.createGroupName)
             SelectDivider()
                 .padding(.leading, Spacing.s16)
-            Menu {
-                ForEach(cities.sections(matching: "").flatMap(\.cities), id: \.id) { city in
-                    Button(city.name) { cities.select(city.id) }
-                }
+            Button {
+                isPickingCity = true
             } label: {
                 HStack(spacing: Spacing.s8) {
                     Text(SL10n.screenSelectCreateGroupCity)
@@ -136,6 +136,8 @@ struct SelectCreateGroupScreen: View {
                 .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .disabled(allCities.isEmpty)
             .accessibilityIdentifier(SelectA11yIdentifiers.createGroupCity)
             SelectDivider()
                 .padding(.leading, Spacing.s16)
@@ -145,6 +147,24 @@ struct SelectCreateGroupScreen: View {
                             isLongText: true)
         }
         .selectCard()
+    }
+    
+    private var allCities: [SelectCity] {
+        cities.sections(matching: "").flatMap(\.cities)
+    }
+    
+    private var cityPicker: some View {
+        SelectBottomSheet(title: SL10n.screenSelectCreateGroupCity, isForm: true, cancel: { isPickingCity = false }, content: {
+            VStack(spacing: 0) {
+                ForEach(allCities, id: \.id) { city in
+                    SelectListRow(title: city.name, accessory: .radio(isSelected: city.id == cities.selectedCityID)) {
+                        cities.select(city.id)
+                        isPickingCity = false
+                    }
+                }
+            }
+            .selectCard()
+        })
     }
     
     private var kindPicker: some View {

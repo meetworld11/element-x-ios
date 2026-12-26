@@ -19,6 +19,7 @@ struct SelectRoomScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: SelectRoomModel
     @State private var newMessages = SelectNewMessagesCounter()
+    @State private var timelineInsets = SelectTimelineInsets()
     @State private var isAttaching: Bool
     
     /// `blockedUsers` is `nil` without a session. Previews set `model` and `isAttaching`.
@@ -40,8 +41,7 @@ struct SelectRoomScreen: View {
     var body: some View {
         TimelineView(timelineContext: timelineContext)
             .environment(\.selectTimelineBackground, true)
-            .overlay(alignment: .top) { timelineFade(height: Spacing.s32, from: .top) }
-            .overlay(alignment: .bottom) { timelineFade(height: Spacing.s12, from: .bottom) }
+            .selectTimelineUnderBars(timelineInsets)
             .overlay { timelineOverlay }
             .overlay(alignment: .bottomTrailing) {
                 if timelineContext.viewState.shouldShowScrollToBottomButton, !isAttaching {
@@ -53,8 +53,16 @@ struct SelectRoomScreen: View {
                 }
             }
             .background(Color.select.bgTimeline)
-            .safeAreaInset(edge: .top, spacing: 0) { banners }
-            .safeAreaInset(edge: .bottom, spacing: 0) { composer.selectKeepsKeyboard() }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                banners
+                    .frame(maxWidth: .infinity)
+                    .background { SelectTopFade(background: .select.bgTimeline) }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                composer
+                    .selectKeepsKeyboard()
+                    .selectTimelineBottomEdge(timelineInsets)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .fixesTitleViewOnCancelledPop()
@@ -81,14 +89,6 @@ struct SelectRoomScreen: View {
     }
     
     // MARK: Timeline
-    
-    /// The messages dissolve at the edges of the timeline: the upstream table is cut there and doesn't go under the bars.
-    private func timelineFade(height: CGFloat, from edge: UnitPoint) -> some View {
-        LinearGradient(colors: [.select.bgTimeline, .select.bgTimeline.opacity(0)], startPoint: edge, endPoint: edge == .top ? .bottom : .top)
-            .frame(height: height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
     
     @ViewBuilder
     private var timelineOverlay: some View {
