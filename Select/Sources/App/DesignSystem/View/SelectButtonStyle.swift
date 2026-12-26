@@ -102,6 +102,7 @@ struct SelectButtonBody<Label: View>: View {
         .background(background, in: shape)
         .contentShape(shape)
         .opacity(isEnabled && isPressed ? 0.8 : 1)
+        .selectAnimation([isPressed, isLoading, isEnabled])
         .allowsHitTesting(!isLoading)
     }
     

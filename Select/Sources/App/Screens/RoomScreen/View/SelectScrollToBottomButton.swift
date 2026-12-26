@@ -22,8 +22,10 @@ struct SelectScrollToBottomButton: View {
                 .overlay(alignment: .topTrailing) {
                     if newMessagesCount > 0 {
                         badge
+                            .transition(.selectPop)
                     }
                 }
+                .selectAnimation(newMessagesCount)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(SL10n.a11ySelectScrollToBottom)

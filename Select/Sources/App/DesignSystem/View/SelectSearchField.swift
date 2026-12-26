@@ -35,8 +35,10 @@ struct SelectSearchField: View {
             
             if !text.isEmpty {
                 clearButton
+                    .transition(.selectPop)
             }
         }
+        .selectAnimation(text.isEmpty)
         .padding(.horizontal, horizontalPadding)
         .frame(minHeight: minHeight)
         .background(fill, in: Capsule(style: .circular))

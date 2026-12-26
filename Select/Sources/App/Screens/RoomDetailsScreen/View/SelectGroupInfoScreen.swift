@@ -127,8 +127,10 @@ private struct SelectGroupDescription: View {
                 .foregroundStyle(.select.textPrimary)
             // Half a point is only the rounding.
             if !isExpanded, fullHeight > shownHeight + 0.5 {
-                SelectHeaderButton(title: SL10n.actionSelectMore, font: .select.bodyEmphasis) { isExpanded = true }
-                    .buttonStyle(.plain)
+                SelectHeaderButton(title: SL10n.actionSelectMore, font: .select.bodyEmphasis) {
+                    withSelectAnimation { isExpanded = true }
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, Spacing.s16)

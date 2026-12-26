@@ -100,6 +100,7 @@ struct SelectCodeEntry: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Spacing.s24)
             .padding(.bottom, Spacing.s24)
+            .selectAnimation(errorMessage)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)

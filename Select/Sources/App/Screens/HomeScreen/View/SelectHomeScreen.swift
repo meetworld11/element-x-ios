@@ -29,6 +29,7 @@ struct SelectHomeScreen: View {
         .selectTopBar(background: .select.bgScreen) {
             if !showsSearchOnly {
                 header
+                    .transition(.selectTop)
             }
             searchBar
             // Scrolls with the chats at the accessibility sizes, where it would leave less room for them.
@@ -37,6 +38,8 @@ struct SelectHomeScreen: View {
                     .padding(.top, Spacing.s6)
             }
         }
+        // The title and the cities give their place to the search.
+        .selectAnimation(showsSearchOnly)
         .background(Color.select.bgScreen)
         // A large title of the hidden bar would still take part in the scroll and jerk its return.
         .navigationBarTitleDisplayMode(.inline)
@@ -274,7 +277,7 @@ struct SelectHomeScreen: View {
     
     private func togglePin(_ row: SelectChatListRow) {
         guard let roomID = row.room.roomID else { return }
-        listModel.setPinned(!row.isPinned, roomID: row.room.id)
+        withSelectAnimation { listModel.setPinned(!row.isPinned, roomID: row.room.id) }
         context.send(viewAction: .markRoomAsFavourite(roomIdentifier: roomID, isFavourite: !row.isPinned))
     }
     
@@ -283,7 +286,7 @@ struct SelectHomeScreen: View {
     }
     
     private func hide(_ row: SelectChatListRow) {
-        listModel.hide(row.room)
+        withSelectAnimation { listModel.hide(row.room) }
     }
     
     /// The upstream action behind a choice on the recovery key gate.

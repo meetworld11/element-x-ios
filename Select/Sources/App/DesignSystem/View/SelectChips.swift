@@ -29,13 +29,18 @@ struct SelectChips<Value: Hashable>: View {
                             .id(chip.value)
                     }
                 }
+                .selectAnimation(selection)
                 .padding(.horizontal, Spacing.s16)
                 // The touch area is taller than the chips.
                 .padding(.vertical, Spacing.s4)
             }
             .scrollIndicators(.hidden)
-            .onChange(of: selection, initial: true) {
-                proxy.scrollTo(selection, anchor: .center)
+            .onChange(of: selection, initial: true) { oldValue, newValue in
+                if oldValue == newValue {
+                    proxy.scrollTo(newValue, anchor: .center)
+                } else {
+                    withSelectAnimation { proxy.scrollTo(newValue, anchor: .center) }
+                }
             }
         }
     }

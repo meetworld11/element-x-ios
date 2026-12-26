@@ -40,20 +40,25 @@ struct SelectRoomScreen: View {
     var body: some View {
         TimelineView(timelineContext: timelineContext)
             .environment(\.selectTimelineBackground, true)
-            .overlay(alignment: .top) { timelineFade(height: Spacing.s32, from: .top) }
-            .overlay(alignment: .bottom) { timelineFade(height: Spacing.s12, from: .bottom) }
+            .selectTimelineUnderBars()
             .overlay { timelineOverlay }
             .overlay(alignment: .bottomTrailing) {
-                if timelineContext.viewState.shouldShowScrollToBottomButton, !isAttaching {
+                if showsScrollToBottom {
                     SelectScrollToBottomButton(newMessagesCount: newMessages.count) {
                         timelineContext.send(viewAction: .scrollToBottom)
                     }
                     .padding(.trailing, Spacing.s16)
                     .padding(.bottom, Spacing.s8)
+                    .transition(.selectPop)
                 }
             }
+            .selectAnimation(showsScrollToBottom)
             .background(Color.select.bgTimeline)
-            .safeAreaInset(edge: .top, spacing: 0) { banners }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                banners
+                    .frame(maxWidth: .infinity)
+                    .background { SelectTopFade(background: .select.bgTimeline) }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) { composer.selectKeepsKeyboard() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -82,12 +87,8 @@ struct SelectRoomScreen: View {
     
     // MARK: Timeline
     
-    /// The messages dissolve at the edges of the timeline: the upstream table is cut there and doesn't go under the bars.
-    private func timelineFade(height: CGFloat, from edge: UnitPoint) -> some View {
-        LinearGradient(colors: [.select.bgTimeline, .select.bgTimeline.opacity(0)], startPoint: edge, endPoint: edge == .top ? .bottom : .top)
-            .frame(height: height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    private var showsScrollToBottom: Bool {
+        timelineContext.viewState.shouldShowScrollToBottomButton && !isAttaching
     }
     
     @ViewBuilder
@@ -109,16 +110,20 @@ struct SelectRoomScreen: View {
         VStack(spacing: 0) {
             if let details = context.viewState.footerDetails {
                 identityWarning(SelectIdentityWarning(details))
+                    .transition(.selectTop)
             }
             if context.viewState.shouldSeeKnockRequests {
                 SelectKnockRequestsBanner(count: context.viewState.displayedKnockRequests.count) {
                     context.send(viewAction: .viewKnockRequests)
                 }
+                .transition(.selectTop)
             }
             if context.viewState.hasOngoingCall {
                 SelectOngoingCallBanner(participantCount: model.callParticipantCount, onJoin: joinCall)
+                    .transition(.selectTop)
             }
         }
+        .selectAnimation([context.viewState.footerDetails == nil, context.viewState.shouldSeeKnockRequests, context.viewState.hasOngoingCall])
     }
     
     /// Someone's encryption keys changed.

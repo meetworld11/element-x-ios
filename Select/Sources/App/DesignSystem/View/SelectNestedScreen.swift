@@ -116,15 +116,15 @@ private struct SelectBottomBarModifier<Buttons: View>: ViewModifier {
                                 .ignoresSafeArea(edges: .bottom)
                                 .allowsHitTesting(false)
                         }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .selectAnimation(isPresented)
             .selectReadHomeIndicator($isAboveHomeIndicator)
     }
 }
 
 private struct SelectTopBarModifier<Header: View>: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    
     let background: Color
     let header: Header
     
@@ -136,7 +136,7 @@ private struct SelectTopBarModifier<Header: View>: ViewModifier {
         } else {
             content
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    bar.background { fade.ignoresSafeArea(edges: .top).allowsHitTesting(false) }
+                    bar.background { SelectTopFade(background: background) }
                 }
         }
     }
@@ -145,12 +145,20 @@ private struct SelectTopBarModifier<Header: View>: ViewModifier {
         VStack(spacing: 0) { header }
             .frame(maxWidth: .infinity)
     }
+}
+
+/// The background of a header the content scrolls under: solid behind the status bar, see-through at the lower edge.
+struct SelectTopFade: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let background: Color
     
-    /// Solid behind the title, see-through at the lower edge.
-    private var fade: some View {
+    var body: some View {
         LinearGradient(stops: [.init(color: background, location: reduceTransparency ? 1 : 0.5), .init(color: background.opacity(0), location: 1)],
                        startPoint: .top,
                        endPoint: .bottom)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

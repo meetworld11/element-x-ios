@@ -55,6 +55,7 @@ struct SelectFormField: View {
         .padding(.horizontal, Spacing.s16)
         .padding(.vertical, Spacing.s8)
         .frame(minHeight: 52)
+        .selectAnimation(errorMessage)
         .contentShape(Rectangle())
         // The field is smaller than the row.
         .onTapGesture { isFocused = true }
