@@ -21,7 +21,6 @@ struct SelectStartChatScreen: View {
         ScrollView {
             content
                 .padding(.bottom, Spacing.s16)
-                .selectAnimation(model.contactsState)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)

@@ -19,7 +19,6 @@ struct SelectSegmentedControl<Value: Hashable>: View {
     /// 36 pt in Figma «Создание группы» 1:1079.
     var segmentHeight: CGFloat = 36
     
-    @Namespace private var thumb
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     
@@ -31,7 +30,6 @@ struct SelectSegmentedControl<Value: Hashable>: View {
                 button(segment)
             }
         }
-        .selectAnimation(selection)
         .padding(Spacing.s4)
         .background(.select.bgSecondary, in: RoundedRectangle(cornerRadius: Radius.segmentTrack, style: .continuous))
     }
@@ -55,8 +53,6 @@ struct SelectSegmentedControl<Value: Hashable>: View {
                         RoundedRectangle(cornerRadius: Radius.segmentThumb, style: .continuous)
                             .fill(colorScheme == .dark ? .select.tintGrey : .select.bgCard)
                             .selectShadow(SelectShadow.small)
-                            // Slides to the picked segment.
-                            .matchedGeometryEffect(id: "thumb", in: thumb)
                     }
                 }
                 .contentShape(Rectangle())

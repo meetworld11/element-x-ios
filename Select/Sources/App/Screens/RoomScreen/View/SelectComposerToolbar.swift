@@ -42,8 +42,6 @@ struct SelectComposerToolbar: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .alignmentGuide(.top) { $0[.bottom] }
         }
-        .selectAnimation([isAttaching, suggestions.isEmpty, headerContent == nil, context.viewState.showSendButton,
-                          context.viewState.isVoiceMessageModeActivated, context.viewState.isUploading])
         .disabled(!context.viewState.canSend)
         .alert(item: $context.alertInfo)
         .onChange(of: context.viewState.composerMode) { _, mode in
@@ -95,13 +93,11 @@ struct SelectComposerToolbar: View {
             }
             .padding(.horizontal, Spacing.s12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .transition(.selectPanel)
         } else if !suggestions.isEmpty {
             SelectMentionSuggestions(items: suggestions, mediaProvider: context.mediaProvider, role: role) { suggestion in
                 context.send(viewAction: .selectedSuggestion(suggestion))
             }
             .padding(.horizontal, Spacing.s12)
-            .transition(.selectPanel)
         }
     }
     
@@ -157,8 +153,6 @@ struct SelectComposerToolbar: View {
     private func circleButton(_ icon: SelectIcon, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             SelectIconView(icon, size: 22)
-                .id(icon)
-                .transition(.selectPop)
                 .dynamicTypeSize(...DynamicTypeSize.large)
                 .foregroundStyle(.select.textPrimary)
                 .frame(width: 46, height: 46)

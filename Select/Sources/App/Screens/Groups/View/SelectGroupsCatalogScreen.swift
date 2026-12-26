@@ -25,7 +25,6 @@ struct SelectGroupsCatalogScreen: View {
                 content
             }
             .padding(.bottom, Spacing.s16)
-            .selectAnimation(catalog.groups.isEmpty)
         }
         .scrollDismissesKeyboard(.interactively)
         .selectTopBar(background: .select.bgScreen) {

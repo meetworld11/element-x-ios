@@ -25,7 +25,7 @@ struct SelectMediaContent: View {
                     .accessibilityAddTraits(.isButton)
                     .onTapGesture {
                         if isHidden {
-                            withSelectAnimation { isRevealed = true }
+                            isRevealed = true
                         } else {
                             context.send(viewAction: .mediaTapped(itemID: media.itemID))
                         }
@@ -88,9 +88,7 @@ struct SelectMediaContent: View {
                 }
             }
             .overlay {
-                SelectShowMediaButton {
-                    withSelectAnimation { isRevealed = true }
-                }
+                SelectShowMediaButton { isRevealed = true }
             }
     }
     
