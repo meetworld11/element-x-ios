@@ -219,9 +219,7 @@ enum Radius {
     /// `radius/avatar-small`.
     static let avatarSmall: CGFloat = 16
     /// `radius/bubble`.
-    static let bubble: CGFloat = 24
-    /// `radius/bubble-tail`.
-    static let bubbleTail: CGFloat = 14
+    static let bubble: CGFloat = 20
     /// `radius/sheet`.
     static let sheet: CGFloat = 34
     /// `radius/segment-track`.

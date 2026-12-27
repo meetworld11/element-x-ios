@@ -17,6 +17,8 @@ struct SelectRoleBadge: View {
     }
     
     let role: Role
+    /// The timeline has the colour of the grey badge: there it's as white as a bubble.
+    var isOnTimeline = false
     
     var body: some View {
         Text(title)
@@ -50,7 +52,7 @@ struct SelectRoleBadge: View {
         switch role {
         case .admin: .select.badgeAdminSubtle
         case .moderator: .select.accentSubtle
-        case .manager, .model: .select.bgSecondary
+        case .manager, .model: isOnTimeline ? .select.bubbleIncoming : .select.bgSecondary
         }
     }
 }

@@ -4,13 +4,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
-/// «Написать лично» in a group's timeline, and the group roles shown there (AC-C10).
+/// «Написать лично» in the message menu of a group, and the group roles shown there (AC-C10).
 enum SelectWritePrivately {
-    /// The button is under the last message of a run by anyone else in a group, whatever their role.
-    static func isOffered(for item: EventBasedTimelineItemProtocol, isDM: Bool, groupStyle: TimelineGroupStyle) -> Bool {
-        isOffered(for: item, isDM: isDM) && (groupStyle == .last || groupStyle == .single)
-    }
-    
     /// The message menu has it for every message of anyone else in a group.
     static func isOffered(for item: EventBasedTimelineItemProtocol, isDM: Bool) -> Bool {
         !item.isOutgoing && !isDM

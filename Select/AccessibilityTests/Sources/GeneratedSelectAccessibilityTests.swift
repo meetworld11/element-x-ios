@@ -181,6 +181,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectMessageBubble_Previews")
     }
 
+    func testSelectMessageMenuView() async throws {
+        try await performAccessibilityAudit(named: "SelectMessageMenuView_Previews")
+    }
+
     func testSelectMyGroupsScreen() async throws {
         try await performAccessibilityAudit(named: "SelectMyGroupsScreen_Previews")
     }
@@ -227,6 +231,10 @@ extension AccessibilityTests {
 
     func testSelectReactionPill() async throws {
         try await performAccessibilityAudit(named: "SelectReactionPill_Previews")
+    }
+
+    func testSelectReadersSheet() async throws {
+        try await performAccessibilityAudit(named: "SelectReadersSheet_Previews")
     }
 
     func testSelectReauthCodeScreen() async throws {
@@ -357,12 +365,12 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "SelectUserDetailsEditScreen_Previews")
     }
 
-    func testSelectWarningBanner() async throws {
-        try await performAccessibilityAudit(named: "SelectWarningBanner_Previews")
+    func testSelectVoiceContent() async throws {
+        try await performAccessibilityAudit(named: "SelectVoiceContent_Previews")
     }
 
-    func testSelectWritePrivatelyButton() async throws {
-        try await performAccessibilityAudit(named: "SelectWritePrivatelyButton_Previews")
+    func testSelectWarningBanner() async throws {
+        try await performAccessibilityAudit(named: "SelectWarningBanner_Previews")
     }
 }
 

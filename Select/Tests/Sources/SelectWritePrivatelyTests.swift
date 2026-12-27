@@ -8,16 +8,13 @@
 import Testing
 
 struct SelectWritePrivatelyTests {
-    @Test("The button is under the last message of a run by anyone else in a group, with or without a role")
+    @Test("The menu offers it for messages of anyone else in a group")
     func offered() {
         let incoming = textItem(isOutgoing: false)
         
-        #expect(SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .single))
-        #expect(SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .last))
-        #expect(!SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .first))
-        #expect(!SelectWritePrivately.isOffered(for: incoming, isDM: false, groupStyle: .middle))
-        #expect(!SelectWritePrivately.isOffered(for: incoming, isDM: true, groupStyle: .single))
-        #expect(!SelectWritePrivately.isOffered(for: textItem(isOutgoing: true), isDM: false, groupStyle: .single))
+        #expect(SelectWritePrivately.isOffered(for: incoming, isDM: false))
+        #expect(!SelectWritePrivately.isOffered(for: incoming, isDM: true))
+        #expect(!SelectWritePrivately.isOffered(for: textItem(isOutgoing: true), isDM: false))
     }
     
     @Test("The badge: the role in the group comes first, then a Manager of the platform; the rest have none")

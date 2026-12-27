@@ -62,7 +62,7 @@ struct SelectTokensTests {
         #expect([Spacing.s2, Spacing.s3, Spacing.s4, Spacing.s6, Spacing.s8, Spacing.s10, Spacing.s12, Spacing.s14] == [2, 3, 4, 6, 8, 10, 12, 14])
         #expect([Spacing.s16, Spacing.s20, Spacing.s24, Spacing.s32] == [16, 20, 24, 32])
         #expect([Radius.card, Radius.button, Radius.buttonCompact, Radius.input, Radius.inputCompact, Radius.avatar, Radius.avatarSmall] == [24, 24, 20, 24, 20, 24, 16])
-        #expect([Radius.bubble, Radius.bubbleTail, Radius.sheet, Radius.segmentTrack, Radius.segmentThumb, Radius.full] == [24, 14, 34, 20, 16, 999])
+        #expect([Radius.bubble, Radius.sheet, Radius.segmentTrack, Radius.segmentThumb, Radius.full] == [20, 34, 20, 16, 999])
     }
     
     @Test("The text styles scale with Dynamic Type")

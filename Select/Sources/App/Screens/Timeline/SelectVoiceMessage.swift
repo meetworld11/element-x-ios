@@ -8,10 +8,9 @@ import Foundation
 
 /// The numbers a voice message shows (Figma 1:6625).
 enum SelectVoiceMessage {
-    /// The length, and how much of it has been played: «0:14», «0:06 из 0:14».
+    /// The length, or how much of it has been played.
     static func time(duration: TimeInterval, progress: Double) -> String {
-        guard progress > 0 else { return format(duration) }
-        return SL10n.screenSelectTimelineVoiceProgress(format(duration * progress), format(duration))
+        format(progress > 0 ? duration * progress : duration)
     }
     
     /// Where a VoiceOver swipe up or down moves the playback: a tenth of the message, as in the system sliders.
@@ -26,7 +25,7 @@ enum SelectVoiceMessage {
         return (0..<count).map { Double(samples[$0 * samples.count / count]) / Double(peak) }
     }
     
-    /// About 9 pt a second, as in the frame: 130 pt for 14 seconds, 80 for 9.
+    /// About 9 pt a second; the bubble leaves less to a long one.
     static func waveformWidth(duration: TimeInterval) -> CGFloat {
         min(max(duration * 9, 80), 200)
     }

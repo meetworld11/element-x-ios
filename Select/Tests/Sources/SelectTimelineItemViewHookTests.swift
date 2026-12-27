@@ -55,7 +55,7 @@ final class SelectTimelineItemViewHookTests {
              "SelectTimelineEvents"),
             (.redacted(RedactedRoomTimelineItem(id: .randomEvent, body: "", timestamp: .mock, isOutgoing: false, isEditable: false,
                                                 canBeRepliedTo: false, sender: olga)),
-             "SelectTimelineMessage<Text"),
+             "SelectTimelineMessage<ModifiedContent<SelectTextWithTime"),
             (.unsupported(UnsupportedRoomTimelineItem(id: .randomEvent, body: "", eventType: "m.custom", error: "",
                                                       timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true, sender: olga)),
              "SelectTimelineMessage<SelectTimelineFallbackContent>"),

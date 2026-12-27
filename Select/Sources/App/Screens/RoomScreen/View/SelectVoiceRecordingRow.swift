@@ -18,7 +18,7 @@ struct SelectVoiceRecordingRow: View {
             Text(Duration.seconds(recorderState.duration).formatted(.time(pattern: .minuteSecond)))
                 .font(.select.bodySecondaryEmphasis)
                 .monospacedDigit()
-                .foregroundStyle(.select.danger)
+                .foregroundStyle(.select.textPrimary)
                 .fixedSize()
             WaveformLiveCanvas(samples: recorderState.waveformSamples, configuration: waveformConfiguration)
                 .frame(height: waveformHeight)

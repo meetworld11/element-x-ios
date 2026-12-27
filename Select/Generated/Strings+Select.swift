@@ -94,6 +94,8 @@ internal nonisolated enum SL10n {
   internal static func a11ySelectUploadFile(_ p1: Any, _ p2: Int, _ p3: Int) -> String {
     return SL10n.tr("Select", "a11y_select_upload_file", String(describing: p1), p2, p3)
   }
+  /// Not played
+  internal static var a11ySelectVoiceUnplayed: String { return SL10n.tr("Select", "a11y_select_voice_unplayed") }
   /// Message: %1$@
   internal static func a11ySelectWrite(_ p1: Any) -> String {
     return SL10n.tr("Select", "a11y_select_write", String(describing: p1))
@@ -1240,10 +1242,6 @@ internal nonisolated enum SL10n {
   internal static var screenSelectTimelineUndecryptable: String { return SL10n.tr("Select", "screen_select_timeline_undecryptable") }
   /// This kind of message isn't supported yet
   internal static var screenSelectTimelineUnsupported: String { return SL10n.tr("Select", "screen_select_timeline_unsupported") }
-  /// %1$@ of %2$@
-  internal static func screenSelectTimelineVoiceProgress(_ p1: Any, _ p2: Any) -> String {
-    return SL10n.tr("Select", "screen_select_timeline_voice_progress", String(describing: p1), String(describing: p2))
-  }
   /// Waiting for the key…
   internal static var screenSelectTimelineWaitingForKey: String { return SL10n.tr("Select", "screen_select_timeline_waiting_for_key") }
   /// Add a caption

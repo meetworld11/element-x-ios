@@ -36,7 +36,8 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
             }
         case .redacted(let item):
             return message(item, viewState) {
-                Text(SL10n.screenSelectTimelineDeleted).italic().foregroundStyle(item.isOutgoing ? .select.bubbleOwnSecondary : .select.textSecondary)
+                SelectTextWithTime(text: Text(SL10n.screenSelectTimelineDeleted).italic())
+                    .foregroundStyle(item.isOutgoing ? .select.bubbleOwnSecondary : .select.textSecondary)
             }
         case .image(let item):
             return media(SelectMedia(item), of: item, viewState)
@@ -45,9 +46,9 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
         case .gallery(let item):
             return message(item, viewState, style: galleryStyle(item)) { SelectGalleryContent(item: item) }
         case .file(let item):
-            return message(item, viewState) { SelectFileContent(file: SelectFile(item), isOutgoing: item.isOutgoing) }
+            return message(item, viewState, style: .file) { SelectFileContent(file: SelectFile(item), isOutgoing: item.isOutgoing) }
         case .audio(let item):
-            return message(item, viewState) { SelectFileContent(file: SelectFile(item), isOutgoing: item.isOutgoing) }
+            return message(item, viewState, style: .file) { SelectFileContent(file: SelectFile(item), isOutgoing: item.isOutgoing) }
         case .voice(let item):
             return message(item, viewState, style: .voice) { SelectVoiceContent(item: item) }
         case .unsupported(let item as EventBasedTimelineItemProtocol),
@@ -86,7 +87,7 @@ struct SelectTimelineItemViewHook: TimelineItemViewHookProtocol {
     }
     
     @MainActor private func galleryStyle(_ item: GalleryRoomTimelineItem) -> SelectTimelineMessageStyle {
-        guard SelectGalleryLayout.isGrid(item.content.items) else { return .bubble }
+        guard SelectGalleryLayout.isGrid(item.content.items) else { return .file }
         return SelectMessageText.caption(item.content.caption, formatted: item.content.formattedCaption) == nil ? .media : .captionedMedia
     }
     

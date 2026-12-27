@@ -53,6 +53,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectManagementUsersScreen_Previews": SelectManagementUsersScreen_Previews.self,
         "SelectMediaUploadPreview_Previews": SelectMediaUploadPreview_Previews.self,
         "SelectMessageBubble_Previews": SelectMessageBubble_Previews.self,
+        "SelectMessageMenuView_Previews": SelectMessageMenuView_Previews.self,
         "SelectMyGroupsScreen_Previews": SelectMyGroupsScreen_Previews.self,
         "SelectMyRequestsScreen_Previews": SelectMyRequestsScreen_Previews.self,
         "SelectNavigationBar_Previews": SelectNavigationBar_Previews.self,
@@ -65,6 +66,7 @@ enum SelectTestablePreviewsDictionary {
         "SelectPrivacyScreen_Previews": SelectPrivacyScreen_Previews.self,
         "SelectProfileView_Previews": SelectProfileView_Previews.self,
         "SelectReactionPill_Previews": SelectReactionPill_Previews.self,
+        "SelectReadersSheet_Previews": SelectReadersSheet_Previews.self,
         "SelectReauthCodeScreen_Previews": SelectReauthCodeScreen_Previews.self,
         "SelectRecoveryGateView_Previews": SelectRecoveryGateView_Previews.self,
         "SelectRecoveryKeyScreen_Previews": SelectRecoveryKeyScreen_Previews.self,
@@ -97,8 +99,8 @@ enum SelectTestablePreviewsDictionary {
         "SelectToast_Previews": SelectToast_Previews.self,
         "SelectToggleStyle_Previews": SelectToggleStyle_Previews.self,
         "SelectUserDetailsEditScreen_Previews": SelectUserDetailsEditScreen_Previews.self,
+        "SelectVoiceContent_Previews": SelectVoiceContent_Previews.self,
         "SelectWarningBanner_Previews": SelectWarningBanner_Previews.self,
-        "SelectWritePrivatelyButton_Previews": SelectWritePrivatelyButton_Previews.self,
     ]
 }
 

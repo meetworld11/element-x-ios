@@ -150,7 +150,7 @@ struct SelectTimelineContentTests {
     @Test("A voice message shows its length, then how much of it was played")
     func voiceTime() {
         #expect(SelectVoiceMessage.time(duration: 14, progress: 0) == "0:14")
-        #expect(SelectVoiceMessage.time(duration: 14, progress: 6 / 14) == SL10n.screenSelectTimelineVoiceProgress("0:06", "0:14"))
+        #expect(SelectVoiceMessage.time(duration: 14, progress: 6 / 14) == "0:06")
         #expect(SelectVoiceMessage.format(75) == "1:15")
         #expect(SelectVoiceMessage.format(3725) == "1:02:05")
     }

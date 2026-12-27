@@ -24,12 +24,14 @@
 | Section header | `2012:42` | `SelectSectionHeader` (`.caption`, `.captionEmphasis`, `.title`) | `SelectSectionHeader_Previews` |
 | Warning banner | `2012:44` | `SelectWarningBanner`: `.bar` под шапкой чата (1:689), `.card` в тексте экрана (1:110), `.callout(title:icon:)` (1:2802) | `SelectWarningBanner_Previews` |
 | Encryption notice | `2012:51` | `SelectEncryptionNotice` | `SelectEncryptionNotice_Previews` |
-| Message bubble | `2014:32` | `SelectMessageBubble` (текст или любое содержимое; `status`, `isMedia`), имя и метка над ним — `SelectMessageSender`; предел ширины — `SelectTimelineMessage` | `SelectMessageBubble_Previews` |
-| Reaction pill | `2014:39` | `SelectReactionPill` | `SelectReactionPill_Previews` |
+| Message bubble | `2014:32` | `SelectMessageBubble` (текст или любое содержимое; `status`, `isMedia`, `reactions`; время после последнего слова — `timePlacement: .inline` и `SelectTextWithTime`), цитата над содержимым — `SelectBubbleColumn`, имя и метка над ним — `SelectMessageSender`; предел ширины — `SelectTimelineMessage` | `SelectMessageBubble_Previews` |
+| Reaction pill | `2014:39` | `SelectReactionPill`: в пузыре, на фото или под эмодзи без пузыря (`placement`) | `SelectReactionPill_Previews` |
 | — (несколько реакций, 1:6792) | — | `SelectFlowLayout`: ряд с переносом на новую строку | `SelectFlowLayout_Previews` |
 | — (строка карточки с иконкой, 1:2461, 1:2495) | — | `SelectIconNote`: на крупном шрифте текст под иконкой | `SelectIconNote_Previews` |
 | — (найденное в имени чата, 1:4643) | — | `SelectHighlightedText`: плашка под совпадением | `SelectHighlightedText_Previews` |
-| Write privately | `2014:40` | `SelectWritePrivatelyButton` | `SelectWritePrivatelyButton_Previews` |
+| Write privately | `2014:40` | кнопки в ленте нет, пункт меню сообщения — `SelectMessageMenu` | — |
+| — (меню сообщения) | — | `SelectMessageMenuView`: реакции, сообщение на своём месте и действия поверх размытого чата | `SelectMessageMenuView_Previews` |
+| — (кто прочитал) | — | `SelectReadersSheet` | `SelectReadersSheet_Previews` |
 | Composer | `2014:68` | `SelectComposerToolbar` (экран чата) из `SelectComposerButton(kind:)`, `SelectComposerNotice` (с кнопкой — `actionTitle`), `.selectComposerBar()` | `SelectComposer_Previews` |
 | Chat row | `2015:44` | `SelectChatRow` (`groupType`, `isRead`, `showsDivider`) | `SelectChatRow_Previews` |
 | Group card | `1:932` (кадр «Каталог групп»), `2015:85` | `SelectGroupCard` | `SelectGroupCard_Previews` |
@@ -67,6 +69,17 @@
 - список упоминаний — сплошная карточка с линиями от текста, не стекло;
 - вопросы «да/нет» — системные алерты, формы в шторках — «Отмена» и действие в шапке;
 - системные строки ленты — без рода и про «группу» (`SelectSystemEventText`).
+
+## Чат, 27.12.2026
+
+Утверждён пользователем, важнее раздела выше и таблицы ниже:
+- реакции, цитата и время — в пузыре; своя реакция залита; на фото реакции лежат на снимке;
+- имя автора и цитата его сообщения — цвета его аватара (`SelectTint.of(имя).text`), метка роли — справа от имени;
+- сообщения одной серии — через 2 pt, серии — через 12; все углы пузыря — 20 pt;
+- «Написать лично» — только в меню сообщения; меню — `SelectMessageMenuView`, без анимации;
+- голосовое — в одну строку, скорость видна у начатого, точка — у непрослушанного на этом iPhone (`SelectPlayedVoices`);
+- запись голосового — нажатием, без удержания и замка;
+- «Прочитали: N» — под последним своим сообщением в группе, по нажатию — список.
 
 ## Отличия от Figma
 

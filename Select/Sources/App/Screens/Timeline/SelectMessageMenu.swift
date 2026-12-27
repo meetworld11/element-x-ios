@@ -21,8 +21,8 @@ enum SelectMessageMenu {
     
     /// How long a message can be edited after it's sent (DMs and groups, enforced by the server too).
     static let editWindow: TimeInterval = 15 * 60
-    /// The quick reactions on top of the menu: the first of the frame's (2004:342), as many as the menu's compact row shows.
-    static let quickReactions = ["👍️", "😍", "😂", "🔥"]
+    /// The quick reactions over the message (Figma 2004:342), as many as fit in a row of the narrowest iPhone with «Другая реакция».
+    static let quickReactions = ["👍️", "😍", "😂", "🔥", "🙏", "😢"]
     
     /// What a direct chat's menu may offer: answer, copy, forward, edit one's own, report someone else's.
     static func isAllowedInDM(_ action: TimelineItemMenuAction) -> Bool {

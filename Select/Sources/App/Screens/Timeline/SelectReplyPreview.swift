@@ -9,12 +9,15 @@ import Foundation
 /// What a quote shows of the message it replies to: the sender and a line of text, or the kind of an attachment sent without a caption.
 struct SelectReplyPreview: Equatable {
     let sender: String
+    /// The name over the sender's own messages, which gives the colour.
+    let senderName: String
     let text: String
     
     /// `nil` until the message is loaded.
     init?(_ details: TimelineItemReplyDetails, in viewState: TimelineViewState) {
         guard case .loaded(let sender, _, let content) = details else { return nil }
         self.sender = sender.disambiguatedDisplayName ?? sender.id
+        senderName = sender.displayName ?? sender.id
         text = switch content {
         case .message(let message): Self.text(of: message, in: viewState)
         case .poll(let question): question

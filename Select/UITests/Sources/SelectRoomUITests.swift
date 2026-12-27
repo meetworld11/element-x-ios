@@ -71,16 +71,19 @@ final class SelectRoomUITests: XCTestCase {
     func testWritePrivately() async throws {
         let app = SelectApplication.launch(.writePrivately)
         
-        // Under everyone's messages: first Мария, who has no role, then Ольга, the admin.
-        let buttons = app.buttons.matching(identifier: "Написать лично")
-        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 30))
-        XCTAssertEqual(buttons.count, 2)
-        let button = try XCTUnwrap(buttons.allElementsBoundByIndex.max { $0.frame.minY < $1.frame.minY })
-        XCTAssertTrue(app.staticTexts["Админ"].exists)
+        // The last message is of Ольга, the admin.
+        XCTAssertTrue(app.staticTexts["Админ"].waitForExistence(timeout: 30))
+        let messages = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Ольга'")).allElementsBoundByIndex
+        let message = try XCTUnwrap(messages.filter { $0.label.contains(",") }.max { $0.frame.minY < $1.frame.minY })
         try await app.assertScreenshot(step: 1)
         
+        message.press(forDuration: 1.2)
+        let button = app.buttons["Написать лично"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
         button.tap()
         XCTAssertTrue(app.message("Да, буду в 19:30").waitForExistence(timeout: 10), "The direct chat with Ольга is open")
+        app.message("Да, буду в 19:30").press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Ответить"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Написать лично"].exists, "The direct chat has no «Написать лично»")
     }
     

@@ -187,7 +187,6 @@
 "screen_select_timeline_call_ended" = "Звонок завершён";
 "screen_select_timeline_show_events" = "Показать события: %1$d";
 "screen_select_timeline_hide_events" = "Скрыть события";
-"screen_select_timeline_voice_progress" = "%1$@ из %2$@";
 "screen_select_reply_photo" = "Фото";
 "screen_select_reply_video" = "Видео";
 "screen_select_reply_album" = "Альбом";
@@ -198,6 +197,7 @@
 "a11y_select_scroll_to_bottom" = "К последним сообщениям";
 "a11y_select_new_messages" = "Новых сообщений: %1$d";
 "a11y_select_message_menu" = "Действия с сообщением";
+"a11y_select_voice_unplayed" = "Не прослушано";
 "a11y_select_sending" = "Отправляется";
 "a11y_select_clear_search" = "Очистить поиск";
 "screen_select_composer_placeholder" = "Сообщение";

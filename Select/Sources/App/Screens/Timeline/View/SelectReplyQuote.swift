@@ -43,7 +43,12 @@ struct SelectReplyQuote: View {
     }
     
     private var accent: Color {
-        isOutgoing ? .select.bubbleOwnText : .select.accent
+        if isOutgoing {
+            .select.bubbleOwnText
+        } else {
+            // The colour of the one who's answered, as over their messages.
+            preview.map { SelectTint.of($0.senderName).text } ?? .select.accent
+        }
     }
     
     private var accessibilityLabel: String {

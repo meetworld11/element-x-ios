@@ -187,7 +187,6 @@
 "screen_select_timeline_call_ended" = "The call ended";
 "screen_select_timeline_show_events" = "Show events: %1$d";
 "screen_select_timeline_hide_events" = "Hide events";
-"screen_select_timeline_voice_progress" = "%1$@ of %2$@";
 "screen_select_reply_photo" = "Photo";
 "screen_select_reply_video" = "Video";
 "screen_select_reply_album" = "Album";
@@ -198,6 +197,7 @@
 "a11y_select_scroll_to_bottom" = "Jump to the newest messages";
 "a11y_select_new_messages" = "New messages: %1$d";
 "a11y_select_message_menu" = "Message actions";
+"a11y_select_voice_unplayed" = "Not played";
 "a11y_select_sending" = "Sending";
 "a11y_select_clear_search" = "Clear search";
 "screen_select_composer_placeholder" = "Message";

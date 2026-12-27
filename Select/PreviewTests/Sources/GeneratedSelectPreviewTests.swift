@@ -317,6 +317,13 @@ extension SelectPreviewTests {
     }
 
     @Test
+    func selectMessageMenuView() async throws {
+        for index in SelectMessageMenuView_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectMessageMenuView_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
     func selectMyGroupsScreen() async throws {
         for index in SelectMyGroupsScreen_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectMyGroupsScreen_Previews._allPreviews }, step: index)
@@ -397,6 +404,13 @@ extension SelectPreviewTests {
     func selectReactionPill() async throws {
         for index in SelectReactionPill_Previews._allPreviews.indices {
             try await assertSnapshots(matching: { SelectReactionPill_Previews._allPreviews }, step: index)
+        }
+    }
+
+    @Test
+    func selectReadersSheet() async throws {
+        for index in SelectReadersSheet_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectReadersSheet_Previews._allPreviews }, step: index)
         }
     }
 
@@ -625,16 +639,16 @@ extension SelectPreviewTests {
     }
 
     @Test
-    func selectWarningBanner() async throws {
-        for index in SelectWarningBanner_Previews._allPreviews.indices {
-            try await assertSnapshots(matching: { SelectWarningBanner_Previews._allPreviews }, step: index)
+    func selectVoiceContent() async throws {
+        for index in SelectVoiceContent_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectVoiceContent_Previews._allPreviews }, step: index)
         }
     }
 
     @Test
-    func selectWritePrivatelyButton() async throws {
-        for index in SelectWritePrivatelyButton_Previews._allPreviews.indices {
-            try await assertSnapshots(matching: { SelectWritePrivatelyButton_Previews._allPreviews }, step: index)
+    func selectWarningBanner() async throws {
+        for index in SelectWarningBanner_Previews._allPreviews.indices {
+            try await assertSnapshots(matching: { SelectWarningBanner_Previews._allPreviews }, step: index)
         }
     }
 }

@@ -12,10 +12,11 @@ import SwiftUI
 struct SelectVoiceContent: View {
     @EnvironmentObject private var context: TimelineViewModel.Context
     let item: VoiceMessageRoomTimelineItem
+    var playedVoices = SelectPlayedVoices.shared
     
     var body: some View {
         SelectScannedMedia(source: item.content.source) {
-            SelectVoicePlayer(item: item, playerState: playerState)
+            SelectVoicePlayer(item: item, playerState: playerState, playedVoices: playedVoices)
         }
     }
     
@@ -31,40 +32,54 @@ private struct SelectVoicePlayer: View {
     @EnvironmentObject private var context: TimelineViewModel.Context
     @GestureState private var isDragging = false
     @State private var resumesAfterDragging = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let item: VoiceMessageRoomTimelineItem
     @ObservedObject var playerState: AudioPlayerState
+    let playedVoices: SelectPlayedVoices
     
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.s8) {
-            playButton
-            
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s6)) : AnyLayout(HStackLayout(spacing: Spacing.s8))
+        layout {
+            HStack(spacing: Spacing.s8) {
+                playButton
                 SelectWaveform(samples: playerState.waveform.data, progress: playerState.progress, isOutgoing: item.isOutgoing)
                     .waveformInteraction(isDragging: $isDragging,
                                          progress: playerState.progress,
                                          showCursor: playerState.showProgressIndicator,
                                          onSeek: seek)
-                    .frame(height: 32)
-                    .frame(maxWidth: waveformWidth)
+                    .frame(height: 28)
+                    .frame(minWidth: 48, maxWidth: SelectVoiceMessage.waveformWidth(duration: playerState.duration))
                     // The cursor would grow out of the waveform.
                     .dynamicTypeSize(...DynamicTypeSize.large)
-                    // The length under it and the time share a line.
-                    .frame(minWidth: 150, maxWidth: item.isOutgoing ? max(waveformWidth, 150) : .infinity, alignment: .leading)
                     .accessibilityHidden(true)
-                
-                HStack(spacing: Spacing.s8) {
-                    Text(SelectVoiceMessage.time(duration: playerState.duration, progress: playerState.progress))
-                        .accessibilityLabel(L10n.a11yVoiceMessage(SelectVoiceMessage.format(playerState.duration)))
-                        .accessibilityValue(playerState.progress > 0 ? SelectVoiceMessage.format(playerState.duration * playerState.progress) : "")
-                        // In place of the waveform.
-                        .accessibilityAdjustableAction(adjustPosition)
-                    speedButton
-                }
-                .font(.select.time)
-                .monospacedDigit()
-                .foregroundStyle(secondaryColor)
             }
-            .padding(.top, Spacing.s6)
+            
+            HStack(spacing: Spacing.s6) {
+                Text(SelectVoiceMessage.time(duration: playerState.duration, progress: playerState.progress))
+                    .accessibilityLabel(L10n.a11yVoiceMessage(SelectVoiceMessage.format(playerState.duration)))
+                    .accessibilityValue(accessibilityValue)
+                    // In place of the waveform.
+                    .accessibilityAdjustableAction(adjustPosition)
+                if isStarted {
+                    speedButton
+                } else if isUnplayed {
+                    Circle()
+                        .fill(.select.accent)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                }
+            }
+            .font(.select.caption)
+            .monospacedDigit()
+            .foregroundStyle(secondaryColor)
+            .fixedSize()
+        }
+        // The button is closer to the edge than a text.
+        .padding(.leading, -Spacing.s6)
+        .onChange(of: isPlaying, initial: true) { _, isPlaying in
+            if isPlaying, let eventID = item.id.eventID {
+                playedVoices.insert(eventID)
+            }
         }
         .onChange(of: isDragging) { _, isDragging in
             if isDragging {
@@ -72,6 +87,24 @@ private struct SelectVoicePlayer: View {
             } else {
                 resumeAfterDragging()
             }
+        }
+    }
+    
+    /// Only then is the speed worth its place.
+    private var isStarted: Bool {
+        isPlaying || playerState.progress > 0
+    }
+    
+    /// Someone else's message the user hasn't listened to on this iPhone.
+    private var isUnplayed: Bool {
+        !item.isOutgoing && playedVoices.isUnplayed(item.id.eventID, sentAt: item.timestamp)
+    }
+    
+    private var accessibilityValue: String {
+        if playerState.progress > 0 {
+            SelectVoiceMessage.format(playerState.duration * playerState.progress)
+        } else {
+            isUnplayed ? SL10n.a11ySelectVoiceUnplayed : ""
         }
     }
     
@@ -98,10 +131,6 @@ private struct SelectVoicePlayer: View {
         .accessibilityValue(playerState.playbackSpeed.label)
     }
     
-    private var waveformWidth: CGFloat {
-        SelectVoiceMessage.waveformWidth(duration: playerState.duration)
-    }
-    
     private var playButton: some View {
         Button(action: playPause) {
             Group {
@@ -115,8 +144,9 @@ private struct SelectVoicePlayer: View {
                 }
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .frame(width: 44, height: 44)
+            .frame(width: 40, height: 40)
             .background(item.isOutgoing ? .select.bubbleOwnText : .select.accent, in: Circle())
+            .contentShape(Rectangle().inset(by: -Spacing.s4))
         }
         .buttonStyle(.plain)
         .disabled(isLoading)
@@ -184,5 +214,47 @@ private struct SelectWaveform: View {
     
     private var color: Color {
         isOutgoing ? .select.bubbleOwnText : .select.accent
+    }
+}
+
+// MARK: - Previews
+
+struct SelectVoiceContent_Previews: PreviewProvider, TestablePreview {
+    static let viewModel = TimelineViewModel.mock
+    static let playedVoices = SelectPlayedVoices(userDefaults: UserDefaults(suiteName: "SelectVoiceContent_Previews") ?? .standard, start: .distantPast)
+    
+    static var previews: some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            bubble(isOutgoing: false, duration: 14)
+            bubble(isOutgoing: false, duration: 120)
+            bubble(isOutgoing: true, duration: 9)
+        }
+        .frame(maxWidth: 289)
+        .padding(Spacing.s16)
+        .background(.select.bgTimeline)
+        .environmentObject(viewModel.context)
+        .previewLayout(.sizeThatFits)
+        .previewDisplayName("Not played")
+    }
+    
+    private static func bubble(isOutgoing: Bool, duration: TimeInterval) -> some View {
+        SelectMessageBubble(direction: isOutgoing ? .outgoing : .incoming, time: "12:24", timePlacement: .beside) {
+            SelectVoiceContent(item: item(isOutgoing: isOutgoing, duration: duration), playedVoices: playedVoices)
+        }
+    }
+    
+    private static func item(isOutgoing: Bool, duration: TimeInterval) -> VoiceMessageRoomTimelineItem {
+        .init(id: .event(uniqueID: .init("\(duration)"), eventOrTransactionID: .eventID("$voice\(duration)")),
+              timestamp: .mock,
+              isOutgoing: isOutgoing,
+              isEditable: false,
+              canBeRepliedTo: true,
+              sender: .init(id: "@anna:select.test", displayName: "Анна Смирнова"),
+              content: .init(filename: "voice.ogg",
+                             duration: duration,
+                             waveform: .mockWaveform,
+                             source: nil,
+                             fileSize: nil,
+                             contentType: .audio))
     }
 }

@@ -69,7 +69,7 @@ struct SelectMessageMenuTests {
     func quickReactions() {
         let upstream = provider(for: textItem(isOutgoing: false), isDM: false).makeActions()
         
-        #expect(SelectMessageMenu.quickReactions.count == 4)
+        #expect(SelectMessageMenu.quickReactions.count == 6)
         #expect(SelectMessageMenu.quickReactions.first == upstream?.reactions.first?.key)
     }
     

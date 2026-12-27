@@ -129,7 +129,7 @@ struct SelectTimelineItems_Previews: PreviewProvider, TestablePreview {
         
         SelectMessageReaders(readers: ["@olga:select.test", "@igor:select.test", "@irina:select.test", "@anna:select.test", "@oleg:select.test"].map { .init(userID: $0, formattedTimestamp: nil) },
                              members: ["@olga:select.test": .init(displayName: "Ольга Соколова", avatarURL: .mockMXCUserAvatar, status: .init())],
-                             mediaProvider: viewModel.context.mediaProvider) { }
+                             mediaProvider: viewModel.context.mediaProvider)
             .padding(Spacing.s16)
             .background(Color.select.bgTimeline)
             .previewLayout(.sizeThatFits)

@@ -69,7 +69,7 @@ final class SelectE2ETests: XCTestCase {
         _ = try await stand.jwt(phone: phone)
     }
     
-    /// «Написать лично» under the Manager's message opens the direct chat; a message sent there can't be deleted.
+    /// «Написать лично» in the menu of the Manager's message opens the direct chat; a message sent there can't be deleted.
     func testDirectMessage() async throws {
         let manager = stand.seed.users.manager
         // The bot that writes for the Manager has no identity; signing in once gives the account one.
@@ -87,6 +87,7 @@ final class SelectE2ETests: XCTestCase {
         try await app.signIn(phone: stand.seed.users.user.phone, to: stand)
         app.openChat(SelectStandSeed.openGroupName)
         XCTAssertTrue(app.message(SelectStandSeed.managerMessage).waitForExistence(timeout: 60), "The Manager's message is decrypted")
+        app.message(SelectStandSeed.managerMessage).press(forDuration: 1.2)
         app.buttons["Написать лично"].firstMatch.tapWhenSettled()
         XCTAssertTrue(app.message(SelectStandSeed.managerMessage).waitForNonExistence(timeout: 30), "The direct chat is open")
         

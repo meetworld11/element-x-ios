@@ -16,8 +16,12 @@ struct SelectMessageBody: View {
         let paragraphs = paragraphs
         let links = SelectMessageText.links(in: paragraphs)
         VStack(alignment: .leading, spacing: Spacing.s8) {
-            ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
-                Text(paragraph)
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { index, paragraph in
+                if index == paragraphs.count - 1 {
+                    SelectTextWithTime(text: Text(paragraph))
+                } else {
+                    Text(paragraph)
+                }
             }
         }
         // One element for VoiceOver, with the links as its actions.
