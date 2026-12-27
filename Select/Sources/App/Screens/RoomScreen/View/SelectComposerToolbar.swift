@@ -24,6 +24,8 @@ struct SelectComposerToolbar: View {
     @State private var isAboveHomeIndicator = true
     /// The voice message is sent as soon as the recording stops.
     @State private var isSendingRecording = false
+    /// `headerContent` as drawn: its change is animated for the whole screen, so the bar grows up from the field, which stays in its place.
+    @State private var shownHeader: SelectComposerHeaderContent?
     
     private let impactFeedbackGenerator = UIImpactFeedbackGenerator()
     
@@ -52,6 +54,9 @@ struct SelectComposerToolbar: View {
                 context.send(viewAction: .sendMessage)
             }
         }
+        .onChange(of: headerContent, initial: true) { oldValue, newValue in
+            withAnimation(oldValue == newValue ? nil : SelectMotion.composer) { shownHeader = newValue }
+        }
         .onChange(of: composerFocused) { _, isFocused in
             if isFocused {
                 isAttaching = false
@@ -62,8 +67,9 @@ struct SelectComposerToolbar: View {
     private var field: some View {
         let isVoiceMessage = context.viewState.isVoiceMessageModeActivated
         return VStack(spacing: 0) {
-            if let headerContent {
-                SelectComposerHeader(content: headerContent, onCancel: cancelReplyOrEdit)
+            if let shownHeader {
+                SelectComposerHeader(content: shownHeader, onCancel: cancelReplyOrEdit)
+                    .transition(.opacity)
             }
             HStack(alignment: .bottom, spacing: Spacing.s4) {
                 ZStack {
@@ -77,9 +83,11 @@ struct SelectComposerToolbar: View {
                     }
                 }
                 trailingButton
+                    .transition(.scale(scale: 0.5).combined(with: .opacity))
                     .padding(Spacing.s4)
             }
         }
+        .animation(SelectMotion.composer, value: context.viewState.showSendButton)
         .selectGlass(in: RoundedRectangle(cornerRadius: Radius.input, style: .continuous))
     }
     

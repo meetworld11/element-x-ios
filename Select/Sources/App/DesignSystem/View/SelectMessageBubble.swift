@@ -69,7 +69,14 @@ struct SelectMessageBubble<Content: View>: View {
         .padding(.horizontal, isMedia ? 0 : Spacing.s14)
         .padding(.top, isMedia ? 0 : Spacing.s8)
         .padding(.bottom, placement == .onMedia ? 0 : Spacing.s8)
-        .clipShape(isMedia ? AnyShape(shape) : AnyShape(Rectangle()))
+        .mask {
+            // A text isn't cut while the bubble changes its size.
+            if isMedia {
+                shape
+            } else {
+                Rectangle().scale(3)
+            }
+        }
         .background {
             if direction == .incoming {
                 shape.fill(.select.bubbleIncoming)
@@ -79,6 +86,7 @@ struct SelectMessageBubble<Content: View>: View {
             }
         }
         .opacity(status == .sending ? 0.7 : 1)
+        .animation(SelectMotion.resize, value: reactions)
     }
     
     /// The reactions have a line of their own, which the time shares.
@@ -98,6 +106,7 @@ struct SelectMessageBubble<Content: View>: View {
                 SelectReactionPill(emoji: reaction.key, count: reaction.count, isSelected: reaction.isSelected, placement: pillPlacement) {
                     onReaction(reaction.key)
                 }
+                .transition(.scale(scale: 0.3).combined(with: .opacity).animation(SelectMotion.reaction))
             }
             Group {
                 if pillPlacement == .photo {
@@ -193,7 +202,7 @@ enum SelectMessageStatus {
     }
 }
 
-struct SelectBubbleReaction: Identifiable {
+struct SelectBubbleReaction: Identifiable, Equatable {
     let key: String
     let count: Int
     /// The current user reacted with it.
@@ -215,6 +224,12 @@ struct SelectTextWithTime: View {
     let text: Text
     
     var body: some View {
+        content
+            // The time leaves the line when a reaction comes: the text would be seen twice in between.
+            .contentTransition(.identity)
+    }
+    
+    private var content: Text {
         if let timeSpace {
             Text("\(text) \(Text(verbatim: timeSpace).font(.select.time).foregroundStyle(.clear))")
         } else {

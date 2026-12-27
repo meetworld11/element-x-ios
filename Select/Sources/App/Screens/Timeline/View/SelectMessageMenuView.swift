@@ -18,40 +18,77 @@ struct SelectMessageMenuView<Message: View>: View {
     let onReaction: (String) -> Void
     let onOtherReaction: () -> Void
     let onItem: (SelectMessageMenu.Item) -> Void
+    /// The menu is on the screen, the message in it over the one in the chat.
+    var onOpen: () -> Void = { }
+    /// The message is back in its place.
     let onClose: () -> Void
     @ViewBuilder let message: Message
+    @State private var phase = Phase.opening
+    
+    private enum Phase {
+        case opening
+        case open
+        case closing
+    }
+    
+    private var isOpen: Bool {
+        phase == .open
+    }
     
     var body: some View {
         ZStack {
             backdrop
+                .opacity(isOpen ? 1 : 0)
             GeometryReader { geometry in
                 SelectMessageMenuLayout(frame: frame?.offsetBy(dx: -geometry.frame(in: .global).minX, dy: -geometry.frame(in: .global).minY),
                                         isOutgoing: isOutgoing,
+                                        isOpen: isOpen,
                                         spacing: Spacing.s8,
                                         margin: Spacing.s12) {
                     if reactions.isEmpty {
                         Color.clear.frame(width: 0, height: 0)
                     } else {
                         reactionBar
+                            .scaleEffect(isOpen ? 1 : 0.4, anchor: isOutgoing ? .bottomTrailing : .bottomLeading)
+                            .opacity(isOpen ? 1 : 0)
                     }
                     message
                         // Cut at the bottom, not squeezed.
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
-                        .clipped()
+                        // Only when it's too long: on the way back it may be growing with a reaction.
+                        .mask { Rectangle().scale(isOpen ? 1 : 3) }
                         .allowsHitTesting(false)
+                        // As the finger left it in the chat.
+                        .scaleEffect(phase == .opening && frame != nil ? SelectMessageMenu.pressedScale : 1)
                     if items.isEmpty {
                         Color.clear.frame(width: 0, height: 0)
                     } else {
                         actions
+                            .scaleEffect(isOpen ? 1 : 0.4, anchor: isOutgoing ? .topTrailing : .topLeading)
+                            .opacity(isOpen ? 1 : 0)
                     }
                 }
             }
             .padding(.vertical, Spacing.s8)
         }
+        .allowsHitTesting(isOpen)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape, onClose)
+        .accessibilityAction(.escape, close)
+        .onAppear {
+            onOpen()
+            withAnimation(SelectMotion.open) { phase = .open }
+        }
+    }
+    
+    private func close() {
+        guard isOpen else { return }
+        withAnimation(SelectMotion.close, completionCriteria: .logicallyComplete) {
+            phase = .closing
+        } completion: {
+            onClose()
+        }
     }
     
     private var backdrop: some View {
@@ -66,15 +103,18 @@ struct SelectMessageMenuView<Message: View>: View {
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
-        .onTapGesture(perform: onClose)
+        .onTapGesture(perform: close)
         .accessibilityHidden(true)
     }
     
     private var reactionBar: some View {
         HStack(spacing: Spacing.s2) {
-            ForEach(reactions, id: \.self) { reaction in
+            ForEach(Array(reactions.enumerated()), id: \.element) { index, reaction in
                 let isSelected = selectedReactions.contains(reaction)
-                Button { onReaction(reaction) } label: {
+                Button {
+                    onReaction(reaction)
+                    close()
+                } label: {
                     Text(reaction)
                         .font(.select.titleLarge)
                         .minimumScaleFactor(0.5)
@@ -82,9 +122,15 @@ struct SelectMessageMenuView<Message: View>: View {
                         .background(isSelected ? Color.select.accentSubtle : .clear, in: Circle())
                         .contentShape(Circle())
                 }
+                // One after another.
+                .scaleEffect(isOpen ? 1 : 0.2)
+                .animation(isOpen ? SelectMotion.reaction.delay(Double(index) * 0.025) : SelectMotion.close, value: isOpen)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
-            Button(action: onOtherReaction) {
+            Button {
+                onOtherReaction()
+                close()
+            } label: {
                 SelectIconView(.plus, size: 20)
                     .foregroundStyle(.select.textPrimary)
                     .frame(width: 44, height: 44)
@@ -109,7 +155,10 @@ struct SelectMessageMenuView<Message: View>: View {
                             .padding(.horizontal, Spacing.s16)
                             .padding(.vertical, Spacing.s4)
                     }
-                    Button { onItem(item) } label: {
+                    Button {
+                        onItem(item)
+                        close()
+                    } label: {
                         label(of: item)
                             .labelStyle(SelectMessageMenuLabelStyle())
                             .foregroundStyle(isDestructive(item) ? .select.danger : .select.textPrimary)
@@ -184,6 +233,8 @@ private struct SelectMessageMenuLabelStyle: LabelStyle {
 private nonisolated struct SelectMessageMenuLayout: Layout {
     let frame: CGRect?
     let isOutgoing: Bool
+    /// While it isn't, the message is exactly where it is in the chat.
+    let isOpen: Bool
     /// Between the parts.
     let spacing: CGFloat
     /// To the edges of the screen.
@@ -209,7 +260,13 @@ private nonisolated struct SelectMessageMenuLayout: Layout {
         
         let height = barHeight + message.height + underMessage
         let preferred = frame.map { bounds.minY + $0.minY } ?? bounds.midY - message.height / 2
-        let y = min(max(preferred, bounds.minY + barHeight), bounds.maxY - height + barHeight)
+        let open = min(max(preferred, bounds.minY + barHeight), bounds.maxY - height + barHeight)
+        // By the bottom: a new reaction makes the message taller, and the chat grows up from the composer.
+        let y = if !isOpen, let frame {
+            bounds.minY + frame.maxY - message.height
+        } else {
+            open
+        }
         
         func x(_ width: CGFloat) -> CGFloat {
             let x = if let frame {
@@ -222,31 +279,6 @@ private nonisolated struct SelectMessageMenuLayout: Layout {
         subviews[0].place(at: CGPoint(x: x(bar.width), y: y - barHeight), proposal: .init(bar))
         subviews[1].place(at: CGPoint(x: x(message.width), y: y), proposal: .init(message))
         subviews[2].place(at: CGPoint(x: x(actions.width), y: y + message.height + spacing), proposal: .init(actions))
-    }
-}
-
-/// A long press that tells where the view is in the window.
-struct SelectLongPressGesture: UIGestureRecognizerRepresentable {
-    let isEnabled: Bool
-    /// The origin of the view.
-    let action: (CGPoint) -> Void
-    
-    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
-        let recognizer = UILongPressGestureRecognizer()
-        // Shorter than the one of the links.
-        recognizer.minimumPressDuration = 0.35
-        return recognizer
-    }
-    
-    func updateUIGestureRecognizer(_ recognizer: UILongPressGestureRecognizer, context: Context) {
-        recognizer.isEnabled = isEnabled
-    }
-    
-    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
-        guard recognizer.state == .began else { return }
-        let location = recognizer.location(in: nil)
-        let local = context.converter.localLocation
-        action(CGPoint(x: location.x - local.x, y: location.y - local.y))
     }
 }
 

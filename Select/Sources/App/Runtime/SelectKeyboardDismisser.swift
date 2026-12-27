@@ -9,14 +9,23 @@ import SwiftUI
 
 /// Closes the keyboard on a tap outside of the text fields, on every screen of the app.
 final class SelectKeyboardDismisser: NSObject {
-    private var cancellable: AnyCancellable?
+    /// Where the open keyboard is on the screen.
+    private static var keyboardFrame: CGRect?
+    private var cancellables = Set<AnyCancellable>()
     
     /// Adds the tap recogniser to each window that becomes key; the app's covers and sheets share its window.
     func start() {
-        guard cancellable == nil else { return }
-        cancellable = NotificationCenter.default.publisher(for: UIWindow.didBecomeKeyNotification)
+        guard cancellables.isEmpty else { return }
+        NotificationCenter.default.publisher(for: UIWindow.didBecomeKeyNotification)
             .compactMap { $0.object as? UIWindow }
             .sink { [weak self] in self?.install(on: $0) }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)
+            .sink { Self.keyboardFrame = $0.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)
+            .sink { _ in Self.keyboardFrame = nil }
+            .store(in: &cancellables)
     }
     
     func install(on window: UIWindow) {
@@ -26,6 +35,21 @@ final class SelectKeyboardDismisser: NSObject {
         recognizer.cancelsTouchesInView = false
         recognizer.delegate = self
         window.addGestureRecognizer(recognizer)
+    }
+    
+    /// How much of the bottom of the window the keyboard covers.
+    static func keyboardHeight(in window: UIWindow) -> CGFloat {
+        guard let keyboardFrame else { return 0 }
+        let frame = window.convert(keyboardFrame, from: window.screen.coordinateSpace)
+        return max(window.bounds.maxY - frame.minY, 0)
+    }
+    
+    /// The touch turned into something else, like a long press on a message: lifting the finger isn't a tap any more.
+    static func cancelTap(in window: UIWindow) {
+        for recognizer in window.gestureRecognizers ?? [] where recognizer.delegate is SelectKeyboardDismisser {
+            recognizer.isEnabled = false
+            recognizer.isEnabled = true
+        }
     }
     
     /// Whether a tap on `view` at `point` of the window is outside of everything that needs the keyboard.

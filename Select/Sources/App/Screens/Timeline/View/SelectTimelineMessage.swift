@@ -16,7 +16,10 @@ struct SelectTimelineMessage<Content: View>: View {
     @EnvironmentObject private var context: TimelineViewModel.Context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var menu: SelectOpenMessageMenu?
-    /// Runs once the menu is gone: a sheet presented while it's still closing would be dropped by UIKit.
+    /// The message is in the menu, not in the chat.
+    @State private var isLifted = false
+    @State private var isPressed = false
+    /// Runs once the menu is gone and the message is back in the chat.
     @State private var menuAction: (() -> Void)?
     @State private var bubbleSize = CGSize.zero
     @State private var isOpeningDirectChat = false
@@ -58,6 +61,9 @@ struct SelectTimelineMessage<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: item.isOutgoing ? .trailing : .leading)
         }
         .padding(.horizontal, Spacing.s16)
+        .modifier(SelectSwipeToReply(isEnabled: canReply) {
+            context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: .reply(isThread: false)))
+        })
         // The messages of a run are together.
         .padding(.top, groupStyle.shouldShowSenderDetails ? Spacing.s12 : Spacing.s2)
         .background {
@@ -79,30 +85,46 @@ struct SelectTimelineMessage<Content: View>: View {
         let hasActions = canReact || !items.isEmpty
         return messageBody(hasActions: hasActions)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
-            .gesture(SelectLongPressGesture(isEnabled: hasActions) { origin in
+            // The button under the finger must not work when the finger goes up.
+            .disabled(menu != nil)
+            // Under the menu it changes at once, to be ready when the message comes back.
+            .transaction { transaction in
+                if isLifted {
+                    transaction.animation = nil
+                }
+            }
+            .opacity(isLifted ? 0 : 1)
+            .scaleEffect(isPressed ? SelectMessageMenu.pressedScale : 1)
+            .gesture(SelectLongPressGesture(isEnabled: hasActions) { isPressing in
+                withAnimation(isPressing ? SelectMotion.press : SelectMotion.close) { isPressed = isPressing }
+            } action: { origin in
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                showMenu(at: CGRect(origin: origin, size: bubbleSize))
+                menu = .init(frame: CGRect(origin: origin, size: bubbleSize))
             })
-            .fullScreenCover(item: $menu, onDismiss: runMenuAction) { menu in
+            .selectOverlayWindow(item: menu) { menu in
                 SelectMessageMenuView(frame: menu.frame,
                                       isOutgoing: item.isOutgoing,
                                       reactions: canReact ? SelectMessageMenu.quickReactions : [],
                                       selectedReactions: Set(reactions.filter(\.isSelected).map(\.key)),
                                       items: items) { reaction in
-                    closeMenu { toggleReaction(reaction) }
+                    toggleReaction(reaction)
                 } onOtherReaction: {
-                    closeMenu { context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: .react)) }
+                    menuAction = { context.send(viewAction: .handleTimelineItemMenuAction(itemID: item.id, action: .react)) }
                 } onItem: { menuItem in
-                    closeMenu { perform(menuItem) }
+                    menuAction = { perform(menuItem) }
+                } onOpen: {
+                    isLifted = true
                 } onClose: {
-                    closeMenu()
+                    isLifted = false
+                    self.menu = nil
+                    menuAction?()
+                    menuAction = nil
                 } message: {
                     messageBody(hasActions: false)
-                        .frame(width: menu.width)
+                        .frame(maxWidth: maxBubbleWidth, alignment: item.isOutgoing ? .trailing : .leading)
                 }
                 .environmentObject(context)
                 .environment(\.timelineContext, context)
-                .presentationBackground(.clear)
             }
             // The limit, not the width: a short message has a narrow bubble.
             .frame(maxWidth: maxBubbleWidth, alignment: item.isOutgoing ? .trailing : .leading)
@@ -117,7 +139,7 @@ struct SelectTimelineMessage<Content: View>: View {
                     Text(accessibilityAuthor)
                     label
                 }
-                .modifier(SelectMessageMenuAction(isEnabled: hasActions) { showMenu(at: nil) })
+                .modifier(SelectMessageMenuAction(isEnabled: hasActions) { menu = .init(frame: nil) })
         } else {
             bubble(hasActions: hasActions)
         }
@@ -125,7 +147,7 @@ struct SelectTimelineMessage<Content: View>: View {
     
     @ViewBuilder
     private func bubble(hasActions: Bool) -> some View {
-        let action = SelectMessageMenuAction(isEnabled: hasActions) { showMenu(at: nil) }
+        let action = SelectMessageMenuAction(isEnabled: hasActions) { menu = .init(frame: nil) }
         if isReadAsOne {
             bubble {
                 content
@@ -173,27 +195,6 @@ struct SelectTimelineMessage<Content: View>: View {
     }
     
     // MARK: Menu
-    
-    /// Without the cover's own animation: the menu is over the message at once.
-    private func showMenu(at frame: CGRect?) {
-        setMenu(.init(frame: frame, width: bubbleSize.width))
-    }
-    
-    private func closeMenu(then action: (() -> Void)? = nil) {
-        menuAction = action
-        setMenu(nil)
-    }
-    
-    private func setMenu(_ menu: SelectOpenMessageMenu?) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { self.menu = menu }
-    }
-    
-    private func runMenuAction() {
-        menuAction?()
-        menuAction = nil
-    }
     
     private func perform(_ menuItem: SelectMessageMenu.Item) {
         switch menuItem {
@@ -246,6 +247,10 @@ struct SelectTimelineMessage<Content: View>: View {
                                               areThreadsEnabled: viewState.areThreadsEnabled,
                                               timelineKind: viewState.timelineKind,
                                               emojiProvider: viewState.emojiProvider).makeActions()
+    }
+    
+    private var canReply: Bool {
+        item.canBeRepliedTo && context.viewState.canCurrentUserSendMessage && context.viewState.timelineKind != .pinned
     }
     
     private var isDM: Bool {
@@ -376,17 +381,15 @@ struct SelectTimelineMessage<Content: View>: View {
                 SelectReactionPill(emoji: reaction.key, count: reaction.count, isSelected: reaction.isSelected, placement: .timeline) {
                     toggleReaction(reaction.key)
                 }
+                .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
         }
     }
 }
 
-/// The cover gets the place with it: separate state would still be the old one when the menu opens.
-private struct SelectOpenMessageMenu: Identifiable {
-    let id = UUID()
+private struct SelectOpenMessageMenu {
     /// Where the bubble is on the screen, unknown to VoiceOver's action.
     let frame: CGRect?
-    let width: CGFloat
 }
 
 enum SelectTimelineMessageStyle {

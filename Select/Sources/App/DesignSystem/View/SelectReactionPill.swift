@@ -32,13 +32,14 @@ struct SelectReactionPill: View {
                 Text("\(count)")
                     .font(.select.captionEmphasis)
                     .foregroundStyle(foreground)
+                    .contentTransition(.numericText(value: Double(count)))
             }
             .padding(.horizontal, Spacing.s10)
             .frame(minHeight: 28)
             .background(background, in: Capsule(style: .circular))
             .contentShape(Rectangle().inset(by: -Spacing.s6))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SelectPressedPillStyle())
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
     
@@ -60,6 +61,14 @@ struct SelectReactionPill: View {
         case .incomingBubble: .select.accentSubtle
         case .timeline: .select.bubbleIncoming
         }
+    }
+}
+
+private struct SelectPressedPillStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(SelectMotion.close, value: configuration.isPressed)
     }
 }
 

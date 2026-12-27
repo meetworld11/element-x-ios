@@ -21,6 +21,9 @@ enum SelectMessageMenu {
     
     /// How long a message can be edited after it's sent (DMs and groups, enforced by the server too).
     static let editWindow: TimeInterval = 15 * 60
+    /// The message shrinks under the finger before its menu opens.
+    static let pressedScale: CGFloat = 0.96
+    
     /// The quick reactions over the message (Figma 2004:342), as many as fit in a row of the narrowest iPhone with «Другая реакция».
     static let quickReactions = ["👍️", "😍", "😂", "🔥", "🙏", "😢"]
     

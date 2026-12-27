@@ -18,8 +18,8 @@ enum SelectTimelineFixtures {
         let room = JoinedRoomProxyMock(.init(id: id, name: name, isDirect: true, members: [anna, me], ownUserID: ownUserID))
         let timeline = TimelineProxyMock(.init())
         SelectScriptedTimeline(ownUserID: ownUserID, items: [
-            message("Привет! Ты в пятницу на ужине в центре?", sender: "@anna:select.test", isOwn: false),
-            message("Да, буду в 19:30", sender: ownUserID, isOwn: true)
+            message("Привет! Ты в пятницу на ужине в центре?", sender: "@anna:select.test", senderName: name, isOwn: false),
+            message("Да, буду в 19:30", sender: ownUserID, senderName: "Алиса", isOwn: true)
         ]).install(on: timeline)
         room.timeline = timeline
         return room
@@ -58,12 +58,13 @@ enum SelectTimelineFixtures {
                         isOwn: Bool,
                         isEdited: Bool = false,
                         reactions: [Reaction] = [],
+                        inReplyTo: EventTimelineItem? = nil,
                         sentAgo: TimeInterval = 60) -> EventTimelineItem {
         let content = TimelineItemContent.msgLike(content: .init(kind: .message(content: .init(msgType: .text(content: .init(body: body, formatted: nil)),
                                                                                                body: body,
                                                                                                isEdited: isEdited,
                                                                                                mentions: nil)),
-                                                                 inReplyTo: nil,
+                                                                 inReplyTo: inReplyTo.map(FixedReplyDetails.init),
                                                                  threadRoot: nil,
                                                                  threadSummary: nil))
         let lazyProvider = LazyTimelineItemProviderSDKMock()
@@ -91,6 +92,33 @@ enum SelectTimelineFixtures {
                                  origin: nil,
                                  canBeRepliedTo: true,
                                  lazyProvider: lazyProvider)
+    }
+}
+
+/// The quote of a message that is already loaded.
+private final nonisolated class FixedReplyDetails: InReplyToDetails, @unchecked Sendable {
+    private let item: EventTimelineItem
+    
+    init(item: EventTimelineItem) {
+        self.item = item
+        super.init(noHandle: .init())
+    }
+    
+    @available(*, unavailable)
+    required init(unsafeFromHandle handle: UInt64) {
+        fatalError("init(unsafeFromHandle:) has not been implemented")
+    }
+    
+    override func event() -> EmbeddedEventDetails {
+        .ready(content: item.content, sender: item.sender, senderProfile: item.senderProfile, timestamp: item.timestamp, eventOrTransactionId: item.eventOrTransactionId)
+    }
+    
+    override func eventId() -> String {
+        if case .eventId(let eventID) = item.eventOrTransactionId {
+            eventID
+        } else {
+            ""
+        }
     }
 }
 

@@ -40,8 +40,11 @@ final class SelectScriptedTimeline: Sendable {
         }
         timeline.timelineItemProvider = TimelineItemProvider(timeline: sdkTimeline, kind: .live, paginationStatePublisher: Empty().eraseToAnyPublisher())
         
-        timeline.sendMessageHtmlInReplyToEventIDIntentionalMentionsClosure = { [self] message, _, _, _ in
-            append(SelectTimelineFixtures.message(message, sender: ownUserID, isOwn: true, sentAgo: 0))
+        timeline.sendMessageHtmlInReplyToEventIDIntentionalMentionsClosure = { [self] message, _, replyEventID, _ in
+            let repliedItem = state.withLock { state in
+                replyEventID.flatMap { eventID in state.items.first { $0.item.eventID == eventID }?.item }
+            }
+            append(SelectTimelineFixtures.message(message, sender: ownUserID, isOwn: true, inReplyTo: repliedItem, sentAgo: 0))
             return .success(())
         }
         timeline.buildMessageContentForHtmlIntentionalMentionsClosure = { [self] message, _, _ in
